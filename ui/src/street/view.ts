@@ -14,10 +14,15 @@ import {
 } from "../../sim/street/mesh";
 import { Ambient } from "./ambient";
 import { Cars } from "./cars";
+import { People } from "./people";
+import { Props } from "./props";
 import { buildCity, type City } from "./city";
 import { REACH, roadGeometry } from "./roads";
 import { POLE, Radio, sitePos } from "./radio";
 import { C, mix, scene as S } from "./palette";
+
+const DUSK_SUN = new THREE.Color("#ffad6b");
+const DUSK_SKY = new THREE.Color("#f2a77c");
 
 export type Lens = "street" | "radio" | "signs";
 export type Pick =
@@ -46,6 +51,9 @@ export class StreetView {
   private scene = new THREE.Scene();
   private hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1);
   private sun = new THREE.DirectionalLight(0xffffff, 1);
+  private moon = new THREE.DirectionalLight("#9fb6ff", 0);
+  private props = new Props();
+  private people = new People();
   readonly cars: Cars;
   readonly radio: Radio;
   private city!: City;
@@ -112,7 +120,14 @@ export class StreetView {
     sc.far = 260;
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.04;
-    this.scene.add(this.hemi, this.sun);
+    this.moon.position.set(-80, 150, -60);
+    this.scene.add(
+      this.hemi,
+      this.sun,
+      this.moon,
+      this.props.group,
+      this.people.group,
+    );
 
     this.buildStatic();
 
@@ -353,24 +368,34 @@ export class StreetView {
     }
     this.controls.update();
 
-    // ---- light follows the clock ----
-    const night = nightOf(w.hour);
-    // Night shifts colour and turns lights on; the street must stay readable.
+    // ---- light follows the clock: a sun that rises in the east (+x) at 06:00,
+    // passes a little to the south, and sets in the west at 19:00 ----
+    const arc = (Math.PI * (w.hour - 6)) / 13;
+    const el = Math.sin(arc); // the sun's height; below 0 at night
+    const day = THREE.MathUtils.smoothstep(el, -0.08, 0.22);
+    const warm = day * (1 - THREE.MathUtils.smoothstep(el, 0.05, 0.4)); // dawn, dusk
+    const night = 1 - day;
     // A data lens dims the world a little, so routes and signs carry the frame.
     const dimTo = this.lens === "street" ? 1 : 0.55;
     this.dim += (dimTo - this.dim) * (this.reduced ? 1 : 1 - Math.exp(-dt * 5));
-    this.hemi.intensity = (1.5 - 1.05 * night) * this.dim;
-    this.sun.intensity = (2.4 - 2.1 * night) * this.dim;
-    this.sun.color
-      .copy(mix("#ffffff", C.amber, 0.14))
-      .lerp(mix(C.night, C.blue, 0.7), night);
+    this.sun.position.set(
+      Math.cos(arc) * 170,
+      Math.max(el, 0.06) * 200 + 8,
+      70,
+    );
+    this.sun.intensity = 2.5 * day * this.dim;
+    this.sun.color.set("#fff4e6").lerp(DUSK_SUN, warm);
+    this.moon.intensity = 0.5 * night * this.dim;
+    this.hemi.intensity = (0.3 + 1.2 * day) * this.dim;
     const sky = this.scene.background as THREE.Color;
     sky
-      .copy(S.sky)
-      .lerp(S.skyNight, night)
+      .copy(S.skyNight)
+      .lerp(S.sky, day)
+      .lerp(DUSK_SKY, warm * 0.55)
       .multiplyScalar(0.45 + 0.55 * this.dim);
     (this.scene.fog as THREE.Fog).color.copy(sky);
     this.city.setNight(night);
+    this.props.update(w.t, night);
     for (const pool of this.lampPools)
       (pool.material as THREE.MeshBasicMaterial).opacity = 0.3 * night;
 
@@ -440,7 +465,8 @@ export class StreetView {
     const ghost = this.lens === "street" ? 1 : 0.28;
     const ease = this.reduced ? 1 : 1 - Math.exp(-dt * 6);
     this.cars.ghost += (ghost - this.cars.ghost) * ease;
-    this.ambient.update(simDt, w.traffic.cars);
+    this.people.update(simDt, w.t, this.reduced);
+    this.ambient.update(simDt, w.t, w.traffic.cars, this.people.walkers);
     this.cars.update(
       [...w.traffic.cars, ...this.ambient.cars],
       alpha,
@@ -497,7 +523,9 @@ export class StreetView {
     };
     add([flat(2 * REACH + 200, 2 * REACH + 200, 0, -0.02, 0)], std(S.plaza));
 
-    const { asphalt, lane, walk, kerb, paint } = roadGeometry();
+    const { asphalt, lane, walk, kerb, paint, hedge, grass } = roadGeometry();
+    add(hedge, std(S.leaf[2], 0.9), { cast: true, receive: true });
+    add(grass, std(S.grass));
     add(asphalt, std(S.asphalt, 0.9));
     add(lane, std(S.lane, 0.92));
     add(walk, std(S.sidewalk));

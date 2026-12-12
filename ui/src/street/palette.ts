@@ -50,6 +50,9 @@ export const scene = {
   plinth: hex("#7d7a74"),
   water: hex("#7fb6cf"),
   path: hex("#d9cfb8"),
+  rail: hex("#3a3f45"),
+  wood: hex("#8a5a3a"),
+  glassTint: [hex("#ffffff"), hex("#dfe9f2"), hex("#d6e6e0")],
   tank: hex("#24272b"), // the black rooftop water tank of every Bengaluru building
   awning: [
     "#c8473d",

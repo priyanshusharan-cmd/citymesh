@@ -1,35 +1,54 @@
 // Through traffic on the cross roads and ring roads. Scenery only: these cars
-// never park, never touch a sensor and never enter a number. They keep to their
-// lane, keep their distance, and give way at junctions:
-//   - everyone gives way to a simulated car in or entering a junction;
-//   - ring-road cars also give way to cross-road cars about to cross.
+// never park, never touch a sensor and never enter a number. Every driver:
+//   - keeps to the left lane and its distance to the car ahead;
+//   - stops at red, and at amber when it still can (the same signal plan the
+//     simulated cars obey, sim/street/signals.ts);
+//   - goes round roundabouts clockwise and gives way to cars already on them;
+//   - stops for anything in its path: another car, or a pedestrian.
 import type { Car } from "../../sim/street/traffic";
 import { noise } from "../../sim/core";
+import { light } from "../../sim/street/signals";
 import {
   CROSS,
   CROSS_HALF,
+  RB,
   REACH,
   RING,
   RING_HALF,
+  STOP_BACK,
   junctions,
-  type Junction,
 } from "./roads";
 
-const SPAN = REACH - 6; // cars loop from -SPAN to SPAN, out in the fog
+const SPAN = REACH - 6; // lanes run from -SPAN to SPAN, out in the fog
 const CRUISE = 9; // m/s, a little over 30 km/h
+const ROUND = 5.5; // m/s on a roundabout
 const ACCEL = 2.4;
 const DECEL = 6;
-const GAP = 9; // nose-to-nose distance kept to the car ahead
+const GAP = 8.5; // nose-to-nose distance kept to the car ahead in the lane
 const HALF = 2.2; // half a car length
-const LOOK = 16; // how far ahead a driver watches for a junction
+const ARC = Math.PI / 3; // a roundabout arc starts and ends 60° either side
 
+export type Walker = { x: number; z: number };
+
+type Path = { pts: [number, number][]; cum: number[]; len: number };
 type Lane = {
-  axis: "x" | "z"; // the direction the lane runs in
-  at: number; // lane centre on the other axis
-  dir: 1 | -1;
-  stops: Junction[]; // junctions along this lane
-  cars: { s: number; car: Car }[];
+  axis: "x" | "z"; // the axis the road runs along
+  path: Path;
+  stops: { s: number; x: number }[]; // stop lines, and the junction x for its light
+  entries: { s: number; x: number; z: number; ex: number; ez: number }[]; // roundabout entries
+  round: [number, number][]; // stretches of s that are on a roundabout
+  cars: { s: number; i: number; car: Car }[];
 };
+
+function poly(pts: [number, number][]): Path {
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++)
+    cum.push(
+      cum[i - 1] +
+        Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]),
+    );
+  return { pts, cum, len: cum[cum.length - 1] };
+}
 
 export class Ambient {
   readonly cars: Car[] = [];
@@ -38,49 +57,89 @@ export class Ambient {
 
   constructor(perLane = 5) {
     let id = -1;
-    const lanes: Omit<Lane, "cars">[] = [];
-    // India drives on the left. Facing +z your left is +x; facing +x it is -z.
-    for (const x of CROSS)
-      for (const dir of [1, -1] as const)
-        lanes.push({
-          axis: "z",
-          at: x + dir * (CROSS_HALF / 2),
-          dir,
-          stops: junctions.filter((j) => j.x === x),
-        });
-    for (const z of RING)
-      for (const dir of [1, -1] as const)
-        lanes.push({
-          axis: "x",
-          at: z - dir * (RING_HALF / 2),
-          dir,
-          stops: junctions.filter((j) => j.z === z),
-        });
-    for (const l of lanes) {
-      const lane: Lane = { ...l, cars: [] };
-      for (let k = 0; k < perLane; k++) {
-        const s = -SPAN + ((k + 0.6 * noise(41, id)) / perLane) * 2 * SPAN;
-        const car = this.make(id--, lane);
-        lane.cars.push({ s, car });
-        this.cars.push(car);
+    const roads: { axis: "x" | "z"; at: number; half: number }[] = [
+      ...CROSS.map((x) => ({ axis: "z" as const, at: x, half: CROSS_HALF })),
+      ...RING.map((z) => ({ axis: "x" as const, at: z, half: RING_HALF })),
+    ];
+    for (const road of roads)
+      for (const dir of [1, -1] as const) {
+        const lane = this.lane(road.axis, road.at, road.half, dir);
+        for (let k = 0; k < perLane; k++) {
+          const s = ((k + 0.6 * noise(41, id)) / perLane) * lane.path.len;
+          const car = this.make(id--);
+          lane.cars.push({ s, i: 1, car });
+          this.cars.push(car);
+        }
+        this.lanes.push(lane);
       }
-      this.lanes.push(lane);
-    }
   }
 
-  private make(id: number, lane: Lane): Car {
-    const heading =
-      lane.axis === "z"
-        ? (lane.dir * Math.PI) / 2
-        : lane.dir === 1
-          ? 0
-          : Math.PI;
+  /**
+   * Build one lane. Work in local coordinates: u along the direction of travel,
+   * w to the driver's left. India drives on the left, so the lane sits at
+   * w = +half/2 and a roundabout is passed with the island on the right.
+   */
+  private lane(axis: "x" | "z", at: number, half: number, dir: 1 | -1): Lane {
+    const onRoad = junctions.filter((j) =>
+      axis === "z" ? j.x === at : j.z === at,
+    );
+    const centreU = (j: (typeof junctions)[0]) =>
+      dir * (axis === "z" ? j.z : j.x);
+    // Local (u, w) to world (x, z). Facing +z your left is +x; facing +x it is -z.
+    const world = (u: number, w: number): [number, number] =>
+      axis === "z" ? [at + dir * w, dir * u] : [dir * u, at - dir * w];
+    const w0 = half / 2;
+    const local: [number, number][] = [[-SPAN, w0]];
+    const rounds = onRoad
+      .filter((j) => j.round)
+      .map(centreU)
+      .sort((a, b) => a - b);
+    for (const r of rounds) {
+      local.push([r - 16, w0]);
+      for (let k = 0; k <= 12; k++) {
+        const th = -ARC + (2 * ARC * k) / 12;
+        local.push([r + RB.lane * Math.sin(th), RB.lane * Math.cos(th)]);
+      }
+      local.push([r + 16, w0]);
+    }
+    local.push([SPAN, w0]);
+    const path = poly(local.map(([u, w]) => world(u, w)));
+    // s along the path where the local u first reaches a value.
+    const sAt = (u: number) => {
+      for (let i = 1; i < local.length; i++)
+        if (local[i][0] >= u) {
+          const f =
+            (u - local[i - 1][0]) / (local[i][0] - local[i - 1][0] || 1);
+          return path.cum[i - 1] + f * (path.cum[i] - path.cum[i - 1]);
+        }
+      return path.len;
+    };
+    const stops = onRoad
+      .filter((j) => !j.round)
+      .map((j) => ({
+        s: sAt(centreU(j) - ((axis === "z" ? j.hz : j.hx) + STOP_BACK)),
+        x: j.x,
+      }));
+    const edge = RB.lane * Math.sin(ARC);
+    const entries = onRoad
+      .filter((j) => j.round)
+      .map((j) => {
+        const [ex, ez] = world(centreU(j) - edge, RB.lane * Math.cos(ARC));
+        return { s: sAt(centreU(j) - edge) - 1, x: j.x, z: j.z, ex, ez };
+      });
+    const round = rounds.map(
+      (r) => [sAt(r - edge), sAt(r + edge)] as [number, number],
+    );
+    return { axis, path, stops, entries, round, cars: [] };
+  }
+
+  private make(id: number): Car {
     return {
       id,
       paint: Math.floor(noise(42, id) * 997),
       side: 0,
       street: -1,
-      dir: lane.dir,
+      dir: 1,
       lane: 0,
       target: null,
       mode: "drive",
@@ -90,10 +149,10 @@ export class Ambient {
       accel: 0,
       x: 0,
       z: 0,
-      heading,
+      heading: 0,
       px: 0,
       pz: 0,
-      ph: heading,
+      ph: 0,
       dwellUntil: 0,
       loopUntil: 0,
       searches: 0,
@@ -103,57 +162,103 @@ export class Ambient {
     };
   }
 
-  /** Move every through car by dt seconds of simulated time. */
-  update(dt: number, sim: Car[]) {
+  /** Move every through car by dt seconds of simulated time; t is the sim clock. */
+  update(dt: number, t: number, sim: Car[], walkers: Walker[]) {
     if (dt <= 0) return;
-    const moving = sim.filter((c) => c.mode !== "parked" && c.mode !== "loop");
-    const crossCars = this.cars.filter((c) => c.heading % Math.PI !== 0);
-    const ringCars = this.cars.filter((c) => c.heading % Math.PI === 0);
-    const inside = (c: Car, j: Junction, pad: number, padAlong = pad) =>
-      Math.abs(c.x - j.x) < j.hx + pad && Math.abs(c.z - j.z) < j.hz + padAlong;
-    const busy = (lane: Lane, j: Junction) =>
-      // Simulated cars run east-west: watch a little further along x for them.
-      moving.some((c) => inside(c, j, 5, 0)) ||
-      (lane.axis === "z"
-        ? ringCars.some((c) => inside(c, j, HALF))
-        : crossCars.some((c) => inside(c, j, 0, LOOK)));
+    const others = [
+      ...sim.filter(
+        (c) => c.mode !== "loop" && c.mode !== "parked" && c.mode !== "queued",
+      ),
+      ...this.cars,
+    ];
+    const stopIn = (d: number) => Math.sqrt(2 * DECEL * Math.max(0, d));
+    // Distance ahead of car c to a point, if the point is in c's path; else -1.
+    const ahead = (
+      c: Car,
+      ox: number,
+      oz: number,
+      reach: number,
+      width: number,
+    ) => {
+      const hx = Math.cos(c.heading),
+        hz = Math.sin(c.heading);
+      const dx = ox - c.x,
+        dz = oz - c.z;
+      const along = dx * hx + dz * hz;
+      return along > 0 && along < reach && Math.abs(dx * hz - dz * hx) < width
+        ? along
+        : -1;
+    };
 
     for (const lane of this.lanes) {
       lane.cars.sort((a, b) => a.s - b.s);
       const n = lane.cars.length;
-      lane.cars.forEach((me, i) => {
-        const ahead = lane.cars[(i + 1) % n];
-        const gap = (ahead.s - me.s + 2 * SPAN) % (2 * SPAN) || 2 * SPAN;
-        // Fastest speed that still lets the car stop in time for each hazard.
-        const stopIn = (d: number) => Math.sqrt(2 * DECEL * Math.max(0, d));
-        let target = Math.min(CRUISE, stopIn(gap - GAP));
-        const pos = lane.dir * me.s; // position along the lane's axis
-        for (const j of lane.stops) {
-          const centre = lane.axis === "z" ? j.z : j.x;
-          const half = lane.axis === "z" ? j.hz : j.hx;
-          const toBox =
-            lane.dir === 1
-              ? centre - half - (pos + HALF)
-              : pos - HALF - (centre + half);
-          if (toBox > -0.5 && toBox < LOOK && busy(lane, j))
-            target = Math.min(target, stopIn(toBox - 0.5));
+      lane.cars.forEach((me, k) => {
+        const c = me.car;
+        const next = lane.cars[(k + 1) % n];
+        const gap =
+          (next.s - me.s + lane.path.len) % lane.path.len || lane.path.len;
+        const onRound = lane.round.some(([a, b]) => me.s > a - 3 && me.s < b);
+        let target = Math.min(onRound ? ROUND : CRUISE, stopIn(gap - GAP));
+        const front = me.s + HALF;
+        for (const st of lane.stops) {
+          const d = st.s - front;
+          if (d < -3 || d > 45) continue; // overshot while braking: still wait
+          const l = light(lane.axis === "z" ? "ns" : "ew", st.x, t);
+          if (l === "red" || (l === "amber" && c.v * c.v <= 2 * DECEL * d + 1))
+            target = Math.min(target, stopIn(d));
         }
-        const v0 = me.car.v;
+        for (const e of lane.entries) {
+          const d = e.s - front;
+          if (d < -0.5 || d > 14) continue;
+          // Give way to anyone already on the circle and coming towards the entry.
+          const busy = this.cars.some(
+            (o) =>
+              o !== c &&
+              Math.abs(Math.hypot(o.x - e.x, o.z - e.z) - RB.lane) < 2.4 &&
+              Math.hypot(o.x - e.ex, o.z - e.ez) < 11,
+          );
+          if (busy) target = Math.min(target, stopIn(d));
+        }
+        for (const o of others) {
+          if (o === c) continue;
+          const a = ahead(c, o.x, o.z, 15, 2);
+          if (a < 0) continue;
+          // Two through cars that each see the other: the lower id goes first.
+          if (o.id < 0 && c.id > o.id && ahead(o, c.x, c.z, 15, 2) >= 0)
+            continue;
+          target = Math.min(target, stopIn(a - 5.4));
+        }
+        for (const p of walkers) {
+          const a = ahead(c, p.x, p.z, 10, 1.6);
+          if (a >= 0) target = Math.min(target, stopIn(a - 3.2));
+        }
+        const v0 = c.v;
         const v =
           target > v0
             ? Math.min(target, v0 + ACCEL * dt)
             : Math.max(target, v0 - DECEL * 1.4 * dt);
-        me.car.accel = (v - v0) / dt;
-        me.car.v = v;
+        c.accel = (v - v0) / dt;
+        c.v = v;
         me.s += v * dt;
-        if (me.s > SPAN) {
-          me.s -= 2 * SPAN;
-          me.car.paint = Math.floor(noise(43, this.paintSeed++) * 997);
+        if (me.s >= lane.path.len) {
+          me.s -= lane.path.len;
+          me.i = 1;
+          c.paint = Math.floor(noise(43, this.paintSeed++) * 997);
         }
-        const c = me.car;
-        const along = lane.dir * me.s;
-        c.x = c.px = lane.axis === "z" ? lane.at : along;
-        c.z = c.pz = lane.axis === "z" ? along : lane.at;
+        // Pose on the path; the heading turns smoothly towards the segment's.
+        const { pts, cum } = lane.path;
+        while (me.i < cum.length - 1 && cum[me.i] < me.s) me.i++;
+        const [ax, az] = pts[me.i - 1],
+          [bx, bz] = pts[me.i];
+        const f = (me.s - cum[me.i - 1]) / (cum[me.i] - cum[me.i - 1] || 1);
+        c.x = c.px = ax + (bx - ax) * f;
+        c.z = c.pz = az + (bz - az) * f;
+        c.ph = c.heading;
+        const h = Math.atan2(bz - az, bx - ax);
+        let dh = h - c.heading;
+        dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+        c.heading += dh * Math.min(1, dt * 8);
       });
     }
   }

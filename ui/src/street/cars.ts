@@ -230,7 +230,7 @@ export class Cars {
     const blinkOn = Math.floor(now * 2.8) % 2 === 0;
     const seen = new Set<number>();
     for (const car of cars) {
-      if (car.mode === "loop" || n >= MAX) continue;
+      if (car.mode === "loop" || car.mode === "queued" || n >= MAX) continue;
       seen.add(car.id);
       const st = this.state.get(car.id) ?? {
         pitch: 0,

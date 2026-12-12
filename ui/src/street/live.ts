@@ -66,7 +66,7 @@ export class Live {
   other: StreetWorld;
   speed = 1;
   playing = true;
-  dayRun = false;
+  dayRun = true; // the clock runs from the start, so the day-night cycle shows
   private acc = 0;
   private feedFrom = 0;
   private rowId = 0;
