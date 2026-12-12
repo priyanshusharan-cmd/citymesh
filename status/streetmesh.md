@@ -2,6 +2,19 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-13 02:00: realistic windows, six car models, people on every pavement
+Done:        Windows: recessed casements with frames, mullions, sills, reflective glass, curtains and blinds,
+             bump and roughness maps. Cars: hatchback, sedan, SUV, taxi, van, auto-rickshaw (vans and autos in
+             through traffic only), with bumpers, grille, plates, mirrors, pillars; daytime running lights,
+             night headlights with a beam on the road, brake / tail / reverse / indicator lights. People:
+             figures with swinging legs and arms, kurta and saree; strollers on every pavement besides the
+             zebra crossers. 23 tests, lint, build, verify pass.
+In progress: nothing
+Next:        shared top bar and metric strip once contract 2.1 lands
+Blockers:    contract 2.1
+Requests to the other side: none new
+Contract:    no change
+
 ## 2026-12-13 01:15: parking scenario mounted in the shell at #street
 Done:        src/street/mount.tsx renders the street inside a shadow root, so the shell's element-level CSS
              (header, aside, button, p, dl) and the street's CSS can't affect each other. Shell.tsx (Abdul's

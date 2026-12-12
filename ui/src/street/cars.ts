@@ -1,70 +1,379 @@
-// Cars, drawn with instancing: one draw call per car part, however many cars
-// are on the street. Poses come from the simulation; this file only adds what a
-// viewer reads as "a real car": lights, wheels, body pitch and the settle.
+// Cars, drawn with instancing: a few draw calls per car model, however many
+// cars are on the street. Poses come from the simulation; this file only adds
+// what a viewer reads as "a real car": the model, lights, wheels, body pitch
+// and the settle when it parks.
+//
+// Six models. Parking drivers come in hatchbacks, sedans, SUVs and taxis; the
+// through traffic also has delivery vans and Bengaluru's green-and-yellow
+// auto-rickshaws, which don't use the parking bays.
+//
+// Lights follow what a real car does:
+//   headlights  - daytime running lights by day, full beam at night with a
+//                 pool of light on the road ahead; off when parked
+//   tail lights - on at night, bright when braking or held at a stop
+//   reverse     - white while backing into a bay
+//   indicators  - blink front and rear while signalling
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Car } from "../../sim/street/traffic";
 import { C, paints, scene } from "./palette";
 
 const MAX = 240;
-const WHEEL_R = 0.34;
 
-function profile(points: [number, number][], width: number, bevel: number) {
-  const shape = new THREE.Shape(
-    points.map(([x, y]) => new THREE.Vector2(x, y)),
-  );
-  const g = new THREE.ExtrudeGeometry(shape, {
-    depth: width,
-    bevelEnabled: bevel > 0,
-    bevelThickness: bevel,
-    bevelSize: bevel,
-    bevelSegments: 2,
-    curveSegments: 4,
-  });
-  g.translate(0, 0, -width / 2);
-  return g;
+type Kind = "hatch" | "sedan" | "suv" | "taxi" | "van" | "auto";
+type Spec = {
+  L: number; // length
+  W: number; // width
+  H: number; // roof height
+  belt: number; // height of the window line
+  nose: number; // height of the bonnet's front edge
+  tail: number; // height of the rear's top edge
+  hood: number; // x where the windscreen meets the bonnet
+  roofF: number; // x of the roof's front edge
+  roofR: number; // x of the roof's rear edge
+  rear: number; // x where the rear glass meets the body
+  trunk: boolean; // a sedan's boot behind the rear glass
+  ride: number; // body's lowest point
+  wheelR: number;
+  wheels: [number, number][]; // x, z of each wheel
+  headY: number; // light heights
+  tailY: number;
+};
+
+const SPECS: Record<Exclude<Kind, "auto">, Spec> = {
+  hatch: {
+    L: 4.0,
+    W: 1.72,
+    H: 1.48,
+    belt: 0.95,
+    nose: 0.74,
+    tail: 0.92,
+    hood: 0.95,
+    roofF: 0.2,
+    roofR: -1.45,
+    rear: -1.86,
+    trunk: false,
+    ride: 0.3,
+    wheelR: 0.32,
+    wheels: [
+      [1.3, -0.74],
+      [1.3, 0.74],
+      [-1.28, -0.74],
+      [-1.28, 0.74],
+    ],
+    headY: 0.72,
+    tailY: 0.86,
+  },
+  sedan: {
+    L: 4.6,
+    W: 1.8,
+    H: 1.44,
+    belt: 0.92,
+    nose: 0.7,
+    tail: 0.9,
+    hood: 0.98,
+    roofF: 0.25,
+    roofR: -1.0,
+    rear: -1.55,
+    trunk: true,
+    ride: 0.28,
+    wheelR: 0.33,
+    wheels: [
+      [1.42, -0.78],
+      [1.42, 0.78],
+      [-1.38, -0.78],
+      [-1.38, 0.78],
+    ],
+    headY: 0.7,
+    tailY: 0.82,
+  },
+  suv: {
+    L: 4.6,
+    W: 1.88,
+    H: 1.78,
+    belt: 1.12,
+    nose: 0.98,
+    tail: 1.1,
+    hood: 1.05,
+    roofF: 0.45,
+    roofR: -2.0,
+    rear: -2.22,
+    trunk: false,
+    ride: 0.42,
+    wheelR: 0.4,
+    wheels: [
+      [1.45, -0.8],
+      [1.45, 0.8],
+      [-1.4, -0.8],
+      [-1.4, 0.8],
+    ],
+    headY: 0.95,
+    tailY: 1.0,
+  },
+  taxi: {
+    L: 4.6,
+    W: 1.8,
+    H: 1.44,
+    belt: 0.92,
+    nose: 0.7,
+    tail: 0.9,
+    hood: 0.98,
+    roofF: 0.25,
+    roofR: -1.0,
+    rear: -1.55,
+    trunk: true,
+    ride: 0.28,
+    wheelR: 0.33,
+    wheels: [
+      [1.42, -0.78],
+      [1.42, 0.78],
+      [-1.38, -0.78],
+      [-1.38, 0.78],
+    ],
+    headY: 0.7,
+    tailY: 0.82,
+  },
+  van: {
+    L: 4.9,
+    W: 1.92,
+    H: 2.05,
+    belt: 1.15,
+    nose: 0.95,
+    tail: 1.9,
+    hood: 1.75,
+    roofF: 1.3,
+    roofR: -2.38,
+    rear: -2.4,
+    trunk: false,
+    ride: 0.38,
+    wheelR: 0.36,
+    wheels: [
+      [1.65, -0.82],
+      [1.65, 0.82],
+      [-1.55, -0.82],
+      [-1.55, 0.82],
+    ],
+    headY: 0.85,
+    tailY: 1.0,
+  },
+};
+// The auto-rickshaw is its own shape (see autoGeometry); these are its dimensions.
+const AUTO: Spec = {
+  L: 2.7,
+  W: 1.4,
+  H: 1.8,
+  belt: 1.0,
+  nose: 0.9,
+  tail: 1.0,
+  hood: 0.9,
+  roofF: 0.75,
+  roofR: -1.2,
+  rear: -1.25,
+  trunk: false,
+  ride: 0.26,
+  wheelR: 0.24,
+  wheels: [
+    [1.0, 0],
+    [-0.8, -0.6],
+    [-0.8, 0.6],
+  ],
+  headY: 0.95,
+  tailY: 0.6,
+};
+const spec = (k: Kind) => (k === "auto" ? AUTO : SPECS[k]);
+
+const TRIM = new THREE.Color("#2a2c30"); // bumpers, cladding
+const BLACK = new THREE.Color("#131416");
+const PLATE = new THREE.Color("#f1f1ec");
+const WHITE = new THREE.Color("#ffffff");
+const TAXI = new THREE.Color("#e9b824");
+
+/** Pick a model from the car's paint number, so a car keeps its model all run. */
+function kindOf(car: Car): Kind {
+  const r = (car.paint % 100) / 100;
+  if (car.id < 0)
+    return r < 0.2
+      ? "auto"
+      : r < 0.3
+        ? "van"
+        : r < 0.5
+          ? "hatch"
+          : r < 0.7
+            ? "sedan"
+            : r < 0.9
+              ? "suv"
+              : "taxi";
+  return r < 0.36 ? "hatch" : r < 0.64 ? "sedan" : r < 0.9 ? "suv" : "taxi";
 }
 
-function boxes(list: [number, number, number, number, number, number][]) {
-  // [x, y, z, length, height, width] in car space: +x forward, +y up, +z right.
+// ---------- geometry ----------
+
+function colour(g: THREE.BufferGeometry, c: THREE.Color) {
+  g = g.index ? g.toNonIndexed() : g;
+  const n = g.getAttribute("position").count;
+  const a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
+  g.setAttribute("color", new THREE.BufferAttribute(a, 3));
+  g.deleteAttribute("uv");
+  return g;
+}
+function box(
+  l: number,
+  h: number,
+  w: number,
+  x: number,
+  y: number,
+  z: number,
+  c: THREE.Color,
+) {
+  return colour(new THREE.BoxGeometry(l, h, w).translate(x, y, z), c);
+}
+function side(
+  points: [number, number][],
+  width: number,
+  bevel: number,
+  c: THREE.Color,
+) {
+  const g = new THREE.ExtrudeGeometry(
+    new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y))),
+    {
+      depth: width,
+      bevelEnabled: bevel > 0,
+      bevelThickness: bevel,
+      bevelSize: bevel,
+      bevelSegments: 2,
+      curveSegments: 4,
+    },
+  );
+  g.translate(0, 0, -width / 2);
+  return colour(g, c);
+}
+
+/** Painted body: white vertex colour, so the instance colour is the paint. */
+function bodyOf(s: Spec) {
+  const { L, W, H, belt, nose, tail, hood, roofF, roofR, rear, trunk, ride } =
+    s;
+  const lower: [number, number][] = [
+    [-L / 2 + 0.1, ride],
+    [L / 2 - 0.1, ride],
+    [L / 2, ride + 0.2],
+    [L / 2, nose],
+    [hood, belt],
+    [rear, belt],
+    ...(trunk ? ([[-L / 2 + 0.06, belt - 0.03]] as [number, number][]) : []),
+    [-L / 2, tail],
+    [-L / 2, ride + 0.2],
+  ];
+  const parts = [
+    side(lower, W - 0.1, 0.05, WHITE),
+    box(roofF - roofR + 0.12, 0.07, W - 0.18, (roofF + roofR) / 2, H, 0, WHITE),
+  ];
+  // Pillars between the windows, painted like the body.
+  const bx = (roofF + roofR) / 2 + 0.15;
+  for (const z of [-1, 1])
+    parts.push(
+      box(0.12, H - belt, 0.05, bx, (H + belt) / 2, (z * (W - 0.2)) / 2, WHITE),
+    );
+  return mergeGeometries(parts);
+}
+
+/** Unpainted details: bumpers, grille, plates, mirrors, cladding, handles. */
+function detailOf(s: Spec, kind: Kind) {
+  const { L, W, H, belt, hood, ride, headY, tailY } = s;
+  const parts = [
+    box(0.24, 0.26, W - 0.02, L / 2 - 0.08, ride + 0.13, 0, TRIM), // front bumper
+    box(0.24, 0.26, W - 0.02, -L / 2 + 0.08, ride + 0.13, 0, TRIM), // rear bumper
+    box(0.05, 0.16, W * 0.42, L / 2 + 0.01, headY - 0.02, 0, BLACK), // grille
+    box(0.04, 0.12, 0.5, L / 2 + 0.05, ride + 0.16, 0, PLATE), // number plates
+    box(0.04, 0.12, 0.5, -L / 2 - 0.05, tailY - 0.24, 0, PLATE),
+    box(L - 1.2, 0.12, W + 0.01, 0, ride + 0.06, 0, TRIM), // side cladding
+  ];
+  for (const z of [-1, 1]) {
+    parts.push(
+      box(0.18, 0.1, 0.14, hood - 0.08, belt + 0.07, z * (W / 2 + 0.05), BLACK),
+    ); // mirrors
+    for (const x of [0.3, -0.7])
+      parts.push(
+        box(0.16, 0.03, 0.02, x, belt - 0.12, z * (W / 2 - 0.04), TRIM),
+      ); // handles
+  }
+  if (kind === "suv")
+    for (const z of [-1, 1])
+      parts.push(
+        box(
+          s.roofF - s.roofR - 0.3,
+          0.05,
+          0.06,
+          (s.roofF + s.roofR) / 2,
+          H + 0.08,
+          z * (W / 2 - 0.2),
+          BLACK,
+        ),
+      );
+  if (kind === "taxi") {
+    parts.push(
+      box(
+        0.5,
+        0.2,
+        0.32,
+        (s.roofF + s.roofR) / 2,
+        H + 0.13,
+        0,
+        new THREE.Color("#f2c230"),
+      ),
+    );
+    parts.push(
+      box(0.52, 0.06, 0.34, (s.roofF + s.roofR) / 2, H + 0.06, 0, BLACK),
+    );
+  }
+  return mergeGeometries(parts);
+}
+
+function glassOf(s: Spec) {
+  const pts: [number, number][] = [
+    [s.hood, s.belt],
+    [s.roofF, s.H],
+    [s.roofR, s.H],
+    [s.rear, s.belt],
+  ];
+  return side(pts, s.W - 0.22, 0.02, WHITE);
+}
+
+/** The auto-rickshaw: green body, yellow canopy, open sides, three wheels. */
+function autoGeometry() {
+  const green = new THREE.Color("#2d7a3c");
+  const yellow = new THREE.Color("#f2c230");
+  const body = mergeGeometries([
+    box(2.5, 0.3, 1.34, -0.1, 0.45, 0, green), // floor pan
+    side(
+      [
+        [0.7, 0.3],
+        [1.3, 0.3],
+        [1.35, 0.95],
+        [0.85, 1.05],
+        [0.7, 1.0],
+      ],
+      1.1,
+      0.04,
+      green,
+    ), // nose
+    box(2.05, 0.1, 1.42, -0.22, 1.78, 0, yellow), // canopy roof
+    box(0.08, 1.15, 1.4, -1.24, 1.2, 0, yellow), // canopy back
+    box(0.9, 0.5, 1.3, -0.8, 0.8, 0, BLACK), // rear seat
+    ...[-1, 1].map((z) => box(0.06, 0.8, 0.06, 0.8, 1.38, z * 0.66, BLACK)), // front posts
+    box(0.04, 0.12, 0.45, 1.37, 0.55, 0, PLATE),
+  ]);
+  const glass = box(0.05, 0.62, 1.1, 0.86, 1.38, 0, WHITE);
+  return { body, glass, detail: box(0.3, 0.05, 0.5, 0.2, 1.0, 0, BLACK) }; // handlebar
+}
+
+// Light lenses, in "unit car" space: x and z are fractions of the length and
+// width, y is metres from the light's own height (each model's headY / tailY).
+function unitBoxes(list: [number, number, number, number, number, number][]) {
   return mergeGeometries(
     list.map(([x, y, z, l, h, w]) =>
       new THREE.BoxGeometry(l, h, w).translate(x, y, z).toNonIndexed(),
     ),
-  );
-}
-
-// A small hatchback, 4.4 m long, matching LENGTH in traffic.ts.
-function bodyGeometry() {
-  const lower = profile(
-    [
-      [-2.18, 0.3],
-      [2.14, 0.3],
-      [2.22, 0.48],
-      [2.18, 0.76],
-      [1.15, 0.9],
-      [-1.95, 0.93],
-      [-2.2, 0.86],
-      [-2.22, 0.52],
-    ],
-    1.62,
-    0.07,
-  );
-  const roof = new THREE.BoxGeometry(1.2, 0.06, 1.42)
-    .translate(-0.33, 1.4, 0)
-    .toNonIndexed();
-  return mergeGeometries([lower.toNonIndexed(), roof]);
-}
-function glassGeometry() {
-  return profile(
-    [
-      [1.12, 0.88],
-      [0.28, 1.38],
-      [-0.95, 1.39],
-      [-1.78, 0.9],
-    ],
-    1.48,
-    0.04,
   );
 }
 
@@ -75,13 +384,21 @@ type Smooth = {
   settle: number;
   mode: Car["mode"];
 };
+type Model = {
+  kind: Kind;
+  s: Spec;
+  body: THREE.InstancedMesh;
+  glass: THREE.InstancedMesh;
+  detail: THREE.InstancedMesh;
+  n: number;
+};
 
 export class Cars {
   readonly group = new THREE.Group();
-  private body: THREE.InstancedMesh;
-  private glass: THREE.InstancedMesh;
+  private models: Model[] = [];
   private wheels: THREE.InstancedMesh;
   private head: THREE.InstancedMesh;
+  private beam: THREE.InstancedMesh; // light on the road ahead at night
   private tail: THREE.InstancedMesh;
   private reverse: THREE.InstancedMesh;
   private left: THREE.InstancedMesh;
@@ -102,70 +419,124 @@ export class Cars {
   ghost = 1; // 1 = solid, lower = see-through (radio lens)
 
   constructor(private reduced: boolean) {
-    const lit = (count: number) =>
-      new THREE.InstancedMesh(
-        new THREE.BufferGeometry(),
-        new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true }),
-        count,
-      );
-    this.body = new THREE.InstancedMesh(
-      bodyGeometry(),
+    const paintMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.32,
+      metalness: 0.45,
+      transparent: true,
+    });
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: scene.glass,
+      roughness: 0.08,
+      metalness: 0.75,
+      transparent: true,
+    });
+    const detailMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.6,
+      metalness: 0.2,
+      transparent: true,
+    });
+    const mesh = (g: THREE.BufferGeometry, m: THREE.Material, count = MAX) => {
+      const im = new THREE.InstancedMesh(g, m, count);
+      im.castShadow = im.receiveShadow = true;
+      return im;
+    };
+    for (const kind of [
+      "hatch",
+      "sedan",
+      "suv",
+      "taxi",
+      "van",
+      "auto",
+    ] as Kind[]) {
+      const s = spec(kind);
+      const g =
+        kind === "auto"
+          ? autoGeometry()
+          : { body: bodyOf(s), glass: glassOf(s), detail: detailOf(s, kind) };
+      this.models.push({
+        kind,
+        s,
+        body: mesh(g.body, paintMat),
+        glass: mesh(g.glass, glassMat),
+        detail: mesh(g.detail, detailMat),
+        n: 0,
+      });
+    }
+    this.wheels = mesh(
+      mergeGeometries([
+        colour(
+          new THREE.CylinderGeometry(1, 1, 0.24, 16).rotateX(Math.PI / 2),
+          scene.tyre,
+        ),
+        colour(
+          new THREE.CylinderGeometry(0.62, 0.62, 0.26, 12).rotateX(Math.PI / 2),
+          new THREE.Color("#9ea3a8"),
+        ), // hub
+      ]),
       new THREE.MeshStandardMaterial({
-        roughness: 0.38,
-        metalness: 0.35,
-        transparent: true,
-      }),
-      MAX,
-    );
-    this.glass = new THREE.InstancedMesh(
-      glassGeometry(),
-      new THREE.MeshStandardMaterial({
-        color: scene.glass,
-        roughness: 0.12,
-        metalness: 0.6,
-        transparent: true,
-      }),
-      MAX,
-    );
-    this.wheels = new THREE.InstancedMesh(
-      new THREE.CylinderGeometry(WHEEL_R, WHEEL_R, 0.24, 14).rotateX(
-        Math.PI / 2,
-      ),
-      new THREE.MeshStandardMaterial({
-        color: scene.tyre,
-        roughness: 0.9,
+        vertexColors: true,
+        roughness: 0.8,
         transparent: true,
       }),
       MAX * 4,
     );
-    this.head = lit(MAX);
-    this.head.geometry = boxes([
-      [2.2, 0.64, -0.58, 0.06, 0.13, 0.34],
-      [2.2, 0.64, 0.58, 0.06, 0.13, 0.34],
-    ]);
-    this.tail = lit(MAX);
-    this.tail.geometry = boxes([
-      [-2.23, 0.72, -0.6, 0.06, 0.14, 0.36],
-      [-2.23, 0.72, 0.6, 0.06, 0.14, 0.36],
-    ]);
-    this.reverse = lit(MAX);
-    this.reverse.geometry = boxes([
-      [-2.24, 0.56, -0.36, 0.05, 0.08, 0.14],
-      [-2.24, 0.56, 0.36, 0.05, 0.08, 0.14],
-    ]);
-    this.left = lit(MAX);
-    this.left.geometry = boxes([
-      [2.16, 0.6, -0.84, 0.12, 0.08, 0.06],
-      [-2.18, 0.72, -0.86, 0.12, 0.08, 0.06],
-    ]);
-    this.right = lit(MAX);
-    this.right.geometry = boxes([
-      [2.16, 0.6, 0.84, 0.12, 0.08, 0.06],
-      [-2.18, 0.72, 0.86, 0.12, 0.08, 0.06],
-    ]);
+    const lit = (g: THREE.BufferGeometry) => {
+      const im = new THREE.InstancedMesh(
+        g,
+        new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true }),
+        MAX,
+      );
+      return im;
+    };
+    // Headlights: a lens each side with a running-light strip above it.
+    this.head = lit(
+      unitBoxes([
+        [0.502, 0, -0.33, 0.012, 0.13, 0.17],
+        [0.502, 0, 0.33, 0.012, 0.13, 0.17],
+        [0.503, 0.09, -0.33, 0.01, 0.025, 0.19],
+        [0.503, 0.09, 0.33, 0.01, 0.025, 0.19],
+      ]),
+    );
+    this.tail = lit(
+      unitBoxes([
+        [-0.502, 0, -0.36, 0.012, 0.13, 0.2],
+        [-0.502, 0, 0.36, 0.012, 0.13, 0.2],
+      ]),
+    );
+    this.reverse = lit(
+      unitBoxes([
+        [-0.503, -0.12, -0.2, 0.01, 0.06, 0.08],
+        [-0.503, -0.12, 0.2, 0.01, 0.06, 0.08],
+      ]),
+    );
+    this.left = lit(
+      unitBoxes([
+        [0.5, -0.06, -0.46, 0.02, 0.06, 0.05],
+        [-0.5, 0.0, -0.47, 0.02, 0.07, 0.05],
+      ]),
+    );
+    this.right = lit(
+      unitBoxes([
+        [0.5, -0.06, 0.46, 0.02, 0.06, 0.05],
+        [-0.5, 0.0, 0.47, 0.02, 0.07, 0.05],
+      ]),
+    );
+    this.beam = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(8, 3.6).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({
+        map: beamTexture(),
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+      }),
+      MAX,
+    );
     // Soft contact shadow: grounds the car even where the sun's shadow is faint.
     this.blob = new THREE.InstancedMesh(
-      new THREE.PlaneGeometry(5, 2.4).rotateX(-Math.PI / 2),
+      new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({
         map: blobTexture(),
         transparent: true,
@@ -186,38 +557,36 @@ export class Cars {
       }),
       MAX,
     );
-    for (const mesh of [this.body, this.glass, this.wheels]) {
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-    }
     this.blob.renderOrder = 1;
-    for (const mesh of [
+    this.beam.renderOrder = 1;
+    const all = [
       this.blob,
+      this.beam,
       this.halo,
-      this.body,
-      this.glass,
       this.wheels,
       this.head,
       this.tail,
       this.reverse,
       this.left,
       this.right,
-    ]) {
-      mesh.frustumCulled = false;
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      mesh.count = 0;
-      this.group.add(mesh);
+      ...this.models.flatMap((m) => [m.body, m.glass, m.detail]),
+    ];
+    for (const im of all) {
+      im.frustumCulled = false;
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      im.count = 0;
+      this.group.add(im);
     }
-    // Give the lit parts an instance colour buffer up front.
-    for (const mesh of [
-      this.body,
+    for (const im of [
       this.head,
       this.tail,
       this.reverse,
       this.left,
       this.right,
+      this.beam,
+      ...this.models.map((m) => m.body),
     ])
-      mesh.setColorAt(0, new THREE.Color());
+      im.setColorAt(0, new THREE.Color());
   }
 
   /**
@@ -227,11 +596,15 @@ export class Cars {
   update(cars: Car[], alpha: number, dt: number, now: number, night: number) {
     let n = 0;
     this.drawn = [];
+    for (const m of this.models) m.n = 0;
     const blinkOn = Math.floor(now * 2.8) % 2 === 0;
     const seen = new Set<number>();
     for (const car of cars) {
       if (car.mode === "loop" || car.mode === "queued" || n >= MAX) continue;
       seen.add(car.id);
+      const kind = kindOf(car);
+      const model = this.models.find((m) => m.kind === kind)!;
+      const s = model.s;
       const st = this.state.get(car.id) ?? {
         pitch: 0,
         wheel: 0,
@@ -262,7 +635,7 @@ export class Cars {
               0.035,
             );
       st.pitch += (target - st.pitch) * k;
-      st.wheel += ((backwards ? -1 : 1) * car.v * dt) / WHEEL_R;
+      st.wheel += ((backwards ? -1 : 1) * car.v * dt) / s.wheelR;
       // Front wheels steer with the turn rate (the parking swing shows clearly).
       const yawRate = car.v > 0.05 ? dh / 0.1 : 0;
       st.steer +=
@@ -283,19 +656,57 @@ export class Cars {
 
       this.q.setFromEuler(this.e.set(0, -h, st.pitch));
       this.m.compose(this.v.set(x, bob, z), this.q, this.s.set(1, 1, 1));
-      this.body.setMatrixAt(n, this.m);
-      this.glass.setMatrixAt(n, this.m);
-      this.head.setMatrixAt(n, this.m);
-      this.tail.setMatrixAt(n, this.m);
-      this.reverse.setMatrixAt(n, this.m);
-      this.left.setMatrixAt(n, this.m);
-      this.right.setMatrixAt(n, this.m);
+      const carM = this.m.clone();
+      model.body.setMatrixAt(model.n, carM);
+      model.glass.setMatrixAt(model.n, carM);
+      model.detail.setMatrixAt(model.n, carM);
+      model.body.setColorAt(
+        model.n,
+        kind === "taxi"
+          ? TAXI
+          : kind === "auto"
+            ? WHITE
+            : paints[car.paint % paints.length],
+      );
+      model.n++;
+
+      // Lights: each set scaled to this model's length and width, at its own height.
+      const lamp = (im: THREE.InstancedMesh, y: number) =>
+        im.setMatrixAt(
+          n,
+          carM
+            .clone()
+            .multiply(
+              this.part.compose(
+                this.v.set(0, y, 0),
+                new THREE.Quaternion(),
+                this.s.set(s.L, 1, s.W),
+              ),
+            ),
+        );
+      lamp(this.head, s.headY);
+      lamp(this.tail, s.tailY);
+      lamp(this.reverse, s.tailY);
+      lamp(this.left, (s.headY + s.tailY) / 2);
+      lamp(this.right, (s.headY + s.tailY) / 2);
+      const flatQ = new THREE.Quaternion().setFromEuler(this.e.set(0, -h, 0));
       this.blob.setMatrixAt(
         n,
         this.part.compose(
           this.v.set(x, 0.02, z),
-          this.q.setFromEuler(this.e.set(0, -h, 0)),
-          this.s,
+          flatQ,
+          this.s.set(s.L * 1.12, 1, s.W * 1.35),
+        ),
+      );
+      const ahead = new THREE.Vector3(s.L / 2 + 4.2, 0, 0).applyQuaternion(
+        flatQ,
+      );
+      this.beam.setMatrixAt(
+        n,
+        this.part.compose(
+          this.v.set(x + ahead.x, 0.035, z + ahead.z),
+          flatQ,
+          this.s.set(1, 1, s.W / 1.8),
         ),
       );
       const circling = car.searches > 0 && car.parkedAt === null;
@@ -304,49 +715,49 @@ export class Cars {
         circling ? this.part.makeTranslation(x, 0.03, z) : this.hidden,
       );
 
-      // Wheels: spin with distance; the front pair also steers.
-      const carM = this.m.clone();
-      let w = 0;
-      for (const [wx, wz, front] of [
-        [1.36, -0.78, 1],
-        [1.36, 0.78, 1],
-        [-1.38, -0.78, 0],
-        [-1.38, 0.78, 0],
-      ] as const) {
+      // Wheels: spin with distance; the front ones also steer.
+      for (let w = 0; w < 4; w++) {
+        const at = s.wheels[w];
+        if (!at) {
+          this.wheels.setMatrixAt(n * 4 + w, this.hidden);
+          continue;
+        }
+        const front = at[0] > 0;
         this.e.set(0, front ? -st.steer : 0, -st.wheel);
         this.part.compose(
-          this.v.set(wx, WHEEL_R, wz),
+          this.v.set(at[0], s.wheelR, at[1]),
           this.q.setFromEuler(this.e),
-          this.s.set(1, 1, 1),
+          this.s.set(s.wheelR, s.wheelR, 1),
         );
-        this.wheels.setMatrixAt(n * 4 + w++, carM.clone().multiply(this.part));
+        this.wheels.setMatrixAt(n * 4 + w, carM.clone().multiply(this.part));
       }
 
-      this.body.setColorAt(n, paints[car.paint % paints.length]);
-      // Lights: colour is brightness (MeshBasic, not tone mapped).
+      // Light colours are brightness (MeshBasic, not tone mapped).
+      const parked = car.mode === "parked" || car.mode === "waiting";
       const braking =
-        (car.mode === "drive" || car.mode === "reverse") &&
-        (car.accel < -0.4 || car.v < 0.3);
-      const parked = car.mode === "parked";
+        !parked && (car.accel < -0.4 || car.v < 0.3) && car.mode !== "pullout";
       this.head.setColorAt(
         n,
         this.col
-          .set(C.cyan)
-          .lerp(new THREE.Color("#ffffff"), 0.7)
-          .multiplyScalar(parked ? 0.08 : 0.35 + 0.9 * night),
+          .set("#eef6ff")
+          .multiplyScalar(parked ? 0.06 : 0.55 + 1.1 * night),
+      );
+      this.beam.setColorAt(
+        n,
+        this.col.set("#ffe9c2").multiplyScalar(parked ? 0 : 0.5 * night),
       );
       this.tail.setColorAt(
         n,
         this.col
-          .set(C.red)
-          .multiplyScalar(parked ? 0.12 : braking ? 1.3 : 0.35 + 0.3 * night),
+          .set("#ff2a20")
+          .multiplyScalar(parked ? 0.12 : braking ? 1.8 : 0.22 + 0.55 * night),
       );
       this.reverse.setColorAt(
         n,
-        this.col.set("#ffffff").multiplyScalar(backwards ? 1.1 : 0.06),
+        this.col.set("#ffffff").multiplyScalar(backwards ? 1.4 : 0.07),
       );
       const amber = (on: boolean) =>
-        this.col.set(C.amber).multiplyScalar(on ? 1.4 : 0.12);
+        this.col.set("#ff9f1c").multiplyScalar(on ? 1.6 : 0.1);
       this.left.setColorAt(n, amber(car.blinker === -1 && blinkOn));
       this.right.setColorAt(n, amber(car.blinker === 1 && blinkOn));
       this.drawn.push({ id: car.id, x, z });
@@ -354,47 +765,53 @@ export class Cars {
     }
     for (const id of this.state.keys())
       if (!seen.has(id)) this.state.delete(id);
-    for (const mesh of [
-      this.body,
-      this.glass,
+    for (const im of [
       this.head,
       this.tail,
       this.reverse,
       this.left,
       this.right,
       this.blob,
+      this.beam,
       this.halo,
     ]) {
-      mesh.count = n;
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      im.count = n;
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
     }
+    for (const m of this.models)
+      for (const im of [m.body, m.glass, m.detail]) {
+        im.count = m.n;
+        im.instanceMatrix.needsUpdate = true;
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      }
     this.wheels.count = n * 4;
     this.wheels.instanceMatrix.needsUpdate = true;
     // The halo breathes slowly so a circling car is easy to spot in a crowd.
     (this.halo.material as THREE.MeshBasicMaterial).opacity = this.reduced
       ? 0.7
       : 0.5 + 0.3 * Math.sin(now * 3.2);
-    for (const mesh of [
-      this.body,
-      this.glass,
+    const solid = [
       this.wheels,
       this.head,
       this.tail,
       this.reverse,
       this.left,
       this.right,
-    ]) {
-      const mat = mesh.material as THREE.Material & { opacity: number };
+      ...this.models.flatMap((m) => [m.body, m.glass, m.detail]),
+    ];
+    for (const im of solid) {
+      const mat = im.material as THREE.Material & { opacity: number };
       mat.opacity = this.ghost;
       mat.depthWrite = this.ghost > 0.9;
     }
     (this.blob.material as THREE.MeshBasicMaterial).opacity = 0.55 * this.ghost;
+    (this.beam.material as THREE.MeshBasicMaterial).opacity = this.ghost;
   }
 }
 
 function blobTexture() {
-  // A radial fade on a square canvas; the 5 x 2.4 m plane stretches it into an ellipse.
+  // A radial fade on a square canvas; the plane stretches it into an ellipse.
   const c = document.createElement("canvas");
   c.width = c.height = 64;
   const g = c.getContext("2d")!;
@@ -403,5 +820,21 @@ function blobTexture() {
   grad.addColorStop(1, "rgba(0,0,0,0)");
   g.fillStyle = grad;
   g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+
+function beamTexture() {
+  // Two overlapping pools, brightest near the car, fading down the road.
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 64;
+  const g = c.getContext("2d")!;
+  for (const y of [20, 44]) {
+    const grad = g.createRadialGradient(20, y, 2, 40, y, 70);
+    grad.addColorStop(0, "rgba(255,255,255,0.75)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 64);
+  }
   return new THREE.CanvasTexture(c);
 }
