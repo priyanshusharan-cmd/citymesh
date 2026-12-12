@@ -1,149 +1,119 @@
 import * as T from "three";
 import { noise } from "../../sim/model";
-// One instanced block model. Roof details, glowing setbacks, trees and
-// arterial lighting remain at the same coordinates across every camera.
+
 type Box = [number, number, number, number, number, number, number];
+const eastWest = [-35, -25, -17, -10, -5, 0, 5, 10, 17, 25, 35];
+const northSouth = [-47, -33, -19, -9, -1, 9, 19, 33, 47];
+const roadWidth = 1.65;
+const crossWidth = 1.45;
+const pavement = 0.35;
+const width = 110;
+const depth = 84;
+
 export function district(scene: T.Scene) {
-  const boxes: Box[] = [],
-    lights: Box[] = [],
-    trees: Box[] = [];
-  const block = (
+  const solids: Box[] = [];
+  const paint: Box[] = [];
+  const box = (
     x: number,
     z: number,
     w: number,
     h: number,
     d: number,
     color: number,
-    y = 0,
-  ) => boxes.push([x, y + h / 2, z, w, h, d, color]);
-  const gleam = (
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    d: number,
-    color: number,
-  ) => lights.push([x, y, z, w, 0.014, d, color]);
-  const roofs = [0x285065, 0x244458, 0x1d3d52, 0x386075, 0x2b5364, 0x1a3246];
-  block(0, 0, 120, 0.1, 95, 0x091827, -0.14);
-  for (let i = -11; i < 11; i++)
-    for (let j = -8; j < 8; j++) {
-      const x = i * 4.8,
-        z = j * 5,
-        park = noise(i, j, 821) > 0.915;
-      block(x + 2.4, z + 2.5, 4.36, 0.075, 4.52, park ? 0x0c3b39 : 0x193044);
-      gleam(x + 0.03, 0.015, z + 2.5, 0.018, 4.8, 0x246488);
-      gleam(x + 2.4, 0.015, z, 4.46, 0.018, 0x34698c);
-      for (let n = 0; n < 8; n++) {
-        const r = noise(i, j, n, 731);
-        gleam(
-          x + r * 4.8,
-          0.04,
-          z + 0.1,
-          0.065 + r * 0.08,
-          0.028,
-          n % 3 ? 0xf8ab55 : 0x8ec9de,
-        );
-        gleam(
-          x - 0.09,
-          0.04,
-          z + r * 5,
-          0.025,
-          0.08,
-          n % 3 ? 0x7eb9da : 0xebb076,
-        );
-        if (park || r > 0.35)
-          trees.push([
-            x + 0.38 + 0.54 * n,
-            0.24,
-            z + 0.46 + r * 0.16,
-            0.13 + r * 0.1,
-            0.24 + r * 0.18,
-            0.13 + r * 0.1,
-            0x145451,
-          ]);
-      }
-      if (park) {
-        for (let n = 0; n < 33; n++)
-          trees.push([
-            x + 0.5 + noise(n, i) * 3.8,
-            0.32,
-            z + 0.72 + noise(j, n) * 3.8,
-            0.24,
-            0.48,
-            0.24,
-            0x11504e,
-          ]);
-        continue;
-      }
-      const density = Math.abs(i) <= 2 && Math.abs(j) < 2 ? 0.55 : 1;
-      for (let a = 0; a < 3; a++)
-        for (let b = 0; b < 3; b++) {
-          const rnd = (m: number) => noise(i + 11, j + 8, a, b, m);
-          if (rnd(2) < 0.15) continue;
-          const u = x + 1 + a * 1.4,
-            v = z + 1.18 + b * 1.35;
-          const h =
-            (0.24 + Math.pow(rnd(41), 3) * 1.64 + (rnd(4) > 0.94 ? 2.1 : 0)) *
-            density;
-          const w = 0.68 + rnd(8) * 0.6,
-            d = 0.72 + rnd(12) * 0.48;
-          block(u, v, w, h, d, roofs[Math.floor(rnd(7) * roofs.length)], 0.08);
-          block(
-            u - 0.09,
-            v - 0.06,
-            w * 0.55,
-            0.115,
-            d * 0.52,
-            0x36596b,
-            0.08 + h,
-          );
-          if (rnd(43) > 0.7)
-            gleam(
-              u,
-              0.092 + h,
-              v + d * 0.47,
-              w,
-              0.025,
-              rnd(5) > 0.6 ? 0xeca965 : 0x62a6c1,
-            );
-          for (let k = 1; k < h / 0.33; k++) {
-            if (rnd(44 + k) > 0.55)
-              gleam(
-                u,
-                k * 0.33,
-                v + d / 2 + 0.008,
-                0.6 * w,
-                0.018,
-                rnd(44 + k) > 0.91 ? 0xd99852 : 0x508398,
-              );
-          }
+    bottom = 0,
+  ) => solids.push([x, bottom + h / 2, z, w, h, d, color]);
+  const line = (x: number, z: number, w: number, d: number, color: number) =>
+    paint.push([x, 0.018, z, w, 0.006, d, color]);
+
+  box(0, 0, width, 0.12, depth, 0x142c3e, -0.15);
+  for (const z of eastWest)
+    box(0, z, width, 0.035, roadWidth, 0x203648, -0.035);
+  for (const x of northSouth)
+    box(x, 0, crossWidth, 0.035, depth, 0x203648, -0.035);
+
+  // The five center streets follow the water sensors. Leave the junctions
+  // clear, so the road markings and the shared radio map stay easy to read.
+  for (const z of eastWest)
+    for (let x = -width / 2 + 0.9; x < width / 2; x += 1.35)
+      if (northSouth.every((cross) => Math.abs(x - cross) > 1.4))
+        line(x, z, 0.55, 0.032, 0x648093);
+  for (const x of northSouth)
+    for (let z = -depth / 2 + 0.9; z < depth / 2; z += 1.35)
+      if (eastWest.every((cross) => Math.abs(z - cross) > 1.5))
+        line(x, z, 0.032, 0.55, 0x648093);
+
+  for (const x of northSouth)
+    for (const z of eastWest)
+      for (const side of [-1, 1])
+        for (let stripe = -2; stripe <= 2; stripe++) {
+          line(x + side * 1.02, z + stripe * 0.24, 0.26, 0.095, 0x8ba4b4);
+          line(x + stripe * 0.22, z + side * 1.13, 0.09, 0.26, 0x8ba4b4);
         }
+
+  const facades = [0x285064, 0x315268, 0x274558, 0x36566a, 0x25485d];
+  for (let row = 0; row < eastWest.length - 1; row++)
+    for (let col = 0; col < northSouth.length - 1; col++) {
+      const left = northSouth[col] + crossWidth / 2;
+      const right = northSouth[col + 1] - crossWidth / 2;
+      const north = eastWest[row] + roadWidth / 2;
+      const south = eastWest[row + 1] - roadWidth / 2;
+      const x = (left + right) / 2;
+      const z = (north + south) / 2;
+      const park = noise(row, col, 821) > 0.87;
+      box(x, z, right - left, 0.06, south - north, 0x3b5362);
+      box(
+        x,
+        z,
+        right - left - 2 * pavement,
+        0.075,
+        south - north - 2 * pavement,
+        park ? 0x18453f : 0x253e50,
+      );
+      if (park) continue;
+
+      const lots = Math.max(2, Math.floor((right - left) / 2.45));
+      const lotWidth = (right - left - 2 * pavement) / lots;
+      for (let lot = 0; lot < lots; lot++) {
+        const bx = left + pavement + lotWidth * (lot + 0.5);
+        const deep = south - north - 2 * pavement;
+        const h = 0.72 + noise(row, col, lot, 15) * (deep > 4 ? 2.1 : 0.75);
+        const facade =
+          facades[Math.floor(noise(row, col, lot, 8) * facades.length)];
+        box(bx, z, lotWidth - 0.26, h, deep - 0.45, facade, 0.075);
+      }
     }
-  const solid = new T.MeshStandardMaterial({
-    roughness: 0.86,
-    metalness: 0.08,
-  });
-  function batch(data: Box[], geometry: T.BufferGeometry, mat: T.Material) {
-    const mesh = new T.InstancedMesh(geometry, mat, data.length);
-    const obj = new T.Object3D();
-    data.forEach(([x, y, z, w, h, d, color], i) => {
-      obj.position.set(x, y, z);
-      obj.scale.set(w, h, d);
-      obj.updateMatrix();
-      mesh.setMatrixAt(i, obj.matrix);
-      mesh.setColorAt(i, new T.Color(color));
+
+  function batch(
+    data: Box[],
+    geometry: T.BufferGeometry,
+    material: T.Material,
+  ) {
+    const mesh = new T.InstancedMesh(geometry, material, data.length);
+    const object = new T.Object3D();
+    const color = new T.Color();
+    data.forEach(([x, y, z, w, h, d, tint], index) => {
+      object.position.set(x, y, z);
+      object.scale.set(w, h, d);
+      object.updateMatrix();
+      mesh.setMatrixAt(index, object.matrix);
+      mesh.setColorAt(index, color.setHex(tint));
     });
     scene.add(mesh);
   }
-  batch(boxes, new T.BoxGeometry(), solid);
-  batch(trees, new T.IcosahedronGeometry(1, 0), solid);
-  batch(lights, new T.BoxGeometry(), new T.MeshBasicMaterial());
+  batch(
+    solids,
+    new T.BoxGeometry(),
+    new T.MeshStandardMaterial({
+      roughness: 0.86,
+      metalness: 0.08,
+    }),
+  );
+  batch(paint, new T.BoxGeometry(), new T.MeshBasicMaterial());
+
   const sun = new T.DirectionalLight(0xa1ecff, 2.55);
   sun.position.set(-14, 13, -14);
   const rim = new T.DirectionalLight(0x72b6f8, 0.7);
   rim.position.set(10, 6, 7);
   scene.add(sun, rim, new T.HemisphereLight(0xb7ecff, 0x0a2136, 1.02));
-  // Soft radial attenuation gives the city a lit centre and distant haze.
   scene.fog = new T.FogExp2(0x061624, 0.013);
 }
