@@ -1,11 +1,11 @@
 // Map-style navigation for mouse and Mac trackpad.
 //
 //   drag                         move: the point you grabbed stays under the cursor
-//   two-finger scroll (trackpad) move
+//   two-finger swipe (trackpad)  turn (sideways) and tilt (up and down)
 //   pinch, or ctrl + scroll      zoom towards the cursor
 //   mouse wheel                  zoom towards the cursor
 //   option or shift + drag       turn and tilt
-//   option or shift + scroll     turn and tilt
+//   option or shift + swipe      move
 //   two-finger rotate (Safari)   turn
 //   right-drag                   turn and tilt (OrbitControls)
 //
@@ -162,11 +162,6 @@ export class MapNav {
     const dx = e.deltaX * k,
       dy = e.deltaY * k;
     if (e.ctrlKey) return this.zoom(dy * 0.012, e.clientX, e.clientY); // trackpad pinch
-    if (e.altKey || e.shiftKey)
-      return this.turn(
-        -(dx || (e.shiftKey ? dy : 0)) * 0.004,
-        e.shiftKey ? 0 : -dy * 0.004,
-      );
     // A mouse wheel clicks in fixed steps; a trackpad sends small, smooth
     // deltas in both directions. (4.000244140625 is Chrome-on-Mac's wheel step.)
     const wheel =
@@ -174,8 +169,13 @@ export class MapNav {
       (e.deltaX === 0 &&
         (e.deltaY % 4.000244140625 === 0 ||
           (Math.abs(e.deltaY) >= 100 && e.deltaY % 1 === 0)));
-    if (wheel) return this.zoom(dy * 0.0016, e.clientX, e.clientY);
-    // Trackpad swipe: the map moves with the fingers.
+    if (wheel && !e.altKey) return this.zoom(dy * 0.0016, e.clientX, e.clientY);
+    if (!e.altKey && !e.shiftKey) {
+      // Trackpad swipe: sideways turns the city, up and down tilts it.
+      this.turn(-dx * 0.006, -dy * 0.004);
+      return;
+    }
+    // Option or Shift + swipe (or Option + wheel): the map moves with the fingers.
     const a = this.hit(e.clientX, e.clientY);
     const b = this.hit(e.clientX - dx, e.clientY - dy);
     if (a && b) this.shift(a.sub(b));
