@@ -2,6 +2,27 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-12 20:30: street sim, live 3D street with parking cars, contract v2 merged
+Done:        PRs #1 and #2 (contract v2, rules) merged to main after Abdul's approval; main merged into streetmesh.
+             ui/sim/street: 96 bay sensors, two lamp-post gateways, cars that drive, indicate and parallel-park,
+             parked cars shadow their own sensor's radio, four strategies, honest signs (free expires after 30 s),
+             signature incident, sweep, recordings/street.json. 11 tests (tests/street.test.ts), all green.
+             Sweep, 2 seeds, rush hour, 0% loss: on-time bay changes StreetMesh 93% vs 71-80% baselines;
+             full bays shown free: StreetMesh 0 at every loss level, baselines 4-9.
+             ui/src/street: live Three.js street. Run `cd ui && npm run dev`, open /src/street/index.html.
+             Tools (inspect, send car, break, roadwork, repair), lenses (street, radio lifted above the
+             street, signs vs street), live strategy switch, rival network run in parallel for the metric strip,
+             event feed, clock over the demand curve, "Play incident" with captions. Checked at 1280x720 and 1920x1080.
+In progress: the street page is standalone; it is not in the shell's scenario switch yet
+Next:        swap sim/street/core.ts and types.ts for ui/sim/core once the refactor lands; plug StreetView into
+             the shell (needs the view API); Research Lab rows from street.sweep()
+Blockers:    none
+Requests to the other side: (1) core API exactly as contract section 3, so street drops its temporary copy in
+             sim/street/core.ts; (2) a scenario plug-in point in the shell (contract 2.1: layer, lenses, inspector,
+             chapters); (3) contract 2.1 wording for falseSafe in the street: "a bay taken for over 30 s that the sign
+             shows free" (falseAlarms is always 0 for parking)
+Contract:    no change (2.1 clarification requested above)
+
 ## 2026-12-12: contract v2, branch plan written
 Done:        contract v2 (one app, two scenarios) and rules PRs opened; plans/streetmesh.md written
 In progress: nothing on code yet

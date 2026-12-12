@@ -77,7 +77,7 @@ type Open = { t: number; taken: boolean; index: number };
 
 export class StreetWorld {
   readonly mesh: Mesh = streetMesh();
-  readonly full: boolean;
+  full: boolean;
   t = 0;
   hour: number;
   clockRate = 0; // hours of clock per simulated second (0 = clock held)
@@ -114,7 +114,7 @@ export class StreetWorld {
 
   constructor(
     readonly seed: number,
-    readonly mode: Strategy,
+    public mode: Strategy,
     hour = 19,
   ) {
     this.full = mode === "Full";
@@ -631,6 +631,30 @@ export class StreetWorld {
   run(seconds: number) {
     const n = Math.round(seconds / STEP);
     for (let i = 0; i < n; i++) this.step();
+  }
+
+  // Live view only: swap the network's strategy on the same street, so the
+  // cars carry on and only the radio behaviour changes. Reports already
+  // received stay; how old ones are trusted follows the new strategy.
+  switchTo(mode: Strategy) {
+    if (mode === this.mode) return;
+    this.mode = mode;
+    this.full = mode === "Full";
+    const old = this.belief;
+    this.belief = new Belief(SENSORS, this.full);
+    for (const r of old.last) if (r) this.belief.receive(r);
+    this.queue = [];
+    for (const b of bays)
+      this.nextBeat[b.id] = Math.min(
+        this.nextBeat[b.id],
+        this.t + this.interval(b.id),
+      );
+    this.refresh();
+    this.log(
+      0,
+      "Strategy",
+      `Network switched to ${mode === "Full" ? "StreetMesh" : mode}`,
+    );
   }
 
   // ---------- read-outs ----------
