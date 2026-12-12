@@ -532,13 +532,12 @@ export class StreetView {
     );
     const sel = this.selected;
     this.radio.update(w, {
-      now,
       dt,
       selected: sel?.kind === "bay" ? sel.id : null,
       lens: this.lens,
     });
 
-    this.backbone.update(dt, this.lens === "radio" ? 1 : 0.3, this.radio.lift);
+    this.backbone.update(this.lens === "radio", this.radio.lift);
 
     // ---- hover and selection ----
     const place = (mesh: THREE.Mesh, p: Pick) => {

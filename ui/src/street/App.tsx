@@ -46,7 +46,7 @@ const LENSES: { id: Lens; name: string; hint: string }[] = [
   {
     id: "radio",
     name: "Network",
-    hint: "Every radio link and message, citywide",
+    hint: "Nearby radio links. Select a district bay to see its route.",
   },
 ];
 // Event names in plain words.
@@ -310,6 +310,9 @@ export function App() {
             </button>
           ))}
         </div>
+        {lens === "radio" && (
+          <p className="tool-guide">Select a district bay to see its route.</p>
+        )}
         <hr />
         <div className="transport">
           <button

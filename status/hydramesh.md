@@ -2,6 +2,14 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-13 00:50 IST: simplified StreetMesh Network display
+Done:        kept direct kerb links and the shortest connectors between them. Select a district bay to see its exact route and spare. Removed moving packet dots from both radio layers. Checked the district and outer blocks at 1280×720 and 1920×1080.
+In progress: none.
+Next:        rehearse bay inspection and the citywide outage comparison.
+Blockers:    none.
+Requests to the other side: none.
+Contract:    no change.
+
 ## 2026-12-13 00:47 IST: citywide Network links
 Done:        Network shows pale radio links and active routes across the city. Additional roadside relays and links across wider parking roads feed the citywide routing model. Verified a clean run and a 20% failure run at 1280×720 and 1920×1080.
 In progress: none.

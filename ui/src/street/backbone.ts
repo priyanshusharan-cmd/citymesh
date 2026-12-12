@@ -8,8 +8,7 @@
 // Healing: every report follows the shortest working path (fewest hops) to an
 // uplink. When nodes fail the paths are recomputed over what is left, so a
 // sensor whose route broke is re-routed through its neighbours if any path
-// survives. A re-routed link flashes green; a sensor with no path left is
-// amber (cut off), a failed node red.
+// survives. A sensor with no path left is amber, a failed node red.
 //
 // Measuring: "sensors still heard" = working sensors with a path to an uplink,
 // out of all sensors (a failed sensor counts as not heard). The curve compares
@@ -20,6 +19,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { noise } from "../../sim/core";
+import { mapLinks, type Link } from "./network-links";
 import { STREET_Z } from "../../sim/street/mesh";
 import {
   CROSS,
@@ -50,7 +50,6 @@ const GATEWAYS: [number, number][] = [
 const OK = new THREE.Color("#42e8ff");
 const CUT = new THREE.Color("#ffb454");
 const DEAD = new THREE.Color("#ff535f");
-const HEAL = new THREE.Color("#3de6ad");
 const WHITE = new THREE.Color("#ffffff");
 
 export type MeshStats = {
@@ -73,21 +72,14 @@ export class Backbone {
   private parent: number[] = [];
   private dayOne: number[] = [];
   private dead = new Set<number>();
-  private flash = new Map<number, number>(); // node -> time its new link flashes until
   private network = new THREE.Group();
-  private edges: [number, number][] = [];
+  private edges: Link[] = [];
   private links: THREE.LineSegments;
-  private lines: THREE.LineSegments;
   private networkNodes: THREE.InstancedMesh;
   private units: THREE.InstancedMesh;
   private discs: THREE.InstancedMesh;
-  private packets: THREE.InstancedMesh;
-  private trips: { path: number[]; k: number; f: number }[] = [];
   private m = new THREE.Matrix4();
-  private weight = 0.35;
-  private clock = 0;
   private dirty = true;
-  private linksDirty = true;
 
   constructor() {
     const near = (v: number, list: number[], r: number) =>
@@ -159,31 +151,12 @@ export class Backbone {
       new THREE.LineBasicMaterial({
         color: WHITE,
         transparent: true,
-        opacity: 0.46,
+        opacity: 0.65,
+        toneMapped: false,
         depthWrite: false,
       }),
     );
     this.links.frustumCulled = false;
-
-    this.lines = new THREE.LineSegments(
-      new THREE.BufferGeometry()
-        .setAttribute(
-          "position",
-          new THREE.BufferAttribute(new Float32Array(n * 6), 3),
-        )
-        .setAttribute(
-          "color",
-          new THREE.BufferAttribute(new Float32Array(n * 6), 3),
-        ),
-      new THREE.LineBasicMaterial({
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.35,
-        depthWrite: false,
-        fog: false,
-      }),
-    );
-    this.lines.frustumCulled = false;
 
     const geo: THREE.BufferGeometry[] = [];
     poles.forEach(({ x, z }) =>
@@ -255,21 +228,7 @@ export class Backbone {
       this.networkNodes.setMatrixAt(i, this.m.makeTranslation(p.x, p.y, p.z));
       this.networkNodes.setColorAt(i, OK);
     }
-    this.packets = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.45, 8, 6),
-      new THREE.MeshBasicMaterial({
-        color: "#9ff4ff",
-        toneMapped: false,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        fog: false,
-      }),
-      120,
-    );
-    this.packets.frustumCulled = false;
-    for (let k = 0; k < 120; k++) this.trips.push(this.trip(k));
-    this.network.add(this.links, this.lines, this.networkNodes, this.packets);
+    this.network.add(this.links, this.networkNodes);
     this.group.add(poleMesh, this.units, this.discs, this.network);
     this.heal();
   }
@@ -372,7 +331,6 @@ export class Backbone {
     let rerouted = 0;
     this.parent.forEach((p, i) => {
       if (p >= 0 && before[i] >= 0 && p !== before[i]) {
-        this.flash.set(i, this.clock + 2.5);
         rerouted++;
       }
     });
@@ -383,114 +341,40 @@ export class Backbone {
       rerouted,
     };
     this.dirty = true;
-    this.linksDirty = true;
   }
 
-  private trip(k: number) {
-    const sensors = this.pos.length - this.firstSensor;
-    const start =
-      noise(91, k) < 0.75
-        ? this.firstSensor + Math.floor(noise(92, k) * sensors)
-        : Math.floor(noise(93, k) * (this.firstUplink - 2));
-    const path = [start];
-    if (this.dead.has(start)) return { path, k: 0, f: 0 };
-    while (this.parent[path[path.length - 1]] >= 0 && path.length < 80)
-      path.push(this.parent[path[path.length - 1]]);
-    return { path, k: 0, f: noise(94, k) };
-  }
-
-  /** lensWeight: how much the mesh matters in this lens (0 faint .. 1 the subject). */
-  update(dt: number, lensWeight: number, lift: number) {
-    this.clock += dt;
-    this.weight += (lensWeight - this.weight) * Math.min(1, dt * 5);
-    const w = this.weight;
-    this.network.visible = lensWeight === 1;
+  update(showNetwork: boolean, lift: number) {
+    this.network.visible = showNetwork;
     this.network.position.y = lift;
-    const mat = this.lines.material as THREE.LineBasicMaterial;
-    mat.opacity = Math.min(1, 0.3 + 0.65 * w);
-    this.units.visible = w > 0.05;
-    this.packets.visible = this.network.visible && w > 0.15;
-    (this.packets.material as THREE.MeshBasicMaterial).opacity = w;
+    if (!this.dirty) return;
 
-    if (this.network.visible && this.linksDirty) {
-      const positions = this.links.geometry.getAttribute("position");
-      let k = 0;
-      for (const [i, j] of this.edges) {
-        if (this.dead.has(i) || this.dead.has(j)) continue;
-        const a = this.pos[i];
-        const b = this.pos[j];
-        positions.setXYZ(k++, a.x, a.y, a.z);
-        positions.setXYZ(k++, b.x, b.y, b.z);
-      }
-      this.links.geometry.setDrawRange(0, k);
-      positions.needsUpdate = true;
-      this.linksDirty = false;
+    const positions = this.links.geometry.getAttribute("position");
+    const shown = mapLinks(
+      this.pos,
+      this.edges,
+      (id) => id >= this.firstSensor,
+      (id) => this.dead.has(id),
+    );
+    for (const [index, [i, j]] of shown.entries()) {
+      this.pos[i].toArray(positions.array, index * 6);
+      this.pos[j].toArray(positions.array, index * 6 + 3);
     }
+    this.links.geometry.setDrawRange(0, shown.length * 2);
+    positions.needsUpdate = true;
 
-    // Route links: one per node with a route, flashing green just after a re-route.
-    let flashing = false;
-    for (const t of this.flash.values())
-      if (t > this.clock - 0.1) flashing = true;
-    if (this.dirty || flashing) {
-      const P = this.lines.geometry.getAttribute(
-        "position",
-      ) as THREE.BufferAttribute;
-      const C = this.lines.geometry.getAttribute(
-        "color",
-      ) as THREE.BufferAttribute;
-      let k = 0;
-      this.parent.forEach((p, i) => {
-        if (p < 0 || this.dead.has(i)) return;
-        const a = this.pos[i],
-          b = this.pos[p];
-        const c = (this.flash.get(i) ?? 0) > this.clock ? HEAL : WHITE;
-        P.setXYZ(k, a.x, a.y, a.z);
-        P.setXYZ(k + 1, b.x, b.y, b.z);
-        C.setXYZ(k, c.r, c.g, c.b);
-        C.setXYZ(k + 1, c.r, c.g, c.b);
-        k += 2;
-      });
-      this.lines.geometry.setDrawRange(0, k);
-      P.needsUpdate = C.needsUpdate = true;
-      for (let i = 0; i < this.pos.length; i++) {
-        const color = this.dead.has(i)
-          ? DEAD
-          : this.parent[i] < 0 && !this.isUplink(i)
-            ? CUT
-            : OK;
-        this.networkNodes.setColorAt(i, color);
-        if (i < this.firstSensor) this.units.setColorAt(i, color);
-        else this.discs.setColorAt(i - this.firstSensor, color);
-      }
-      this.networkNodes.instanceColor!.needsUpdate = true;
-      this.units.instanceColor!.needsUpdate = true;
-      this.discs.instanceColor!.needsUpdate = true;
-      this.dirty = false;
+    for (let i = 0; i < this.pos.length; i++) {
+      const color = this.dead.has(i)
+        ? DEAD
+        : this.parent[i] < 0 && !this.isUplink(i)
+          ? CUT
+          : OK;
+      this.networkNodes.setColorAt(i, color);
+      if (i < this.firstSensor) this.units.setColorAt(i, color);
+      else this.discs.setColorAt(i - this.firstSensor, color);
     }
-
-    if (!this.packets.visible) return;
-    this.trips.forEach((t, i) => {
-      if (t.path.length < 2 || t.k >= t.path.length - 1) {
-        this.trips[i] = this.trip(i * 7919 + Math.floor(this.clock * 10));
-        this.packets.setMatrixAt(i, this.m.makeScale(0, 0, 0));
-        return;
-      }
-      const a = this.pos[t.path[t.k]],
-        b = this.pos[t.path[t.k + 1]];
-      t.f += (dt * 26) / Math.max(1, a.distanceTo(b));
-      if (t.f >= 1) {
-        t.f = 0;
-        t.k++;
-      }
-      this.packets.setMatrixAt(
-        i,
-        this.m.makeTranslation(
-          a.x + (b.x - a.x) * t.f,
-          a.y + (b.y - a.y) * t.f + 0.2,
-          a.z + (b.z - a.z) * t.f,
-        ),
-      );
-    });
-    this.packets.instanceMatrix.needsUpdate = true;
+    this.networkNodes.instanceColor!.needsUpdate = true;
+    this.units.instanceColor!.needsUpdate = true;
+    this.discs.instanceColor!.needsUpdate = true;
+    this.dirty = false;
   }
 }
