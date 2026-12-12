@@ -648,8 +648,8 @@ function Inspector({
           </li>
         </ul>
         <p className="note">
-          Drag to move around the city, right-drag to turn, scroll to zoom (or W
-          A S D, Q E). Click any bay or car for details.
+          Drag or two-finger swipe to move, pinch to zoom, hold Option and drag
+          to turn. Click any bay or car for details.
         </p>
       </section>
     );

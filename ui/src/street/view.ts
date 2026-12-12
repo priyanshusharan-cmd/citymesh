@@ -17,6 +17,7 @@ import { Cars } from "./cars";
 import { People } from "./people";
 import { Props } from "./props";
 import { Backbone } from "./backbone";
+import { MapNav } from "./navigate";
 import { buildCity, type City } from "./city";
 import { REACH, roadGeometry } from "./roads";
 import { POLE, Radio, sitePos } from "./radio";
@@ -61,6 +62,7 @@ export class StreetView {
   private backbone = new Backbone();
   private stars: THREE.Points;
   private keys = new Set<string>();
+  private nav!: MapNav;
   private abort = new AbortController();
   private people = new People();
   readonly cars: Cars;
@@ -275,15 +277,23 @@ export class StreetView {
     this.controls.minDistance = 5;
     this.controls.maxDistance = 520;
     this.controls.maxPolarAngle = 1.42;
-    this.controls.zoomToCursor = true;
     this.controls.screenSpacePanning = false;
-    // Map-style: drag to move across the city, right-drag (or two fingers) to
-    // turn and tilt, scroll or pinch to zoom. W A S D / arrows move, Q E turn.
+    // Mouse and trackpad are handled by MapNav (navigate.ts); OrbitControls
+    // keeps right-drag to turn, and touch screens. W A S D / arrows, Q E too.
+    this.controls.enableZoom = false;
     this.controls.mouseButtons = {
-      LEFT: THREE.MOUSE.PAN,
-      MIDDLE: THREE.MOUSE.DOLLY,
+      LEFT: -1 as THREE.MOUSE,
+      MIDDLE: -1 as THREE.MOUSE,
       RIGHT: THREE.MOUSE.ROTATE,
     };
+    this.nav = new MapNav(
+      this.camera,
+      this.controls.target,
+      this.renderer.domElement,
+      WORLD,
+      () => (this.fly = null),
+      this.abort.signal,
+    );
     this.controls.touches = {
       ONE: THREE.TOUCH.PAN,
       TWO: THREE.TOUCH.DOLLY_ROTATE,
@@ -437,6 +447,7 @@ export class StreetView {
       if (k >= 1) this.fly = null;
     }
     this.keyMove(dt);
+    this.nav.step(dt);
     this.controls.update();
 
     // ---- light follows the clock: a sun that rises in the east (+x) at 06:00,
