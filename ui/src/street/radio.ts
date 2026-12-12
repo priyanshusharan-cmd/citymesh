@@ -216,7 +216,7 @@ export class Radio {
         "color",
       ) as THREE.BufferAttribute;
       const dead = mix(C.night, C.red, 0.35);
-      const good = new THREE.Color(C.cyan);
+      const good = new THREE.Color(0xffffff);
       this.edges.forEach(([u, v], i) => {
         const q = 1 - w.loss(u, v);
         this.col

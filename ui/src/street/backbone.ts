@@ -16,7 +16,7 @@
 // this healing mesh with the same mesh frozen on its day-one routes, from 0 to
 // 50% of nodes failed, averaged over 8 random failure orders. It is computed
 // from this graph when the page loads; it is a connectivity model, separate
-// from the district simulation that produces the numbers in the bottom panel.
+// from the district simulation that produces the sign and delivery stats.
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { noise } from "../../sim/core";
@@ -34,8 +34,8 @@ import {
 const SPAN = 216;
 const STEP = 36;
 const HOP = 62; // pole to pole radio range: enough to bridge a junction
-const KERB_HOP = 12.5; // sensor to sensor: two bays along the kerb, or across the road
-const UP_HOP = 22; // sensor to a pole unit
+const KERB_HOP = 14; // reach the opposite kerb on the wider ring roads
+const UP_HOP = 24; // sensor to a pole unit
 const Y = 5.6;
 const SY = 0.06;
 const UPLINKS: [number, number][] = [
@@ -52,7 +52,6 @@ const CUT = new THREE.Color("#ffb454");
 const DEAD = new THREE.Color("#ff535f");
 const HEAL = new THREE.Color("#3de6ad");
 const WHITE = new THREE.Color("#ffffff");
-const DAY_LINE = new THREE.Color("#1450c8");
 
 export type MeshStats = {
   heard: number;
@@ -75,7 +74,11 @@ export class Backbone {
   private dayOne: number[] = [];
   private dead = new Set<number>();
   private flash = new Map<number, number>(); // node -> time its new link flashes until
+  private network = new THREE.Group();
+  private edges: [number, number][] = [];
+  private links: THREE.LineSegments;
   private lines: THREE.LineSegments;
+  private networkNodes: THREE.InstancedMesh;
   private units: THREE.InstancedMesh;
   private discs: THREE.InstancedMesh;
   private packets: THREE.InstancedMesh;
@@ -84,24 +87,34 @@ export class Backbone {
   private weight = 0.35;
   private clock = 0;
   private dirty = true;
+  private linksDirty = true;
 
   constructor() {
     const near = (v: number, list: number[], r: number) =>
       list.some((c) => Math.abs(v - c) < r);
-    const poles: [number, number][] = [];
+    const poles: { x: number; z: number; axis: "x" | "z"; road: number }[] = [];
     for (const z of [...STREET_Z, ...RING]) {
-      const off = (STREET_Z.includes(z) ? KERB : ringHalf(z)) + SIDE - 0.6;
-      for (let x = -SPAN; x <= SPAN; x += STEP)
-        if (!near(x, CROSS, 12) && !(STREET_Z.includes(z) && Math.abs(x) < 60))
-          poles.push([x, z + off]);
+      const districtStreet = STREET_Z.includes(z);
+      const off = (districtStreet ? KERB : ringHalf(z)) + SIDE - 0.6;
+      for (const side of [-1, 1])
+        for (let x = -SPAN + (side === -1 ? STEP / 2 : 0); x <= SPAN; x += STEP)
+          if (!near(x, CROSS, 12) && !(districtStreet && Math.abs(x) < 60))
+            poles.push({ x, z: z + side * off, axis: "x", road: z });
     }
     for (const x of CROSS)
-      for (let z = -SPAN; z <= SPAN; z += STEP)
-        if (!near(z, [...STREET_Z, ...RING], 14))
-          poles.push([x + CROSS_HALF + SIDE - 0.6, z]);
+      for (const side of [-1, 1])
+        for (let z = -SPAN + (side === -1 ? STEP / 2 : 0); z <= SPAN; z += STEP)
+          if (!near(z, [...STREET_Z, ...RING], 14))
+            poles.push({
+              x: x + side * (CROSS_HALF + SIDE - 0.6),
+              z,
+              axis: "z",
+              road: x,
+            });
     const firstGateway = poles.length;
     this.firstUplink = firstGateway + GATEWAYS.length;
-    for (const [x, z] of [...poles, ...GATEWAYS, ...UPLINKS])
+    for (const { x, z } of poles) this.pos.push(new THREE.Vector3(x, Y, z));
+    for (const [x, z] of [...GATEWAYS, ...UPLINKS])
       this.pos.push(new THREE.Vector3(x, Y, z));
     this.firstSensor = this.pos.length;
     for (const b of cityBays) this.pos.push(new THREE.Vector3(b.x, SY, b.z));
@@ -122,15 +135,35 @@ export class Backbone {
       for (let j = i + 1; j < n; j++) {
         const si = i >= this.firstSensor,
           sj = j >= this.firstSensor;
-        const range = si && sj ? KERB_HOP : si || sj ? UP_HOP : HOP;
+        const a = poles[i];
+        const b = poles[j];
+        // Links along roads reach farther than handoffs between roads.
+        const alongRoad = a && b && a.axis === b.axis && a.road === b.road;
+        const poleRange = a && b && !alongRoad ? 38 : HOP;
+        const range = si && sj ? KERB_HOP : si || sj ? UP_HOP : poleRange;
         if (flat(i, j) <= range) {
           this.adj[i].push(j);
           this.adj[j].push(i);
+          this.edges.push([i, j]);
         }
       }
     this.parent = this.route(new Set());
     this.dayOne = [...this.parent];
     this.curve = this.measure();
+
+    this.links = new THREE.LineSegments(
+      new THREE.BufferGeometry().setAttribute(
+        "position",
+        new THREE.BufferAttribute(new Float32Array(this.edges.length * 6), 3),
+      ),
+      new THREE.LineBasicMaterial({
+        color: WHITE,
+        transparent: true,
+        opacity: 0.46,
+        depthWrite: false,
+      }),
+    );
+    this.links.frustumCulled = false;
 
     this.lines = new THREE.LineSegments(
       new THREE.BufferGeometry()
@@ -153,7 +186,7 @@ export class Backbone {
     this.lines.frustumCulled = false;
 
     const geo: THREE.BufferGeometry[] = [];
-    poles.forEach(([x, z]) =>
+    poles.forEach(({ x, z }) =>
       geo.push(
         new THREE.CylinderGeometry(0.06, 0.08, Y, 6)
           .translate(x, Y / 2, z)
@@ -212,6 +245,16 @@ export class Backbone {
       );
       this.discs.setColorAt(i - this.firstSensor, OK);
     }
+    this.networkNodes = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(0.28, 8, 6),
+      new THREE.MeshBasicMaterial({ toneMapped: false }),
+      n,
+    );
+    for (let i = 0; i < n; i++) {
+      const p = this.pos[i];
+      this.networkNodes.setMatrixAt(i, this.m.makeTranslation(p.x, p.y, p.z));
+      this.networkNodes.setColorAt(i, OK);
+    }
     this.packets = new THREE.InstancedMesh(
       new THREE.SphereGeometry(0.45, 8, 6),
       new THREE.MeshBasicMaterial({
@@ -226,7 +269,8 @@ export class Backbone {
     );
     this.packets.frustumCulled = false;
     for (let k = 0; k < 120; k++) this.trips.push(this.trip(k));
-    this.group.add(this.lines, poleMesh, this.units, this.discs, this.packets);
+    this.network.add(this.links, this.lines, this.networkNodes, this.packets);
+    this.group.add(poleMesh, this.units, this.discs, this.network);
     this.heal();
   }
 
@@ -339,6 +383,7 @@ export class Backbone {
       rerouted,
     };
     this.dirty = true;
+    this.linksDirty = true;
   }
 
   private trip(k: number) {
@@ -355,18 +400,32 @@ export class Backbone {
   }
 
   /** lensWeight: how much the mesh matters in this lens (0 faint .. 1 the subject). */
-  update(dt: number, lensWeight: number, night: number) {
+  update(dt: number, lensWeight: number, lift: number) {
     this.clock += dt;
     this.weight += (lensWeight - this.weight) * Math.min(1, dt * 5);
     const w = this.weight;
-    this.lines.visible = lensWeight === 1;
+    this.network.visible = lensWeight === 1;
+    this.network.position.y = lift;
     const mat = this.lines.material as THREE.LineBasicMaterial;
     mat.opacity = Math.min(1, 0.3 + 0.65 * w);
-    // White reads on the night city, deep blue on the pale day city.
-    mat.color.copy(DAY_LINE).lerp(WHITE, night);
     this.units.visible = w > 0.05;
-    this.packets.visible = this.lines.visible && w > 0.15;
+    this.packets.visible = this.network.visible && w > 0.15;
     (this.packets.material as THREE.MeshBasicMaterial).opacity = w;
+
+    if (this.network.visible && this.linksDirty) {
+      const positions = this.links.geometry.getAttribute("position");
+      let k = 0;
+      for (const [i, j] of this.edges) {
+        if (this.dead.has(i) || this.dead.has(j)) continue;
+        const a = this.pos[i];
+        const b = this.pos[j];
+        positions.setXYZ(k++, a.x, a.y, a.z);
+        positions.setXYZ(k++, b.x, b.y, b.z);
+      }
+      this.links.geometry.setDrawRange(0, k);
+      positions.needsUpdate = true;
+      this.linksDirty = false;
+    }
 
     // Route links: one per node with a route, flashing green just after a re-route.
     let flashing = false;
@@ -393,13 +452,17 @@ export class Backbone {
       });
       this.lines.geometry.setDrawRange(0, k);
       P.needsUpdate = C.needsUpdate = true;
-      for (let i = 0; i < this.firstSensor; i++)
-        this.units.setColorAt(i, this.dead.has(i) ? DEAD : OK);
-      for (let i = this.firstSensor; i < this.pos.length; i++)
-        this.discs.setColorAt(
-          i - this.firstSensor,
-          this.dead.has(i) ? DEAD : this.parent[i] < 0 ? CUT : OK,
-        );
+      for (let i = 0; i < this.pos.length; i++) {
+        const color = this.dead.has(i)
+          ? DEAD
+          : this.parent[i] < 0 && !this.isUplink(i)
+            ? CUT
+            : OK;
+        this.networkNodes.setColorAt(i, color);
+        if (i < this.firstSensor) this.units.setColorAt(i, color);
+        else this.discs.setColorAt(i - this.firstSensor, color);
+      }
+      this.networkNodes.instanceColor!.needsUpdate = true;
       this.units.instanceColor!.needsUpdate = true;
       this.discs.instanceColor!.needsUpdate = true;
       this.dirty = false;

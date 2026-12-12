@@ -464,7 +464,6 @@ export class StreetView {
     this.renderer.toneMappingExposure = 1 + 0.25 * night;
     (this.stars.material as THREE.PointsMaterial).opacity =
       THREE.MathUtils.smoothstep(night, 0.5, 1) * 0.9;
-    this.backbone.update(dt, this.lens === "radio" ? 1 : 0.3, night);
     const sky = this.scene.background as THREE.Color;
     sky
       .copy(S.skyNight)
@@ -538,6 +537,8 @@ export class StreetView {
       selected: sel?.kind === "bay" ? sel.id : null,
       lens: this.lens,
     });
+
+    this.backbone.update(dt, this.lens === "radio" ? 1 : 0.3, this.radio.lift);
 
     // ---- hover and selection ----
     const place = (mesh: THREE.Mesh, p: Pick) => {

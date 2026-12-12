@@ -750,6 +750,9 @@ function CityPanel({
     city.curve.map((p) => `${X(p.failed)},${Y(p[k])}`).join(" ");
   return (
     <section className="inspector city">
+      <p className="note">
+        Citywide reachability. Parking sign stats measure the central district.
+      </p>
       <div className="fail">
         <label htmlFor="fail">
           Knock out <b>{fail}%</b> of the city mesh

@@ -2,6 +2,14 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-13 00:47 IST: citywide Network links
+Done:        Network shows pale radio links and active routes across the city. Additional roadside relays and links across wider parking roads feed the citywide routing model. Verified a clean run and a 20% failure run at 1280×720 and 1920×1080.
+In progress: none.
+Next:        rehearse the citywide outage comparison.
+Blockers:    none.
+Requests to the other side: none.
+Contract:    no change.
+
 ## 2026-12-13 00:43 IST: removed the StreetMesh Sign check view
 Done:        City and Network are the two map views. Inspect or hover a bay to see reported availability for its side of the street. The district incident uses City and Network, and sign accuracy remains in Stats.
 In progress: none.
