@@ -2,6 +2,20 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-12 22:00: street view becomes a daylight city
+Done:        ui/src/street/city.ts: building blocks with window facades (lit at night), shop fronts and
+             awnings, rooftop water tanks, street trees, lamps, parks. ui/src/street/ambient.ts: through
+             traffic on the cross roads that keeps its distance and yields to simulated cars at junctions
+             (scenery only, never counted). Radio and signs lenses dim the city so the data stands out.
+             Parking signs stay inside the open stage. Sim and numbers unchanged; 21 tests pass.
+In progress: nothing
+Next:        plug StreetView into the shell once the view API exists; Research Lab rows from street.sweep()
+Blockers:    none
+Requests to the other side: contract 2.1 wording for section 7: "data marks and panels use the six colours;
+             scene materials (ground, buildings, trees, vehicles) may use natural colours". The street now
+             relies on this. Same three requests as the entry below still open.
+Contract:    no change (2.1 clarification requested)
+
 ## 2026-12-12 20:30: street sim, live 3D street with parking cars, contract v2 merged
 Done:        PRs #1 and #2 (contract v2, rules) merged to main after Abdul's approval; main merged into streetmesh.
              ui/sim/street: 96 bay sensors, two lamp-post gateways, cars that drive, indicate and parallel-park,
