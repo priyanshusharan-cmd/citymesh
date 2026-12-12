@@ -23,6 +23,7 @@ import { POLE, Radio, sitePos } from "./radio";
 import { C, mix, scene as S } from "./palette";
 
 const DUSK_SUN = new THREE.Color("#ffad6b");
+const WORLD = 190; // how far from the centre the camera may roam: anywhere in the built city
 const DAY_HEMI = mix("#ffffff", "#b9d3e6", 0.6);
 const NIGHT_HEMI = new THREE.Color("#7f97c9");
 const NIGHT_GROUND = new THREE.Color("#2b3346");
@@ -59,6 +60,8 @@ export class StreetView {
   private props = new Props();
   private backbone = new Backbone();
   private stars: THREE.Points;
+  private keys = new Set<string>();
+  private abort = new AbortController();
   private people = new People();
   readonly cars: Cars;
   readonly radio: Radio;
@@ -134,6 +137,7 @@ export class StreetView {
       this.props.group,
       this.people.group,
       this.backbone.group,
+      this.sun.target,
     );
     // Stars, faded in at night: a few hundred points on a dome beyond the fog.
     const starPos: number[] = [];
@@ -273,11 +277,39 @@ export class StreetView {
     this.controls.maxPolarAngle = 1.42;
     this.controls.zoomToCursor = true;
     this.controls.screenSpacePanning = false;
+    // Map-style: drag to move across the city, right-drag (or two fingers) to
+    // turn and tilt, scroll or pinch to zoom. W A S D / arrows move, Q E turn.
+    this.controls.mouseButtons = {
+      LEFT: THREE.MOUSE.PAN,
+      MIDDLE: THREE.MOUSE.DOLLY,
+      RIGHT: THREE.MOUSE.ROTATE,
+    };
+    this.controls.touches = {
+      ONE: THREE.TOUCH.PAN,
+      TWO: THREE.TOUCH.DOLLY_ROTATE,
+    };
+    const typing = (e: KeyboardEvent) =>
+      ["INPUT", "SELECT", "TEXTAREA"].includes(
+        (e.composedPath()[0] as HTMLElement)?.tagName,
+      );
+    addEventListener(
+      "keydown",
+      (e) => {
+        if (!typing(e) && !e.metaKey && !e.ctrlKey) this.keys.add(e.code);
+      },
+      { signal: this.abort.signal },
+    );
+    addEventListener("keyup", (e) => this.keys.delete(e.code), {
+      signal: this.abort.signal,
+    });
+    addEventListener("blur", () => this.keys.clear(), {
+      signal: this.abort.signal,
+    });
     this.controls.addEventListener("change", () => {
       // Keep the target over the district so the street can't be lost off screen.
       const t = this.controls.target;
-      t.x = THREE.MathUtils.clamp(t.x, -230, 230);
-      t.z = THREE.MathUtils.clamp(t.z, -230, 230);
+      t.x = THREE.MathUtils.clamp(t.x, -WORLD, WORLD);
+      t.z = THREE.MathUtils.clamp(t.z, -WORLD, WORLD);
       t.y = 0;
     });
     this.home(false);
@@ -404,6 +436,7 @@ export class StreetView {
       this.controls.target.lerpVectors(this.fly.tFrom, this.fly.tTo, e);
       if (k >= 1) this.fly = null;
     }
+    this.keyMove(dt);
     this.controls.update();
 
     // ---- light follows the clock: a sun that rises in the east (+x) at 06:00,
@@ -416,11 +449,13 @@ export class StreetView {
     // A data lens dims the world a little, so routes and signs carry the frame.
     const dimTo = this.lens === "street" ? 1 : 0.55;
     this.dim += (dimTo - this.dim) * (this.reduced ? 1 : 1 - Math.exp(-dt * 5));
+    const focus = this.controls.target;
     this.sun.position.set(
-      Math.cos(arc) * 170,
+      focus.x + Math.cos(arc) * 170,
       Math.max(el, 0.06) * 200 + 8,
-      70,
+      focus.z + 70,
     );
+    this.sun.target.position.set(focus.x, 0, focus.z);
     this.sun.intensity = 2.5 * day * this.dim;
     this.sun.color.set("#fff4e6").lerp(DUSK_SUN, warm);
     // Night is moonlit blue, never black: the street must stay readable.
@@ -570,7 +605,9 @@ export class StreetView {
       this.scene.add(mesh);
       return mesh;
     };
-    add([flat(2 * REACH + 200, 2 * REACH + 200, 0, -0.02, 0)], std(S.plaza));
+    // Paving under the built city; fields beyond it, fading into the fog.
+    add([flat(470, 420, 0, -0.02, 0)], std(S.plaza));
+    add([flat(2400, 2400, 0, -0.04, 0)], std(S.grassDark));
 
     const { asphalt, lane, walk, kerb, paint, hedge, grass } = roadGeometry();
     add(hedge, std(S.leaf[2], 0.9), { cast: true, receive: true });
@@ -644,7 +681,43 @@ export class StreetView {
     }
   }
 
+  /** W A S D / arrows glide across the ground at a speed that suits the zoom; Q E turn. */
+  private keyMove(dt: number) {
+    if (!this.keys.size || this.fly) return;
+    const k = this.keys;
+    const f =
+      (k.has("KeyW") || k.has("ArrowUp") ? 1 : 0) -
+      (k.has("KeyS") || k.has("ArrowDown") ? 1 : 0);
+    const r =
+      (k.has("KeyD") || k.has("ArrowRight") ? 1 : 0) -
+      (k.has("KeyA") || k.has("ArrowLeft") ? 1 : 0);
+    const turn = (k.has("KeyE") ? 1 : 0) - (k.has("KeyQ") ? 1 : 0);
+    const cam = this.camera.position,
+      t = this.controls.target;
+    if (turn) {
+      const off = cam
+        .clone()
+        .sub(t)
+        .applyAxisAngle(new THREE.Vector3(0, 1, 0), turn * dt * 1.2);
+      cam.copy(t).add(off);
+    }
+    if (!f && !r) return;
+    const fwd = t.clone().sub(cam).setY(0).normalize();
+    const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+    const speed = Math.max(20, cam.distanceTo(t) * 0.9) * dt;
+    const move = fwd
+      .multiplyScalar(f * speed)
+      .add(right.multiplyScalar(r * speed));
+    const nx = THREE.MathUtils.clamp(t.x + move.x, -WORLD, WORLD);
+    const nz = THREE.MathUtils.clamp(t.z + move.z, -WORLD, WORLD);
+    cam.x += nx - t.x;
+    cam.z += nz - t.z;
+    t.x = nx;
+    t.z = nz;
+  }
+
   dispose() {
+    this.abort.abort();
     this.controls.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();

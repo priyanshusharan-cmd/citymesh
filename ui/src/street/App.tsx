@@ -647,7 +647,10 @@ function Inspector({
             Driver circling
           </li>
         </ul>
-        <p className="note">Click any bay or car for details.</p>
+        <p className="note">
+          Drag to move around the city, right-drag to turn, scroll to zoom (or W
+          A S D, Q E). Click any bay or car for details.
+        </p>
       </section>
     );
   if (selected.kind === "car") {
