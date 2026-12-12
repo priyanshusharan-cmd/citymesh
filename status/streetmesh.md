@@ -2,6 +2,21 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-12 23:00: bigger city, full road network, PR #6 reviewed
+Done:        ui/src/street/roads.ts: one road layout (3 parking streets, cross roads at x ±54 and ±120,
+             ring roads at z ±72 and ±118), every road runs into the fog. Simulated cars now turn in from
+             the outer cross roads (traffic.ts EDGE 74 -> 120; recordings regenerated; sweep: StreetMesh 96%
+             vs 76-82% at 0% loss, falseSafe 0 at every loss level). city.ts: 8 building rows, back-to-back
+             buildings, tile roofs, cornices, park squares with fountains, taller skyline at the back.
+             ambient.ts: through traffic on all cross and ring roads, left-hand lanes, gives way at junctions.
+             PR #6 (hydramesh core + shell) reviewed: 23 tests, lint, builds pass; core matches street's copy.
+In progress: merging PR #6 and replying there with the view lifecycle needs the street has
+Next:        replace sim/street/core.ts with sim/core imports; plug StreetView into the shell after 2.1
+Blockers:    none
+Requests to the other side: contract 2.1 with the view lifecycle (create, frame, setInsets, setLens, pick,
+             project, dispose, inspector, chapters, metric strip) and both clarifications (scene colours, falseSafe).
+Contract:    no change
+
 ## 2026-12-12 22:00: street view becomes a daylight city
 Done:        ui/src/street/city.ts: building blocks with window facades (lit at night), shop fronts and
              awnings, rooftop water tanks, street trees, lamps, parks. ui/src/street/ambient.ts: through

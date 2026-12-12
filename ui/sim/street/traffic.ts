@@ -48,7 +48,7 @@ const CRUISE = 8.3; // 30 km/h
 const REVERSE = 1.7;
 const ACCEL = 2.2;
 const DECEL = 4.5;
-const EDGE = 74; // cars appear and vanish here, off the end of the bays
+const EDGE = 120; // cars turn in from, and out to, the outer cross roads here
 const LOOP_TIME = 14; // seconds to go round the block
 const MAX_TRIES = 3;
 

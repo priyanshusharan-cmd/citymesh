@@ -6,7 +6,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Car } from "../../sim/street/traffic";
 import { C, paints, scene } from "./palette";
 
-const MAX = 160;
+const MAX = 240;
 const WHEEL_R = 0.34;
 
 function profile(points: [number, number][], width: number, bevel: number) {

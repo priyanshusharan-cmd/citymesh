@@ -43,6 +43,13 @@ export const scene = {
     "#d6cbe0", // lilac
   ].map(hex),
   roof: [hex("#a3a49f"), hex("#8e908c"), hex("#b8a99a")],
+  tiles: ["#b5563a", "#8f3b2e", "#5f6f7d", "#4f7a52", "#3f5f86", "#a0644a"].map(
+    hex,
+  ),
+  trim: hex("#f3efe6"),
+  plinth: hex("#7d7a74"),
+  water: hex("#7fb6cf"),
+  path: hex("#d9cfb8"),
   tank: hex("#24272b"), // the black rooftop water tank of every Bengaluru building
   awning: [
     "#c8473d",

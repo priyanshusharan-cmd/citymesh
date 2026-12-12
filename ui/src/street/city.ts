@@ -1,72 +1,143 @@
-// The district around the parking streets: building blocks with windows and
-// shop fronts, rooftop water tanks, street trees, lamps and the parks at the
-// edge. Pure scenery: the simulation never reads any of it.
+// The district around the parking streets: blocks of buildings with windows,
+// shop fronts, cornices and tiled or flat roofs; park squares with fountains;
+// street trees and lamps. Pure scenery: the simulation never reads any of it.
 //
-// Buildings stand only where the radio model has walls (mesh.ts): between two
-// streets they leave the mid-block lane and both ends open, the gaps the radio
-// uses. Heights are kept low enough to see every kerb from the default camera.
+// Between two parking streets the buildings stand only where the radio model
+// has walls (mesh.ts): the mid-block lane and both block ends stay open.
+// Buildings near the default camera stay low so every kerb remains visible;
+// the skyline rises towards the back.
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { BAY_DEPTH, CROSS_X, ROAD_HALF, STREET_Z } from "../../sim/street/mesh";
+import { STREET_Z } from "../../sim/street/mesh";
 import { noise } from "../../sim/street/core";
 import { scene as S } from "./palette";
+import {
+  CROSS,
+  CROSS_HALF,
+  KERB,
+  REACH,
+  RING,
+  RING_HALF,
+  SIDE,
+  WALK,
+  pieces,
+} from "./roads";
 
-const KERB = ROAD_HALF + BAY_DEPTH; // 6.4 m from centre line to kerb
-const WALK = 3;
 const CELL_W = 3; // one window bay, metres
 const CELL_H = 3.3; // one floor, metres
 const CELLS = 4; // the facade texture holds 4×4 window cells, so lit windows vary
+const LOT = 0.5; // gap left between a building and the pavement
 
 export type City = { setNight(night: number): void };
 
-export function buildCity(scene: THREE.Scene, x0: number, x1: number): City {
+type Row = {
+  z0: number;
+  z1: number;
+  between: boolean; // between two parking streets: the radio gaps apply
+  floors: [number, number]; // min floors, extra floors at random
+  park: (x0: number, x1: number) => boolean; // which blocks of this row are parks
+};
+
+export function buildCity(scene: THREE.Scene): City {
   const tex = facadeTextures();
   const facades: THREE.BufferGeometry[] = [];
   const roofs: THREE.BufferGeometry[] = [];
+  const tiles: THREE.BufferGeometry[] = [];
   const shop: THREE.BufferGeometry[] = [];
   const awnings: THREE.BufferGeometry[] = [];
   const tanks: THREE.BufferGeometry[] = [];
+  const grass: THREE.BufferGeometry[] = [];
+  const paths: THREE.BufferGeometry[] = [];
+  const water: THREE.BufferGeometry[] = [];
   const trees: { x: number; z: number; s: number }[] = [];
-  const parks: THREE.BufferGeometry[] = [];
 
-  // Building rows: [far edge, near edge, open between streets?]
-  const rows: { z0: number; z1: number; inner: boolean }[] = [
-    { z0: -64, z1: STREET_Z[0] - KERB - WALK, inner: false },
+  // Edges of the strips between east-west roads (street pavement or ring pavement).
+  const north = (z: number) =>
+    z - (STREET_Z.includes(z) ? KERB + WALK : RING_HALF + SIDE) - LOT;
+  const south = (z: number) =>
+    z + (STREET_Z.includes(z) ? KERB + WALK : RING_HALF + SIDE) + LOT;
+  const centre = (x0: number, x1: number) => x0 < 0 && x1 > 0;
+  const never = () => false;
+  const rows: Row[] = [
     {
-      z0: STREET_Z[0] + KERB + WALK,
-      z1: STREET_Z[1] - KERB - WALK,
-      inner: true,
+      z0: -200,
+      z1: north(-118),
+      between: false,
+      floors: [4, 7],
+      park: (a) => noise(30, a) > 0.6,
     },
     {
-      z0: STREET_Z[1] + KERB + WALK,
-      z1: STREET_Z[2] - KERB - WALK,
-      inner: true,
+      z0: south(-118),
+      z1: north(-72),
+      between: false,
+      floors: [3, 6],
+      park: centre,
     },
-    { z0: STREET_Z[2] + KERB + WALK, z1: 64, inner: false },
+    {
+      z0: south(-72),
+      z1: north(STREET_Z[0]),
+      between: false,
+      floors: [2, 4],
+      park: never,
+    },
+    {
+      z0: south(STREET_Z[0]),
+      z1: north(STREET_Z[1]),
+      between: true,
+      floors: [2, 2],
+      park: never,
+    },
+    {
+      z0: south(STREET_Z[1]),
+      z1: north(STREET_Z[2]),
+      between: true,
+      floors: [2, 2],
+      park: never,
+    },
+    {
+      z0: south(STREET_Z[2]),
+      z1: north(72),
+      between: false,
+      floors: [2, 3],
+      park: never,
+    },
+    {
+      z0: south(72),
+      z1: north(118),
+      between: false,
+      floors: [2, 2],
+      park: centre,
+    },
+    {
+      z0: south(118),
+      z1: 200,
+      between: false,
+      floors: [2, 3],
+      park: (a) => noise(31, a) > 0.5,
+    },
   ];
-  const blocks: [number, number][] = [
-    [x0 - 24, -CROSS_X - 7.5],
-    [-CROSS_X + 7.5, CROSS_X - 7.5],
-    [CROSS_X + 7.5, x1 + 24],
-  ];
+  const blocks = pieces(
+    -REACH + 30,
+    REACH - 30,
+    CROSS.map((x) => [x, CROSS_HALF + SIDE + LOT] as [number, number]),
+  );
+
   let seed = 3;
-  for (const row of rows) {
-    // Which faces look onto a parking street and get shop fronts.
-    const fronts: (-1 | 1)[] = row.inner
-      ? [-1, 1]
-      : row.z0 === -64
-        ? [1]
-        : [-1];
+  for (const row of rows)
     for (const [a, b] of blocks) {
-      const centre = a === -CROSS_X + 7.5;
+      if (row.park(a, b)) {
+        parkSquare(a, b, row.z0, row.z1);
+        continue;
+      }
+      const inRadio = row.between && centre(a, b);
       let x = a;
       while (x < b - 3) {
-        const w = Math.min(b - x, 6 + noise(11, seed++) * 6);
+        const w = Math.min(b - x, 6 + noise(11, seed++) * 7);
         const mid = x + w / 2;
         x += w;
         // The gaps the radio model leaves open: mid-block lane and block ends.
-        if (row.inner && centre && (Math.abs(mid) < 4 || Math.abs(mid) > 33)) {
-          parks.push(
+        if (inRadio && (Math.abs(mid) < 4 || Math.abs(mid) > 33)) {
+          grass.push(
             flat(w, row.z1 - row.z0, mid, 0.02, (row.z0 + row.z1) / 2),
           );
           if (noise(12, seed) > 0.25)
@@ -74,80 +145,153 @@ export function buildCity(scene: THREE.Scene, x0: number, x1: number): City {
           continue;
         }
         const deep = row.z1 - row.z0;
-        const d = row.inner
-          ? deep - 0.4
-          : Math.min(deep, 10 + noise(13, seed) * 8);
-        const z = row.inner
-          ? (row.z0 + row.z1) / 2
-          : fronts[0] === 1
-            ? row.z1 - d / 2
-            : row.z0 + d / 2;
-        const floors = row.inner
-          ? 2 + Math.floor(noise(14, seed) * 2.2)
-          : 2 + Math.floor(noise(14, seed) * 4.5);
-        const h = floors * CELL_H;
-        const bw = w - 0.6;
-        const tint = S.facade[Math.floor(noise(15, seed) * S.facade.length)];
-        facades.push(building(bw, h, d, mid, z, tint, seed));
-        // Parapet and roof slab.
-        roofs.push(
-          paint(
-            box(bw + 0.3, 0.45, d + 0.3, mid, h, z),
-            S.roof[seed % S.roof.length],
-          ),
-        );
-        // One or two black water tanks, and a stair head, on most roofs.
-        const tanksHere = noise(16, seed) > 0.25 ? 1 + (seed % 2) : 0;
-        for (let k = 0; k < tanksHere; k++)
-          tanks.push(
-            new THREE.CylinderGeometry(0.75, 0.75, 1.3, 12)
-              .translate(
-                mid + (k ? 1 : -1) * Math.min(bw / 4, 2),
-                h + 0.45 + 0.65 + 0.4,
-                z + (noise(17, seed + k) - 0.5) * (d - 3),
-              )
-              .toNonIndexed(),
-          );
-        if (noise(18, seed) > 0.4)
-          roofs.push(
-            paint(
-              box(2.2, 2.2, 2.4, mid - bw / 4, h + 0.45, z - d / 5),
-              S.facade[5],
-            ),
-          );
-        // Shop fronts and awnings on every face that looks onto a parking street.
-        for (const f of fronts) {
-          const face = z + (f * d) / 2;
-          shop.push(box(bw - 0.9, 2.5, 0.12, mid, 0.15, face + f * 0.06));
-          awnings.push(
-            paint(
-              awning(bw - 1.2, mid, face, f),
-              S.awning[Math.floor(noise(19, seed + f) * S.awning.length)],
-            ),
-          );
+        // Deep strips get two buildings back to back, each facing its own road.
+        const halves: [number, number, -1 | 0 | 1][] =
+          deep > 20
+            ? [
+                [row.z0, row.z0 + deep / 2 - 0.3, -1],
+                [row.z0 + deep / 2 + 0.3, row.z1, 1],
+              ]
+            : [[row.z0, row.z1, 0]];
+        for (const [z0, z1, face] of halves) {
+          seed++;
+          const d = z1 - z0;
+          const z = (z0 + z1) / 2;
+          const fronts: (-1 | 1)[] = face ? [face] : [-1, 1];
+          const floors =
+            row.floors[0] +
+            Math.floor(noise(14, seed) * (row.floors[1] + 0.99));
+          house(w - 0.6, floors, d, mid, z, fronts, seed, row.between);
         }
       }
     }
-  }
 
-  // Street trees on the north pavement of each street: there they never stand
-  // between the default camera and a parking bay.
-  for (const z0 of STREET_Z)
-    for (let x = -38.5; x <= 38.5; x += 11)
-      trees.push({ x, z: z0 - KERB - 1.2, s: 0.75 + 0.2 * noise(20, x + z0) });
-  // Parks beyond the outer rows, cut by the cross roads.
-  for (const [a, b] of [
-    [-170, -64],
-    [64, 170],
-  ]) {
-    parks.push(flat(400, b - a, 0, 0.01, (a + b) / 2));
-    for (let i = 0; i < 60; i++) {
-      const x = -150 + noise(21, i + a) * 300;
-      const z = a + 4 + noise(22, i + a) * (b - a - 8);
-      if (Math.abs(Math.abs(x) - CROSS_X) > 9)
-        trees.push({ x, z, s: 0.9 + 0.5 * noise(23, i) });
+  /** One building: walls, plinth, cornice, roof, and shop fronts on its road faces. */
+  function house(
+    bw: number,
+    floors: number,
+    d: number,
+    x: number,
+    z: number,
+    fronts: (-1 | 1)[],
+    seed: number,
+    low: boolean,
+  ) {
+    const h = floors * CELL_H;
+    const tint = S.facade[Math.floor(noise(15, seed) * S.facade.length)];
+    facades.push(building(bw, h, d, x, z, tint, seed));
+    roofs.push(paint(box(bw + 0.12, 0.5, d + 0.12, x, 0, z), S.plinth));
+    roofs.push(paint(box(bw + 0.5, 0.35, d + 0.5, x, h - 0.35, z), S.trim));
+    // A pitched tile roof on about a third of the buildings, never on the low
+    // blocks between parking streets, where it would hide the bays behind.
+    if (!low && noise(28, seed) < 0.35) {
+      const rh = Math.min(bw, d) * 0.32;
+      tiles.push(
+        paint(
+          new THREE.ConeGeometry(Math.SQRT1_2, rh, 4)
+            .rotateY(Math.PI / 4)
+            .scale(bw + 0.6, 1, d + 0.6)
+            .translate(x, h + rh / 2, z)
+            .toNonIndexed(),
+          S.tiles[Math.floor(noise(29, seed) * S.tiles.length)],
+        ),
+      );
+    } else {
+      roofs.push(
+        paint(
+          box(bw - 0.2, 0.25, d - 0.2, x, h, z),
+          S.roof[seed % S.roof.length],
+        ),
+      );
+      // One or two black water tanks and a stair head on most flat roofs.
+      const n = noise(16, seed) > 0.25 ? 1 + (seed % 2) : 0;
+      for (let k = 0; k < n; k++)
+        tanks.push(
+          new THREE.CylinderGeometry(0.75, 0.75, 1.3, 12)
+            .translate(
+              x + (k ? 1 : -1) * Math.min(bw / 4, 2),
+              h + 0.25 + 0.65 + 0.4,
+              z + (noise(17, seed + k) - 0.5) * (d - 3),
+            )
+            .toNonIndexed(),
+        );
+      if (noise(18, seed) > 0.4)
+        roofs.push(
+          paint(box(2.2, 2.2, 2.4, x - bw / 4, h + 0.25, z - d / 5), S.trim),
+        );
+    }
+    for (const f of fronts) {
+      const face = z + (f * d) / 2;
+      shop.push(box(bw - 0.9, 2.5, 0.12, x, 0.5, face + f * 0.06));
+      awnings.push(
+        paint(
+          awning(bw - 1.2, x, face, f),
+          S.awning[Math.floor(noise(19, seed + f) * S.awning.length)],
+        ),
+      );
     }
   }
+
+  /** A green square: lawn, crossing paths, a fountain, and trees round the edge. */
+  function parkSquare(a: number, b: number, z0: number, z1: number) {
+    const cx = (a + b) / 2,
+      cz = (z0 + z1) / 2,
+      w = b - a,
+      d = z1 - z0;
+    grass.push(flat(w, d, cx, 0.02, cz));
+    paths.push(flat(w, 2.2, cx, 0.03, cz), flat(2.2, d, cx, 0.03, cz));
+    if (w > 30 && d > 20) {
+      roofs.push(
+        paint(
+          new THREE.CylinderGeometry(4.2, 4.4, 0.6, 32)
+            .translate(cx, 0.3, cz)
+            .toNonIndexed(),
+          S.trim,
+        ),
+      );
+      water.push(
+        new THREE.CylinderGeometry(3.8, 3.8, 0.1, 32)
+          .translate(cx, 0.62, cz)
+          .toNonIndexed(),
+      );
+      roofs.push(
+        paint(
+          new THREE.CylinderGeometry(0.4, 0.6, 1.8, 12)
+            .translate(cx, 0.9, cz)
+            .toNonIndexed(),
+          S.trim,
+        ),
+      );
+    }
+    for (let x = a + 4; x < b - 3; x += 8)
+      for (const z of [z0 + 3, z1 - 3])
+        trees.push({ x, z, s: 0.9 + 0.4 * noise(32, x, z) });
+    for (let z = z0 + 11; z < z1 - 9; z += 8)
+      for (const x of [a + 3, b - 3])
+        trees.push({ x, z, s: 0.9 + 0.4 * noise(33, x, z) });
+  }
+
+  // Street trees on the north pavement of each parking street (never between
+  // the default camera and a bay) and along both sides of the ring roads.
+  const clear = (x: number) =>
+    CROSS.every((c) => Math.abs(x - c) > CROSS_HALF + SIDE + 3);
+  for (const z0 of STREET_Z)
+    for (let x = -REACH + 20; x <= REACH - 20; x += 11)
+      if (clear(x) && Math.abs(Math.abs(x) - 46.6) > 3)
+        trees.push({
+          x,
+          z: z0 - KERB - 1.2,
+          s: 0.75 + 0.2 * noise(20, x + z0),
+        });
+  for (const z0 of RING)
+    for (let x = -REACH + 25; x <= REACH - 25; x += 13)
+      for (const s of [-1, 1])
+        if (clear(x))
+          trees.push({
+            x: x + s * 3,
+            z: z0 + s * (RING_HALF + SIDE - 0.8),
+            s: 0.7 + 0.2 * noise(34, x),
+          });
 
   const add = (
     geos: THREE.BufferGeometry[],
@@ -159,7 +303,6 @@ export function buildCity(scene: THREE.Scene, x0: number, x1: number): City {
     mesh.castShadow = cast;
     mesh.receiveShadow = true;
     scene.add(mesh);
-    return mesh;
   };
   const windows = new THREE.MeshStandardMaterial({
     map: tex.day,
@@ -173,6 +316,14 @@ export function buildCity(scene: THREE.Scene, x0: number, x1: number): City {
   add(
     roofs,
     new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }),
+  );
+  add(
+    tiles,
+    new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.75,
+      flatShading: true,
+    }),
   );
   add(tanks, new THREE.MeshStandardMaterial({ color: S.tank, roughness: 0.6 }));
   const shopMat = new THREE.MeshStandardMaterial({
@@ -188,18 +339,28 @@ export function buildCity(scene: THREE.Scene, x0: number, x1: number): City {
     new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }),
   );
   add(
-    parks,
+    grass,
     new THREE.MeshStandardMaterial({ color: S.grass, roughness: 1 }),
+    false,
+  );
+  add(
+    paths,
+    new THREE.MeshStandardMaterial({ color: S.path, roughness: 1 }),
+    false,
+  );
+  add(
+    water,
+    new THREE.MeshStandardMaterial({
+      color: S.water,
+      roughness: 0.15,
+      metalness: 0.2,
+    }),
     false,
   );
 
   // Trees: trunk and a two-ball canopy, instanced, each a slightly different green.
-  const treeMesh = new THREE.InstancedMesh(
-    mergeGeometries([
-      new THREE.CylinderGeometry(0.16, 0.22, 2.4, 6)
-        .translate(0, 1.2, 0)
-        .toNonIndexed(),
-    ]),
+  const trunk = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.16, 0.22, 2.4, 6).translate(0, 1.2, 0),
     new THREE.MeshStandardMaterial({ color: S.trunk, roughness: 1 }),
     trees.length,
   );
@@ -215,34 +376,36 @@ export function buildCity(scene: THREE.Scene, x0: number, x1: number): City {
   );
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
   trees.forEach((t, i) => {
-    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), noise(24, i) * 6.28);
+    q.setFromAxisAngle(up, noise(24, i) * 6.28);
     m.compose(
       new THREE.Vector3(t.x, 0, t.z),
       q,
       new THREE.Vector3(t.s, t.s, t.s),
     );
-    treeMesh.setMatrixAt(i, m);
+    trunk.setMatrixAt(i, m);
     crown.setMatrixAt(i, m);
     crown.setColorAt(i, S.leaf[i % S.leaf.length]);
   });
-  treeMesh.castShadow = crown.castShadow = true;
-  scene.add(treeMesh, crown);
+  trunk.castShadow = crown.castShadow = true;
+  scene.add(trunk, crown);
 
-  // Street lamps on the south pavements, lit at night.
+  // Street lamps on the south pavements of the parking streets, lit at night.
   const lamps: THREE.BufferGeometry[] = [];
   const heads: THREE.BufferGeometry[] = [];
   for (const z0 of STREET_Z)
-    for (const x of [-33, -11, 11, 33]) {
-      const z = z0 + KERB + 0.5;
-      lamps.push(
-        new THREE.CylinderGeometry(0.08, 0.11, 5, 6)
-          .translate(x, 2.5, z)
-          .toNonIndexed(),
-        box(0.1, 0.1, 1.4, x, 4.9, z - 0.6),
-      );
-      heads.push(box(0.5, 0.14, 0.32, x, 4.8, z - 1.2));
-    }
+    for (let x = -REACH + 27; x <= REACH - 27; x += 22)
+      if (clear(x)) {
+        const z = z0 + KERB + 0.5;
+        lamps.push(
+          new THREE.CylinderGeometry(0.08, 0.11, 5, 6)
+            .translate(x, 2.5, z)
+            .toNonIndexed(),
+          box(0.1, 0.1, 1.4, x, 4.9, z - 0.6),
+        );
+        heads.push(box(0.5, 0.14, 0.32, x, 4.8, z - 1.2));
+      }
   add(
     lamps,
     new THREE.MeshStandardMaterial({
