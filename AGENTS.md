@@ -1,7 +1,11 @@
 # AGENTS.md: rules for every AI agent in this repo
 
 Read this first, every session. It applies to **Claude Code** (Priyanshu, branch `streetmesh`) and **Codex**
-(Abdul, branch `hydramesh`). Two humans, two agents, two branches, one app, one contract.
+(Abdul, branch `hydramesh`). Two humans, two agents, one app, one contract.
+
+> **2026-12-12: everyone works on `main` now.** The `hydramesh` and `streetmesh` branches are merged and
+> deleted. Folder ownership in section 2 still applies: each side edits only its own files. Where this file says
+> "your branch", read `main`.
 
 ## 0. Read order at the start of every session
 
@@ -46,10 +50,10 @@ heals the same way and is measured the same way in two city services. Contract v
   - No `Co-Authored-By:` trailers. No "Generated with Claude Code", "Codex" or similar lines in commits or PRs.
   - Before your first commit in a session, check that `git config user.name` and `git config user.email` are your
     human's, set locally for this repo.
-- Work only on your branch. Never commit directly to `main`. Never force-push `main` or the other person's branch.
+- Work on `main`. Never force-push `main`. Pull before you start and push small commits often, so the other side sees them.
 - Small commits with plain messages, e.g. `core: take gateways from the mesh instead of 120/121`.
 - Merge into `main` through a PR at each checkpoint (section 7). The other human reviews it.
-- Before starting work, run `git fetch && git merge origin/main` on your branch.
+- Before starting work, run `git pull --rebase` on `main`.
 - Never commit secrets, `.env`, `node_modules/`, `dist/`, `share/`, videos, or files over 5 MB.
 
 ## 5. End-of-session handoff (every session, no exceptions)
