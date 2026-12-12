@@ -9,13 +9,13 @@ export function ScenarioSwitch() {
         href="#water"
         aria-current={location.hash !== "#street" ? "page" : undefined}
       >
-        Water · HydraMesh
+        HydraMesh
       </a>
       <a
         href="#street"
         aria-current={location.hash === "#street" ? "page" : undefined}
       >
-        Parking · StreetMesh
+        StreetMesh
       </a>
     </div>
   );

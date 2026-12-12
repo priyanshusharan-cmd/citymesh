@@ -2,6 +2,14 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-13 00:05 IST: scenario navigation and parking controls
+Done:        styled the water header scenario links as a neutral pill centered on desktop.
+In progress: parking header and map controls need the StreetMesh owner.
+Next:        use the same pill in the parking header and verify both layouts at the two target sizes.
+Blockers:    the parking UI and scene belong to StreetMesh.
+Requests to the other side: keep lights in City and show links only in Network. Reveal street counts on pole hover, focus or tap. Group controls on the left, provide a separate day/night lock while traffic runs, soften panel accents, and collapse secondary diagnostics.
+Contract:    no change.
+
 ## 2026-12-12 23:48 IST: documentation cleanup and local handoff
 Done:        synced with origin/main, removed the superseded UI plan and build log, updated the README links, and opened the [shared handoff](../docs/HANDOFF.md) for both worktrees. Tests (23), build, lint and offline verify passed.
 In progress: documentation changes are local to the HydraMesh worktree.
