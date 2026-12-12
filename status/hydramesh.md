@@ -2,6 +2,14 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-13 01:00 IST: removed Presenter mode from the opening
+Done:        the HydraMesh opening shows Play story. Manual chapter navigation is still available through the story controls.
+In progress: none.
+Next:        rehearse story playback and the control room.
+Blockers:    none.
+Requests to the other side: none.
+Contract:    no change.
+
 ## 2026-12-13 00:53 IST: removed manual Roadwork from Chaos
 Done:        Chaos keeps Break node, Repair node, and District experiment. The scripted district incident still exercises a scheduled outage.
 In progress: none.

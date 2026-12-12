@@ -193,15 +193,6 @@ export default function Story({
                   <Play size={16} fill="currentColor" />
                   Play story <small>{clock(duration)}</small>
                 </button>
-                <button
-                  className="present"
-                  onClick={() => {
-                    speak(false);
-                    go(0, false);
-                  }}
-                >
-                  Presenter mode <ArrowRight size={17} />
-                </button>
               </div>
             </>
           )}

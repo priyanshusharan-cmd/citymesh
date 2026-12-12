@@ -8,13 +8,13 @@ Imagine a crew digging up a Bengaluru street. They crack a water main and disabl
 
 ## Start here
 
-Open `dist/index.html` in desktop Chrome or use `Start HydraMesh.cmd`. No server or internet connection is required after packaging. The opening plays for 1 minute 52 seconds. Turn on Voice for bundled English narration. Sound effects have a separate switch. Use Presenter mode for a silent, manually controlled pitch. Arrows, chapter marks, scrolling and touch swipes navigate the story. The book opens a clickable transcript. Escape leaves the story. The logo reopens it.
+Open `dist/index.html` in desktop Chrome or use `Start HydraMesh.cmd`. No server or internet connection is required after packaging. The opening plays for 1 minute 52 seconds. Turn on Voice for bundled English narration. Sound effects have a separate switch. Leave Voice off for a silent walkthrough. Arrows, chapter marks, scrolling and touch swipes navigate the story. The book opens a clickable transcript. Escape leaves the story. The logo reopens it.
 
 The separate `share/index.html` contains the recorded judge run, charts, transcript, camera and comparisons. It has no simulation worker. The MP4 is a narrated backup. There is no live website deployment in the repository.
 
 ## Five minutes with the judges
 
-1. **Show the street.** Start in Presenter mode. Jump to The trench and Shared risk. The red hatch marks the five relay sites along Garden corridor. Both ordinary routes from S036 cross the damaged area.
+1. **Show the street.** Jump to The trench and Shared risk using the chapter marks. The red hatch marks the five relay sites along Garden corridor. Both ordinary routes from S036 cross the damaged area.
 2. **Prove a route can recover.** Enter the Control Room. Click Trench on the bottom timeline and open Algorithm Arena. Switch from Disjoint to HydraMesh. In the fixed seed 42 model the ordinary route took 6.208 s. The reserved detour took 1.218 s. Five seconds is the scenario target. Neither timing is a measured city response.
 3. **Prove a route cannot always recover.** Click Isolation. With HydraMesh selected, open Investigation. S036 is alive but has no route. Nearby readings still reach gateways. The best candidate is S036 at 1.885 s. Open the simulation truth disclosure after explaining the inference. At Repair the queued report arrives late. It cannot change a missed deadline.
 4. **Give the judge control.** Return to Healthy. Use Break on a glowing relay. The camera follows the change and the caption reports the resulting events. Use Leak on a sensor, Repair on a failed relay, or Undo to move back. Inspect returns to ordinary selection. The compass resets the camera. Drag to orbit and use the wheel to zoom. Changing an earlier frame replaces the later branch.

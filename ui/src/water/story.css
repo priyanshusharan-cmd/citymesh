@@ -91,10 +91,8 @@ h1 {
 .startActions {
   display: flex;
   align-items: center;
-  gap: 19px;
 }
-.watch,
-.present {
+.watch {
   padding: 16px 23px;
   border-radius: 32px;
   font-size: 15px;
@@ -113,9 +111,6 @@ h1 {
   color: #204655;
   border-left: 1px solid #3a677f70;
   padding-left: 12px;
-}
-.present {
-  padding: 15px 10px;
 }
 .transport {
   position: absolute;
@@ -373,17 +368,10 @@ h1 {
     font-size: 14px;
     margin-bottom: 19px;
   }
-  .watch,
-  .present {
+  .watch {
     font-size: 12px;
     padding: 13px 15px;
     gap: 7px;
-  }
-  .startActions {
-    gap: 5px;
-  }
-  .present {
-    padding: 12px 5px;
   }
   .storyDetail {
     padding-top: 10px;
