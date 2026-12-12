@@ -1,5 +1,5 @@
 // StreetMesh as a contract v2 Scenario: what the shell, the Lab and the sweep call.
-import { noise, range } from "./core";
+import { noise, range } from "../core";
 import { bayId, label, streetMesh, SENSORS, PER_SIDE } from "./mesh";
 import { DEADLINE, StreetWorld } from "./world";
 import type {
@@ -13,8 +13,8 @@ import type {
   Scenario,
   Stats,
   Strategy,
-} from "./types";
-import { lossLevels, patterns, strategies } from "./types";
+} from "../core";
+import { lossLevels, patterns, strategies } from "../core";
 
 // StreetFrame from the contract, plus read-outs the street view uses.
 export type StreetFrame = BaseFrame & {

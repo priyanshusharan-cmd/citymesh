@@ -4,7 +4,7 @@
 //   - everyone gives way to a simulated car in or entering a junction;
 //   - ring-road cars also give way to cross-road cars about to cross.
 import type { Car } from "../../sim/street/traffic";
-import { noise } from "../../sim/street/core";
+import { noise } from "../../sim/core";
 import {
   CROSS,
   CROSS_HALF,

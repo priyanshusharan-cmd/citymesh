@@ -1,7 +1,7 @@
 // Cars on the street: drive in the lane, parallel-park, wait, pull out, leave.
 // Pure kinematics with a fixed step, so the browser and the headless sweep
 // produce exactly the same arrivals and departures for a seed.
-import { noise } from "./core";
+import { noise } from "../core";
 import { bays, bayOf, LANE_OFFSET, STREET_Z, PER_SIDE, bayId } from "./mesh";
 
 type Pt = [number, number];

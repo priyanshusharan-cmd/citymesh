@@ -21,7 +21,7 @@ import {
 } from "../../sim/street/mesh";
 import { demand } from "../../sim/street/world";
 import { FREE_FRESH } from "../../sim/street/estimate";
-import { strategies, type Strategy } from "../../sim/street/types";
+import { strategies, type Strategy } from "../../sim/core";
 
 type Tool = "inspect" | "break" | "roadwork" | "park" | "repair";
 const TOOLS: { id: Tool; name: string; hint: string; icon: typeof Zap }[] = [

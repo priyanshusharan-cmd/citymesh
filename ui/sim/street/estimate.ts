@@ -2,7 +2,7 @@
 // gateway: bay id, the state the sensor measured, and when it measured it.
 // It must never import traffic.ts or world.ts (ground truth). A test checks.
 import { PER_SIDE } from "./mesh";
-import type { BayView } from "./types";
+import type { BayView } from "../core";
 
 export type Report = { bay: number; taken: boolean; stamp: number };
 export type Shown = BayView["shown"];

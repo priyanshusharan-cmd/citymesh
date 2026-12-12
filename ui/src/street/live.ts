@@ -3,7 +3,7 @@
 // metric strip can compare them second by second.
 import { StreetWorld, STEP, DEADLINE } from "../../sim/street/world";
 import { bays, label, PER_SIDE, SENSORS, STREETS } from "../../sim/street/mesh";
-import type { Action, Strategy } from "../../sim/street/types";
+import type { Action, Strategy } from "../../sim/core";
 
 export const NAMES: Record<Strategy, string> = {
   Reactive: "Reactive",

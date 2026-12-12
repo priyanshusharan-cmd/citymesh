@@ -9,7 +9,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { STREET_Z } from "../../sim/street/mesh";
-import { noise } from "../../sim/street/core";
+import { noise } from "../../sim/core";
 import { scene as S } from "./palette";
 import {
   CROSS,
