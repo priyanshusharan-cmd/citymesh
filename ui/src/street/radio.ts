@@ -256,6 +256,8 @@ export class Radio {
       this.linkStrength * 0.9;
     const showLinks = opts.lens === "radio";
     this.drops.visible = this.links.visible = this.tree.visible = showLinks;
+    this.packets.visible = showLinks;
+    this.routeTube.visible = this.spareTube.visible = showLinks;
     this.nodes.visible = this.lift > 0.3;
     (this.tree.material as THREE.LineBasicMaterial).opacity = 0.85;
 
@@ -364,6 +366,7 @@ export class Radio {
         }
         continue;
       }
+      if (!showLinks) continue;
       // Find the hop on air now, or the node it is holding at between tries.
       let at = s.find((h) => t >= h.a && t <= h.b);
       const base = p.via === "queued" ? amber : cyan;

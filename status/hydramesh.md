@@ -2,6 +2,14 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-13 00:36 IST: radio packets confined to Network view
+Done:        City keeps sensor and receiver pulses at their locations. Both the district and citywide moving packets appear only in Network view.
+In progress: none.
+Next:        rehearse switching between City and Network.
+Blockers:    none.
+Requests to the other side: none.
+Contract:    no change.
+
 ## 2026-12-13 00:34 IST: recent events popover
 Done:        Recent events opens beside StreetMesh controls. Chaos and Recent events share the same space. The strategy selector is labeled Routing strategy.
 In progress: none.

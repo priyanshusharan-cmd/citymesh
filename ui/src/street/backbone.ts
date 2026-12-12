@@ -365,7 +365,7 @@ export class Backbone {
     // White reads on the night city, deep blue on the pale day city.
     mat.color.copy(DAY_LINE).lerp(WHITE, night);
     this.units.visible = w > 0.05;
-    this.packets.visible = w > 0.15;
+    this.packets.visible = this.lines.visible && w > 0.15;
     (this.packets.material as THREE.MeshBasicMaterial).opacity = w;
 
     // Route links: one per node with a route, flashing green just after a re-route.
@@ -405,6 +405,7 @@ export class Backbone {
       this.dirty = false;
     }
 
+    if (!this.packets.visible) return;
     this.trips.forEach((t, i) => {
       if (t.path.length < 2 || t.k >= t.path.length - 1) {
         this.trips[i] = this.trip(i * 7919 + Math.floor(this.clock * 10));
