@@ -117,14 +117,10 @@ export function App() {
     }
     viewRef.current = view;
     live.onLens = (l) => setLens(l);
+    const insets = { left: 84, right: 352, top: 64, bottom: 168 };
     const layout = () => {
-      const w = innerWidth;
-      view.setInsets({
-        left: 84,
-        right: w < 1100 ? 300 : 352,
-        top: 64,
-        bottom: 168,
-      });
+      insets.right = innerWidth < 1100 ? 300 : 352;
+      view.setInsets(insets);
     };
     layout();
     addEventListener("resize", layout);
@@ -138,7 +134,13 @@ export function App() {
       const dt = Math.min(0.1, now - last);
       last = now;
       const alpha = live.advance(dt);
-      view.frame(live.main, alpha, dt, now);
+      view.frame(
+        live.main,
+        alpha,
+        dt,
+        now,
+        live.playing ? Math.min(dt, 0.1) * live.speed : 0,
+      );
       // Signs and street names follow the camera every frame.
       for (let z = 0; z < 6; z++) {
         const el = signRefs.current[z];
@@ -149,9 +151,21 @@ export function App() {
         const p = view.project(
           anchor.set(z % 2 ? 47 : -47, 2.4, STREET_Z[s] + (z % 2 ? 1 : -1) * 8),
         );
-        el.style.transform = p
-          ? `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`
-          : "translate(-999px,-999px)";
+        if (!p) {
+          el.style.transform = "translate(-999px,-999px)";
+          continue;
+        }
+        // Keep every sign in the open part of the stage, never under a panel.
+        const hw = el.offsetWidth / 2 + 8;
+        const x = Math.min(
+          Math.max(p.x, insets.left + hw),
+          innerWidth - insets.right - hw,
+        );
+        const y = Math.min(
+          Math.max(p.y, insets.top + el.offsetHeight + 8),
+          innerHeight - insets.bottom - 8,
+        );
+        el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
       }
       if (now - lastUi > 0.12) {
         lastUi = now;
