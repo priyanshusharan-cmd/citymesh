@@ -2,6 +2,14 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-13 00:53 IST: removed manual Roadwork from Chaos
+Done:        Chaos keeps Break node, Repair node, and District experiment. The scripted district incident still exercises a scheduled outage.
+In progress: none.
+Next:        rehearse the district incident.
+Blockers:    none.
+Requests to the other side: none.
+Contract:    no change.
+
 ## 2026-12-13 00:50 IST: simplified StreetMesh Network display
 Done:        kept direct kerb links and the shortest connectors between them. Select a district bay to see its exact route and spare. Removed moving packet dots from both radio layers. Checked the district and outer blocks at 1280×720 and 1920×1080.
 In progress: none.

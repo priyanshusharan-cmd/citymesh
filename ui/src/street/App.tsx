@@ -1,12 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Car as CarIcon,
-  Construction,
-  Pause,
-  Play,
-  Wrench,
-  Zap,
-} from "lucide-react";
+import { Car as CarIcon, Pause, Play, Wrench, Zap } from "lucide-react";
 import { Live, NAMES, type Metrics } from "./live";
 import { StreetView, type Lens, type Pick } from "./view";
 import { STREETS, bays, label, PER_SIDE } from "../../sim/street/mesh";
@@ -15,7 +8,7 @@ import { demand } from "../../sim/street/world";
 import { FREE_FRESH } from "../../sim/street/estimate";
 import { strategies, type Strategy } from "../../sim/core";
 
-type Tool = "inspect" | "break" | "roadwork" | "repair";
+type Tool = "inspect" | "break" | "repair";
 const TOOLS: {
   id: Exclude<Tool, "inspect">;
   name: string;
@@ -33,12 +26,6 @@ const TOOLS: {
     name: "Repair node",
     hint: "Click a red sensor or pole to bring it back",
     icon: Wrench,
-  },
-  {
-    id: "roadwork",
-    name: "Roadwork",
-    hint: "Click a bay to schedule roadwork along that kerb in 20 simulated seconds.",
-    icon: Construction,
   },
 ];
 const LENSES: { id: Lens; name: string; hint: string }[] = [
@@ -100,10 +87,7 @@ export function App() {
   } | null>(null);
   const chaosOpen = popover?.kind === "chaos";
   const eventsOpen = popover?.kind === "events";
-  const [roadworkSize, setRoadworkSize] = useState(6);
   const [districtFailures, setDistrictFailures] = useState(0);
-  const roadworkSizeRef = useRef(roadworkSize);
-  roadworkSizeRef.current = roadworkSize;
   const [lens, setLens] = useState<Lens>("street");
   const [selected, setSelected] = useState<Pick>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -263,7 +247,6 @@ export function App() {
     const id = p.id;
     if (t === "break") live.breakSensor(id);
     if (t === "repair") live.repair(id);
-    if (t === "roadwork") live.roadwork(id, roadworkSizeRef.current);
     select(p);
   }
 
@@ -495,25 +478,6 @@ export function App() {
               <item.icon size={16} /> {item.name}
             </button>
           ))}
-          {tool === "roadwork" && (
-            <label className="roadwork-size">
-              Parking bays affected
-              <select
-                value={roadworkSize}
-                onChange={(event) =>
-                  setRoadworkSize(Number(event.target.value))
-                }
-              >
-                {Array.from({ length: PER_SIDE }, (_, i) => i + 1).map(
-                  (size) => (
-                    <option key={size} value={size}>
-                      {size}
-                    </option>
-                  ),
-                )}
-              </select>
-            </label>
-          )}
           <details>
             <summary>District experiment</summary>
             <CityPanel

@@ -69,7 +69,6 @@ export class Live {
     main: [],
     other: [],
   };
-  private timers: { at: number; run: () => void }[] = [];
   script: Step[] = [];
   scriptStart = 0;
   caption: { index: number; text: string } | null = null;
@@ -111,11 +110,6 @@ export class Live {
       this.acc -= STEP;
       this.main.step();
       this.other.step();
-      for (const tm of this.timers.slice())
-        if (this.main.t >= tm.at) {
-          this.timers = this.timers.filter((x) => x !== tm);
-          tm.run();
-        }
       this.runScript();
     }
     this.collect();
@@ -130,10 +124,6 @@ export class Live {
     if (note) this.push("you", "You", note);
   }
 
-  later(seconds: number, run: () => void) {
-    this.timers.push({ at: this.main.t + seconds, run });
-  }
-
   // ---------- user actions ----------
   breakSensor(id: number) {
     this.apply({ kind: "cut", ids: [id] }, `Broke the sensor at ${label(id)}`);
@@ -142,27 +132,6 @@ export class Live {
     this.apply(
       { kind: "restore", ids: id === undefined ? [] : [id] },
       id === undefined ? "Repaired every site" : `Repaired ${label(id)}`,
-    );
-  }
-  roadwork(id: number, count: number) {
-    const offset = id % PER_SIDE;
-    const start = Math.max(
-      0,
-      Math.min(PER_SIDE - count, offset - Math.floor((count - 1) / 2)),
-    );
-    const ids = Array.from(
-      { length: count },
-      (_, i) => id - offset + start + i,
-    );
-    this.apply(
-      { kind: "permit", ids },
-      `Posted a roadwork permit for ${label(ids[0])} to ${label(ids[ids.length - 1])}; digging starts in 20 s`,
-    );
-    this.later(20, () =>
-      this.apply(
-        { kind: "trench", ids },
-        `Crew started digging at ${label(ids[0])} to ${label(ids[ids.length - 1])}`,
-      ),
     );
   }
   sendCar(id: number) {
@@ -187,7 +156,6 @@ export class Live {
     const permit = [4, 5, 6, 7, 8, 9].map(n);
     const cut = [8, 9, 10, 11, 12].map(s);
     this.repair();
-    this.timers = [];
     this.script = [
       {
         at: 0,

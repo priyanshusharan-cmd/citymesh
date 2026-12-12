@@ -852,16 +852,6 @@ input {
   border-color: var(--red);
   background: var(--raise);
 }
-.roadwork-size {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 4px 0;
-}
-.roadwork-size select {
-  padding: 3px 6px;
-}
 .controls-popover summary {
   cursor: pointer;
   margin-top: 6px;
