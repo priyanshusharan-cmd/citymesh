@@ -2,6 +2,14 @@
 
 Newest entry first. Format: see AGENTS.md section 4.
 
+## 2026-12-12 19:12 IST: desktop panel framing verified
+Done:        The map resizes beside each drawer and keeps the overview during automatic responses. Checked Direct S036 and both gateways across seven panels at 1280x720 and 1920x1080. Tests (including 1,440 results), builds, lint and offline verification passed.
+In progress: independent camera fix from E complete. B-D, remaining UI review and F pending.
+Next:        merge main after adoption and start B. Proposed contract types passed a standalone strict TypeScript check.
+Blockers:    PRs #1 and #2 remain open.
+Requests to the other side: Can Priyanshu land the reviewed contract and rules on main after Abdul approves?
+Contract:    v1.0 unchanged.
+
 ## 2026-12-12 19:00 IST: waiting for contract v2 and rules to reach main
 Done:        fetched origin and merged origin/main (already up to date at f7a6c58); set local author to Arsh1255; renamed this file from status/ui.md and preserved its entries. Existing HydraMesh demo remains unchanged; npm test (10 tests, including all 1,440 published samples), npm run build, npm run lint and npm run verify pass. No screens changed.
 In progress: setup only; blocks B-F have not started because the merged contract is still v1.0.

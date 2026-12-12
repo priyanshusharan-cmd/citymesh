@@ -240,11 +240,23 @@ nav button:hover span {
   color: var(--ice);
   background: #33779654;
 }
+.workspace {
+  --drawer-width: 324px;
+}
+.workspace:has(aside.wide) {
+  --drawer-width: min(520px, 52vw);
+}
+@media (min-width: 741px) {
+  .workspace:has(aside) .city {
+    width: auto;
+    right: calc(var(--drawer-width) + 20px);
+  }
+}
 aside {
   top: 82px;
   bottom: 145px;
   right: 20px;
-  width: 324px;
+  width: var(--drawer-width);
   display: flex;
   flex-direction: column;
   background: var(--panel);
@@ -253,9 +265,7 @@ aside {
   overflow: hidden;
   box-shadow: 0 13px 60px #0003;
 }
-aside.wide {
-  width: min(520px, 52vw);
-}
+
 .panelTitle {
   justify-content: space-between;
   padding: 13px 12px 12px 21px;

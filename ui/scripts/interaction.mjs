@@ -23,8 +23,8 @@ try {
   await click("Enter control room");
   await page.waitForTimeout(1850);
   const target = async () => {
-    await page.mouse.move(730, 336);
-    await page.mouse.click(730, 336);
+    await page.mouse.move(557, 362);
+    await page.mouse.click(557, 362);
   };
   await click("Break");
   await target();
