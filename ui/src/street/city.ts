@@ -376,7 +376,11 @@ export function buildCity(scene: THREE.Scene): City {
   const windows = new THREE.MeshStandardMaterial({
     map: tex.day,
     vertexColors: true,
-    roughness: 0.85,
+    roughness: 1,
+    roughnessMap: tex.rough,
+    metalness: 0.05,
+    bumpMap: tex.bump,
+    bumpScale: 4,
     emissive: new THREE.Color("#ffcf8a"),
     emissiveMap: tex.lit,
     emissiveIntensity: 0,
@@ -479,7 +483,7 @@ export function buildCity(scene: THREE.Scene): City {
     setNight(night) {
       windows.emissiveIntensity = 1.6 * night;
       towerGlass.emissiveIntensity = 1.3 * night;
-      shopMat.emissiveIntensity = 0.15 + 0.9 * night;
+      shopMat.emissiveIntensity = 0.08 + 0.4 * night;
     },
   };
 }
@@ -548,47 +552,147 @@ function awning(w: number, x: number, face: number, f: -1 | 1) {
   return g.toNonIndexed();
 }
 
+// Facade textures, drawn once on canvases: CELLS×CELLS window bays, each one
+// floor high. Five maps share one layout:
+//   day   - colour: plaster wall (tinted per building), frame, sill, glass
+//   lit   - which windows glow at night (about half, a different set per bay)
+//   bump  - height: the window sits in a recess, frame and sill stand proud
+//   rough - glass is smooth (it catches the sun), the wall is matte
+//   glass - curtain wall for the towers
+const PX = 128; // pixels per bay
+// Window opening inside one bay, in pixels: portrait, like a casement window.
+const WIN = { x: 36, y: 22, w: 56, h: 74 };
+type Kind = "day" | "lit" | "bump" | "rough" | "glass";
+
 function facadeTextures() {
-  const px = 64;
-  const n = CELLS * px;
-  const make = (lit: boolean, glass = false) => {
+  const n = CELLS * PX;
+  const make = (kind: Kind) => {
     const c = document.createElement("canvas");
     c.width = c.height = n;
     const g = c.getContext("2d")!;
-    g.fillStyle = lit ? "#000" : "#fff";
-    g.fillRect(0, 0, n, n);
+    const rect = (col: string, x: number, y: number, w: number, h: number) => {
+      g.fillStyle = col;
+      g.fillRect(x, y, w, h);
+    };
     for (let i = 0; i < CELLS; i++)
       for (let j = 0; j < CELLS; j++) {
-        const x = i * px,
-          y = j * px;
-        if (lit) {
-          // About half the windows are lit at night, a different set per cell.
-          if (noise(26, i * 7 + j) > 0.45) {
-            g.fillStyle = noise(27, i + j * 5) > 0.5 ? "#ffd59a" : "#fff0c8";
-            g.fillRect(x + 15, y + 17, 34, 28);
-          }
-        } else if (glass) {
-          // Curtain wall: glass from floor to ceiling, thin mullions between.
-          g.fillStyle = "#e8eef2";
-          g.fillRect(x, y, px, px);
-          g.fillStyle = "#6f8ea6";
-          g.fillRect(x + 3, y + 4, px - 6, px - 8);
-          g.fillStyle = "#a9c2d4"; // sky reflection
-          g.fillRect(x + 3, y + 4, px - 6, 14);
-        } else {
-          g.fillStyle = "#dedad0"; // frame and sill
-          g.fillRect(x + 12, y + 14, 40, 34);
-          g.fillStyle = "#4b5b69"; // glass
-          g.fillRect(x + 15, y + 17, 34, 28);
-          g.fillStyle = "#8193a4"; // sky reflected in the upper pane
-          g.fillRect(x + 15, y + 17, 34, 9);
+        const x0 = i * PX,
+          y0 = j * PX;
+        const { x, y, w, h } = { ...WIN, x: x0 + WIN.x, y: y0 + WIN.y };
+        // What is behind this window: plain glass, a half curtain or a blind.
+        const r = noise(63, i, j);
+        const inside = r < 0.55 ? "glass" : r < 0.85 ? "curtain" : "blind";
+        const lit = noise(26, i * 7 + j) > 0.45;
+        if (kind === "glass") {
+          rect("#e9eef2", x0, y0, PX, PX); // spandrel and mullions
+          const gr = g.createLinearGradient(0, y0 + 14, 0, y0 + PX);
+          gr.addColorStop(0, "#b7cfdf");
+          gr.addColorStop(1, "#56758d");
+          g.fillStyle = gr;
+          g.fillRect(x0 + 4, y0 + 14, PX - 8, PX - 18);
+          rect("#d7e0e6", x0 + PX / 2 - 2, y0 + 14, 4, PX - 18);
+          continue;
         }
+        if (kind === "lit") {
+          rect("#000", x0, y0, PX, PX);
+          if (!lit) continue;
+          const warm = noise(27, i + j * 5) > 0.5 ? "#ffd08a" : "#fff0cf";
+          rect(
+            inside === "curtain"
+              ? "#e9a35c"
+              : inside === "blind"
+                ? "#f3d6a3"
+                : warm,
+            x,
+            y,
+            w,
+            h,
+          );
+          // Mullion and transom stay dark against the light.
+          rect("#000", x + w / 2 - 2, y, 4, h);
+          rect("#000", x, y + 20, w, 4);
+          continue;
+        }
+        if (kind === "bump") {
+          rect("#8c8c8c", x0, y0, PX, PX); // wall
+          rect("#9a9a9a", x0, y0, PX, 7); // floor band, slightly proud
+          rect("#a8a8a8", x - 6, y - 9, w + 12, 7); // lintel
+          rect("#b4b4b4", x - 4, y - 4, w + 8, h + 8); // frame
+          rect("#3a3a3a", x, y, w, h); // glass, set back
+          rect("#b4b4b4", x + w / 2 - 2, y, 4, h); // mullion
+          rect("#b4b4b4", x, y + 20, w, 4); // transom
+          rect("#d2d2d2", x - 8, y + h + 4, w + 16, 6); // sill
+          continue;
+        }
+        if (kind === "rough") {
+          rect("#e8e8e8", x0, y0, PX, PX);
+          rect("#9a9a9a", x - 4, y - 4, w + 8, h + 8); // painted frame
+          rect(inside === "glass" ? "#202020" : "#5a5a5a", x, y, w, h);
+          continue;
+        }
+        // ---- day colour ----
+        rect("#f4f1ea", x0, y0, PX, PX); // plaster (tinted by the building colour)
+        // A little unevenness, so large walls don't look like plastic.
+        for (let k = 0; k < 40; k++) {
+          g.fillStyle = `rgba(0,0,0,${0.015 + 0.02 * noise(64, i, j, k)})`;
+          g.fillRect(
+            x0 + noise(65, i, j, k) * PX,
+            y0 + noise(66, i, j, k) * PX,
+            6,
+            6,
+          );
+        }
+        rect("#e3ded3", x0, y0, PX, 6); // floor band
+        rect("rgba(0,0,0,0.07)", x0, y0 + 6, PX, 2);
+        rect("#ebe6dc", x - 6, y - 9, w + 12, 7); // lintel
+        rect("rgba(0,0,0,0.12)", x - 6, y - 2, w + 12, 2);
+        rect("#fbfaf6", x - 4, y - 4, w + 8, h + 8); // frame
+        // Glass: the sky reflected at the top, darker below.
+        const gr = g.createLinearGradient(0, y, 0, y + h);
+        gr.addColorStop(0, "#a9c6da");
+        gr.addColorStop(0.45, "#6d8aa0");
+        gr.addColorStop(1, "#3c5163");
+        g.fillStyle = gr;
+        g.fillRect(x, y, w, h);
+        if (inside === "curtain") {
+          const cc = ["#e2cfac", "#d3aea6", "#b8c4d2", "#c9d3b4"][
+            Math.floor(noise(67, i, j) * 4)
+          ];
+          rect(cc, x, y + h * 0.42, w, h * 0.58);
+          for (let f = 1; f < 6; f++)
+            rect(
+              "rgba(0,0,0,0.08)",
+              x + (f * w) / 6,
+              y + h * 0.42,
+              2,
+              h * 0.58,
+            );
+        } else if (inside === "blind") {
+          rect("#dccfb6", x, y, w, h);
+          for (let f = 0; f < h; f += 6)
+            rect("rgba(0,0,0,0.09)", x, y + f, w, 2);
+        }
+        // The recess: shadow along the top and left inside edges.
+        rect("rgba(0,0,0,0.28)", x, y, w, 5);
+        rect("rgba(0,0,0,0.18)", x, y, 4, h);
+        rect("#fbfaf6", x + w / 2 - 2, y, 4, h); // mullion
+        rect("#fbfaf6", x, y + 20, w, 4); // transom
+        rect("rgba(255,255,255,0.35)", x + 6, y + 26, 3, h - 32); // a glint on the glass
+        rect("#fdfcf8", x - 8, y + h + 4, w + 16, 6); // sill
+        rect("rgba(0,0,0,0.16)", x - 8, y + h + 10, w + 16, 4); // its shadow
       }
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
+    if (kind === "day" || kind === "lit" || kind === "glass")
+      t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
     return t;
   };
-  return { day: make(false), lit: make(true), glass: make(false, true) };
+  return {
+    day: make("day"),
+    lit: make("lit"),
+    bump: make("bump"),
+    rough: make("rough"),
+    glass: make("glass"),
+  };
 }

@@ -14,7 +14,8 @@
 }
 
 /* Contract section 7: six colours, three fonts, one radius. Everything else is a mix. */
-:root {
+/* The street renders in a shadow root (mount.tsx): :host is its root. */
+:host {
   --night: #050c15;
   --cyan: #42e8ff;
   --blue: #247bff;
@@ -38,10 +39,8 @@
 * {
   box-sizing: border-box;
 }
-html,
-body {
+.street-app {
   margin: 0;
-  height: 100%;
   background: var(--night);
   color: var(--text);
   font:
@@ -69,6 +68,35 @@ input {
 .street-app {
   position: fixed;
   inset: 0;
+  animation: scenario-in 260ms var(--ease-out);
+}
+@keyframes scenario-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Same look as the water scenario's switch, so the two read as one product. */
+.scenario-switch {
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+  align-items: center;
+}
+.scenario-switch a {
+  color: var(--dim);
+  text-decoration: none;
+  padding: 6px;
+  white-space: nowrap;
+}
+.scenario-switch a[aria-current] {
+  color: var(--cyan);
+  border-bottom: 1px solid var(--cyan);
+}
+@media (hover: hover) and (pointer: fine) {
+  .scenario-switch a:not([aria-current]):hover {
+    color: var(--text);
+  }
 }
 .stage,
 .overlay {

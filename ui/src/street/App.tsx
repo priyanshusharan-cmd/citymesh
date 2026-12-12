@@ -305,9 +305,13 @@ export function App() {
       <header className="bar">
         <div className="brand">
           <strong>StreetMesh</strong>
-          <span>
-            Commercial Street area, Bengaluru · synthetic model, 96 bay sensors
-          </span>
+          <nav className="scenario-switch" aria-label="City scenario">
+            <a href="#water">Water · HydraMesh</a>
+            <a href="#street" aria-current="page">
+              Parking · StreetMesh
+            </a>
+          </nav>
+          <span>Commercial St, Bengaluru · synthetic model</span>
         </div>
         <div className="seg" role="radiogroup" aria-label="Network strategy">
           {strategies.map((s: Strategy) => (

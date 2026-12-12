@@ -2,6 +2,33 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-13 02:00: realistic windows, six car models, people on every pavement
+Done:        Windows: recessed casements with frames, mullions, sills, reflective glass, curtains and blinds,
+             bump and roughness maps. Cars: hatchback, sedan, SUV, taxi, van, auto-rickshaw (vans and autos in
+             through traffic only), with bumpers, grille, plates, mirrors, pillars; daytime running lights,
+             night headlights with a beam on the road, brake / tail / reverse / indicator lights. People:
+             figures with swinging legs and arms, kurta and saree; strollers on every pavement besides the
+             zebra crossers. 23 tests, lint, build, verify pass.
+In progress: nothing
+Next:        shared top bar and metric strip once contract 2.1 lands
+Blockers:    contract 2.1
+Requests to the other side: none new
+Contract:    no change
+
+## 2026-12-13 01:15: parking scenario mounted in the shell at #street
+Done:        src/street/mount.tsx renders the street inside a shadow root, so the shell's element-level CSS
+             (header, aside, button, p, dl) and the street's CSS can't affect each other. Shell.tsx (Abdul's
+             file, separate commit for review) lazy-loads it at #street and sets the tab title; the water
+             scenario loads exactly as before. Street top bar carries the same Water / Parking switch.
+             Checked: open -> Water, switch to Parking, select a car, back to Water; 23 tests, lint, build,
+             npm run verify (offline single file includes the street) pass.
+In progress: nothing
+Next:        one shared top bar and metric strip for both scenarios (needs contract 2.1 view API)
+Blockers:    contract 2.1
+Requests to the other side: (1) review the Shell.tsx commit in the PR; (2) last story chapter could end on
+             a link to #street ("the same mesh, a different city service"); (3) contract 2.1 view API.
+Contract:    no change
+
 ## 2026-12-13 00:30: traffic lights, pedestrians, roundabouts, day-night cycle, shared core
 Done:        PR #6 merged and answered; street now imports sim/core (temporary copy deleted; recording
              byte-identical). sim/street/signals.ts: one 44 s signal plan, a pure function of time; simulated
