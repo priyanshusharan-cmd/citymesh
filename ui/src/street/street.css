@@ -568,63 +568,6 @@ input {
 }
 
 /* ---------- overlays on the street ---------- */
-.sign {
-  position: absolute;
-  left: 0;
-  top: 0;
-  padding: 5px 9px 6px;
-  background: var(--night);
-  border: 1px solid color-mix(in srgb, var(--cyan) 30%, transparent);
-  border-radius: 6px;
-  white-space: nowrap;
-  will-change: transform;
-}
-.sign:after {
-  /* the post */
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  width: 2px;
-  height: 14px;
-  background: color-mix(in srgb, var(--cyan) 30%, transparent);
-}
-.sign.is-wrong {
-  border-color: var(--red);
-}
-.sign-name {
-  font-size: 10px;
-  color: var(--dim);
-}
-.sign-row {
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
-}
-.sign-free {
-  font: 20px/1.1 var(--mono);
-  color: var(--green);
-}
-.sign-unit {
-  font-size: 11px;
-  color: var(--dim);
-}
-.sign-unknown {
-  margin-left: 4px;
-  font-size: 11px;
-  color: var(--amber);
-}
-.sign-unknown .roll {
-  font-family: var(--mono);
-}
-.sign-truth {
-  font-size: 10.5px;
-  color: var(--dim);
-  margin-top: 2px;
-}
-.sign.is-wrong .sign-truth {
-  color: var(--red);
-}
 .tip {
   position: absolute;
   left: 0;
@@ -805,7 +748,7 @@ input {
 }
 .rail .seg {
   display: grid;
-  grid-template-columns: repeat(3, auto);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .rail .seg button {
   justify-content: center;

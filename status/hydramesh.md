@@ -2,6 +2,14 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-13 00:43 IST: removed the StreetMesh Sign check view
+Done:        City and Network are the two map views. Inspect or hover a bay to see reported availability for its side of the street. The district incident uses City and Network, and sign accuracy remains in Stats.
+In progress: none.
+Next:        rehearse the district incident.
+Blockers:    none.
+Requests to the other side: none.
+Contract:    no change.
+
 ## 2026-12-13 00:39 IST: steady StreetMesh radio lights
 Done:        removed expanding rings and event flashes. Parking sensors and receivers use steady lights.
 In progress: none.

@@ -2,8 +2,9 @@
 // run by the strategy on screen and one by its rival, stepped together so the
 // metric strip can compare them second by second.
 import { StreetWorld, STEP, DEADLINE } from "../../sim/street/world";
-import { bays, label, PER_SIDE, SENSORS, STREETS } from "../../sim/street/mesh";
+import { bays, label, PER_SIDE, SENSORS } from "../../sim/street/mesh";
 import type { Action, Strategy } from "../../sim/core";
+import type { Lens } from "./view";
 
 export const NAMES: Record<Strategy, string> = {
   Reactive: "Basic reroute",
@@ -22,13 +23,6 @@ export type Metrics = {
   load: number; // radio bytes per minute
 };
 
-export type Kerb = {
-  free: number;
-  unknown: number;
-  truthFree: number;
-  wrong: number;
-};
-
 export type FeedRow = {
   id: number;
   t: number;
@@ -42,7 +36,7 @@ type Step = {
   at: number;
   caption: string;
   run: () => void;
-  lens?: "street" | "radio" | "signs";
+  lens?: Lens;
 };
 
 // World events worth a row in the feed. Bay-by-bay parking is shown on the
@@ -79,7 +73,7 @@ export class Live {
   script: Step[] = [];
   scriptStart = 0;
   caption: { index: number; text: string } | null = null;
-  onLens?: (lens: "street" | "radio" | "signs") => void;
+  onLens?: (lens: Lens) => void;
 
   constructor(
     readonly seed = 7,
@@ -216,13 +210,13 @@ export class Live {
         caption:
           "The crew digs. Six sensors go dark. StreetMesh lets their bays fall to unknown after 30 s; it never keeps calling them free.",
         run: () => this.apply({ kind: "trench", ids: permit }),
-        lens: "signs",
+        lens: "street",
       },
       {
         at: 64,
         caption: `A cable cut takes out ${label(cut[0])} to ${label(cut[4])} too. Compare the strip: the rival network keeps promising bays that are full.`,
         run: () => this.apply({ kind: "cut", ids: cut }),
-        lens: "signs",
+        lens: "radio",
       },
       {
         at: 104,
@@ -316,18 +310,5 @@ export class Live {
       ).length,
       load: span > 5 ? ((log[log.length - 1][1] - log[0][1]) / span) * 60 : 0,
     };
-  }
-
-  kerbs(w: StreetWorld): Kerb[] {
-    return Array.from({ length: STREETS.length * 2 }, (_, z) => {
-      const k = w.belief.kerb(z, w.t);
-      let truthFree = 0,
-        wrong = 0;
-      for (let i = z * PER_SIDE; i < (z + 1) * PER_SIDE; i++) {
-        if (!w.traffic.occupied[i] && !w.traffic.closed.has(i)) truthFree++;
-        if (w.traffic.occupied[i] && w.belief.shown(i, w.t) === "free") wrong++;
-      }
-      return { free: k.free, unknown: k.unknown, truthFree, wrong };
-    });
   }
 }

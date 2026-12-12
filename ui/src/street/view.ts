@@ -30,7 +30,7 @@ const NIGHT_HEMI = new THREE.Color("#7f97c9");
 const NIGHT_GROUND = new THREE.Color("#2b3346");
 const DUSK_SKY = new THREE.Color("#f2a77c");
 
-export type Lens = "street" | "radio" | "signs";
+export type Lens = "street" | "radio";
 export type Pick =
   { kind: "bay"; id: number } | { kind: "car"; id: number } | null;
 
@@ -72,7 +72,6 @@ export class StreetView {
   private ambient = new Ambient();
   private dim = 1; // eases towards 0.55 when a data lens is on, so the marks stand out
   private sensors: THREE.InstancedMesh;
-  private tiles: THREE.InstancedMesh;
   private permits: THREE.InstancedMesh;
   private cones: THREE.InstancedMesh;
   private dug: THREE.InstancedMesh;
@@ -179,26 +178,10 @@ export class StreetView {
       new THREE.MeshBasicMaterial({ toneMapped: false }),
       SENSORS,
     );
-    // What the sign believes, painted on each bay (signs lens).
-    this.tiles = new THREE.InstancedMesh(
-      new THREE.PlaneGeometry(BAY_LEN - 0.5, BAY_DEPTH - 0.4).rotateX(
-        -Math.PI / 2,
-      ),
-      new THREE.MeshBasicMaterial({
-        toneMapped: false,
-        transparent: true,
-        opacity: 0.85,
-        depthWrite: false,
-      }),
-      SENSORS,
-    );
     for (const b of bays) {
       this.sensors.setMatrixAt(b.id, this.m.makeTranslation(b.x, 0.05, b.z));
       this.sensors.setColorAt(b.id, this.col.set(C.cyan));
-      this.tiles.setMatrixAt(b.id, this.m.makeTranslation(b.x, 0.04, b.z));
-      this.tiles.setColorAt(b.id, this.col.set(C.green));
     }
-    this.tiles.renderOrder = 2;
     // Roadwork: an amber outline while only a permit is posted, then cones and a dug strip.
     this.permits = new THREE.InstancedMesh(
       frameGeometry(BAY_LEN - 0.3, BAY_DEPTH - 0.2, 0.14),
@@ -259,7 +242,6 @@ export class StreetView {
     this.radio = new Radio(world, reduced);
     this.scene.add(
       this.sensors,
-      this.tiles,
       this.permits,
       this.cones,
       this.dug,
@@ -462,7 +444,7 @@ export class StreetView {
     const day = THREE.MathUtils.smoothstep(el, -0.08, 0.22);
     const warm = day * (1 - THREE.MathUtils.smoothstep(el, 0.05, 0.4)); // dawn, dusk
     const night = 1 - day;
-    // A data lens dims the world a little, so routes and signs carry the frame.
+    // Dim the world in Network view so routes are easier to read.
     const dimTo = this.lens === "street" ? 1 : 0.55;
     this.dim += (dimTo - this.dim) * (this.reduced ? 1 : 1 - Math.exp(-dt * 5));
     const focus = this.controls.target;
@@ -495,7 +477,7 @@ export class StreetView {
     for (const pool of this.lampPools)
       (pool.material as THREE.MeshBasicMaterial).opacity = 0.3 * night;
 
-    // ---- sensors and what the sign shows ----
+    // ---- sensor lights ----
     const waiting = new Set(w.queued());
     for (const b of bays) {
       const id = b.id;
@@ -507,23 +489,8 @@ export class StreetView {
         id,
         this.col.set(c).multiplyScalar(w.traffic.occupied[id] ? 0.5 : 1),
       );
-      if (this.lens === "signs") {
-        const shown = w.belief.shown(id, w.t);
-        const taken = w.traffic.occupied[id];
-        const tone =
-          shown === "unknown"
-            ? this.col.set(C.amber).multiplyScalar(0.8)
-            : shown === "free"
-              ? taken
-                ? this.col.set(C.red)
-                : this.col.set(C.green)
-              : this.col.copy(mix(C.night, C.cyan, 0.22));
-        this.tiles.setColorAt(id, tone);
-      }
     }
     this.sensors.instanceColor!.needsUpdate = true;
-    this.tiles.visible = this.lens === "signs";
-    if (this.tiles.visible) this.tiles.instanceColor!.needsUpdate = true;
 
     // ---- roadwork ----
     let np = 0,
@@ -551,7 +518,7 @@ export class StreetView {
       .set(C.amber)
       .multiplyScalar(this.reduced ? 1 : 0.7 + 0.3 * Math.sin(now * 4));
 
-    // ---- lens: cars become see-through when the network or the signs are the subject ----
+    // ---- lens: cars become see-through in Network view ----
     const ghost = this.lens === "street" ? 1 : 0.28;
     const ease = this.reduced ? 1 : 1 - Math.exp(-dt * 6);
     this.cars.ghost += (ghost - this.cars.ghost) * ease;

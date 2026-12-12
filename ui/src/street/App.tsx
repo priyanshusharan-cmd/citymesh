@@ -7,16 +7,9 @@ import {
   Wrench,
   Zap,
 } from "lucide-react";
-import * as THREE from "three";
 import { Live, NAMES, type Metrics } from "./live";
 import { StreetView, type Lens, type Pick } from "./view";
-import {
-  STREETS,
-  STREET_Z,
-  bays,
-  label,
-  PER_SIDE,
-} from "../../sim/street/mesh";
+import { STREETS, bays, label, PER_SIDE } from "../../sim/street/mesh";
 import { ScenarioSwitch } from "../shell/ScenarioSwitch";
 import { demand } from "../../sim/street/world";
 import { FREE_FRESH } from "../../sim/street/estimate";
@@ -55,11 +48,6 @@ const LENSES: { id: Lens; name: string; hint: string }[] = [
     name: "Network",
     hint: "Every radio link and message, citywide",
   },
-  {
-    id: "signs",
-    name: "Sign check",
-    hint: "Green: the sign is right. Red: it says free but the bay is taken. Amber: unknown",
-  },
 ];
 // Event names in plain words.
 const KIND: Record<string, string> = {
@@ -86,15 +74,9 @@ const mmss = (s: number) =>
 const pct = (v: number | null) => (v === null ? "–" : `${Math.round(v)}%`);
 
 // A number that rolls in when it changes: the eye catches which sign moved.
-function Roll({
-  value,
-  className,
-}: {
-  value: string | number;
-  className?: string;
-}) {
+function Roll({ value }: { value: string }) {
   return (
-    <span className={`roll ${className ?? ""}`}>
+    <span className="roll">
       <span key={value}>{value}</span>
     </span>
   );
@@ -108,7 +90,6 @@ export function App() {
   const host = useRef<HTMLDivElement>(null);
   const liveRef = useRef<Live>(null);
   const viewRef = useRef<StreetView>(null);
-  const signRefs = useRef<(HTMLDivElement | null)[]>([]);
   const tipRef = useRef<HTMLDivElement>(null);
   const selectionRef = useRef<HTMLDivElement>(null);
   const [, setTick] = useState(0);
@@ -156,7 +137,6 @@ export function App() {
     let last = performance.now() / 1000,
       lastUi = 0,
       raf = 0;
-    const anchor = new THREE.Vector3();
     const loop = () => {
       const now = performance.now() / 1000;
       const dt = Math.min(0.1, now - last);
@@ -169,32 +149,6 @@ export function App() {
         now,
         live.playing ? Math.min(dt, 0.1) * live.speed : 0,
       );
-      // Signs and street names follow the camera every frame.
-      for (let z = 0; z < 6; z++) {
-        const el = signRefs.current[z];
-        if (!el) continue;
-        const s = Math.floor(z / 2);
-        // Each sign stands where its traffic enters: eastbound (north kerb) at the
-        // west end, westbound (south kerb) at the east end.
-        const p = view.project(
-          anchor.set(z % 2 ? 47 : -47, 2.4, STREET_Z[s] + (z % 2 ? 1 : -1) * 8),
-        );
-        if (!p) {
-          el.style.transform = "translate(-999px,-999px)";
-          continue;
-        }
-        // Keep every sign in the open part of the stage, never under a panel.
-        const hw = el.offsetWidth / 2 + 8;
-        const x = Math.min(
-          Math.max(p.x, insets.left + hw),
-          innerWidth - insets.right - hw,
-        );
-        const y = Math.min(
-          Math.max(p.y, insets.top + el.offsetHeight + 8),
-          innerHeight - insets.bottom - 8,
-        );
-        el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
-      }
       if (now - lastUi > 0.12) {
         lastUi = now;
         setTick((t) => t + 1);
@@ -222,8 +176,11 @@ export function App() {
           h?.kind === "bay"
             ? (() => {
                 const zone = Math.floor(h.id / PER_SIDE);
-                const { free, unknown } = live.kerbs(live.main)[zone];
-                return `${KERB_NAME(zone)} · ${free} free${unknown ? ` · ${unknown} unknown` : ""}`;
+                const { free, unknown } = live.main.belief.kerb(
+                  zone,
+                  live.main.t,
+                );
+                return `${KERB_NAME(zone)} · ${free} reported free${unknown ? ` · ${unknown} unknown` : ""}`;
               })()
             : h?.kind === "car"
               ? `Car ${h.id}`
@@ -313,7 +270,6 @@ export function App() {
   const w = live.main;
   const m = live.metrics(live.main);
   const r = live.metrics(live.other);
-  const kerbs = live.kerbs(live.main);
 
   if (failed)
     return (
@@ -332,33 +288,7 @@ export function App() {
     <div className="street-app">
       <div className="stage" ref={host} />
 
-      {/* Kerb signs: what a driver sees. */}
       <div className="overlay">
-        {lens === "signs" &&
-          kerbs.map((k, z) => (
-            <div
-              key={z}
-              ref={(el) => void (signRefs.current[z] = el)}
-              className={`sign ${lens === "signs" && k.wrong ? "is-wrong" : ""}`}
-            >
-              <div className="sign-name">{KERB_NAME(z)}</div>
-              <div className="sign-row">
-                <Roll value={k.free} className="sign-free" />
-                <span className="sign-unit">free</span>
-                {k.unknown > 0 && (
-                  <span className="sign-unknown">
-                    <Roll value={k.unknown} /> unknown
-                  </span>
-                )}
-              </div>
-              {lens === "signs" && (
-                <div className="sign-truth">
-                  street: {k.truthFree} free
-                  {k.wrong ? ` · ${k.wrong} shown free are taken` : ""}
-                </div>
-              )}
-            </div>
-          ))}
         <div className="tip" ref={tipRef} />
       </div>
 
@@ -504,10 +434,10 @@ export function App() {
             {selected.kind === "bay" &&
               (() => {
                 const zone = Math.floor(selected.id / PER_SIDE);
-                const { free, unknown } = kerbs[zone];
+                const { free, unknown } = w.belief.kerb(zone, w.t);
                 return (
                   <p className="kerb-summary">
-                    {KERB_NAME(zone)} · {free} free
+                    {KERB_NAME(zone)} · {free} reported free
                     {unknown ? ` · ${unknown} unknown` : ""}
                   </p>
                 );
