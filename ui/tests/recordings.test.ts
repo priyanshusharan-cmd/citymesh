@@ -13,7 +13,7 @@ test("published traces and all 1440 samples match the current engine", () => {
   assert.deepEqual(sweep(), archive.samples);
 });
 test("restoration replay keeps a missed alert missed and does not duplicate it", () => {
-  const frames = simulate(12, "HydraMesh", [
+  const frames = simulate(12, "Full", [
     { ...idle, kind: "trench", ids: [120, 121] },
     { ...idle, kind: "restore", ids: [120] },
     idle,
@@ -25,7 +25,7 @@ test("restoration replay keeps a missed alert missed and does not duplicate it",
 });
 test("co-failure history affects only later actions", () => {
   const a = signature(city(42));
-  const prefix = simulate(42, "HydraMesh", a),
-    longer = simulate(42, "HydraMesh", [...a, ...a]);
+  const prefix = simulate(42, "Full", a),
+    longer = simulate(42, "Full", [...a, ...a]);
   assert.deepEqual(prefix.frames, longer.frames.slice(0, prefix.frames.length));
 });

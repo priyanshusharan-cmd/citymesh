@@ -3,7 +3,7 @@ import * as T from "three";
 import { gsap } from "gsap";
 import { effects } from "./effects";
 import { district } from "./district";
-import { type Frame, type City, nameOf, noise } from "../sim/model";
+import { type Frame, type City, nameOf, noise } from "../../sim/model";
 export type Lens = "Radio" | "Pipes" | "Twin" | "Risk" | "Blind";
 type Props = {
   city: City;

@@ -9,7 +9,7 @@ export default defineConfig(({ mode }) => ({
             {
               find: "./worker?worker&inline",
               replacement: fileURLToPath(
-                new URL("./src/replay-only.ts", import.meta.url),
+                new URL("./src/shell/replay-only.ts", import.meta.url),
               ),
             },
           ]

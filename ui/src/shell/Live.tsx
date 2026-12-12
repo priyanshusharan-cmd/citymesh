@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { MousePointer2, Unplug, Droplet, Wrench, Undo2 } from "lucide-react";
-import { type Frame, type EventRow, nameOf } from "../sim/model";
+import { type Frame, type EventRow, nameOf } from "../../sim/model";
 const brushes = ["Inspect", "Break", "Leak", "Repair"] as const;
 export type Brush = (typeof brushes)[number];
 export function MapActions({

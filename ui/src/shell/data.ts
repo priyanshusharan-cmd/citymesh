@@ -1,5 +1,5 @@
-import type { Frame, Sample, Run } from "../sim/model";
-import recording from "../recordings/judge.json";
+import type { Frame, Sample, Run } from "../../sim/model";
+import recording from "../../recordings/judge.json";
 export const archive = recording as unknown as {
   runs: Run[];
   samples: Sample[];
@@ -47,4 +47,11 @@ export const label = (f: Frame) =>
           fade: "Link loss",
           wait: "Advance",
           reset: "Reset",
+          rush: "Rush",
+          night: "Night",
+          arrive: "Arrival",
+          leave: "Departure",
         }[f.action.kind];
+
+export const strategyLabel = (mode: string) =>
+  mode === "Full" ? "HydraMesh" : mode;
