@@ -2,10 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Car as CarIcon,
   Construction,
-  LocateFixed,
-  RotateCcw,
-  RotateCw,
-  MousePointer2,
   Pause,
   Play,
   Wrench,
@@ -26,14 +22,13 @@ import { demand } from "../../sim/street/world";
 import { FREE_FRESH } from "../../sim/street/estimate";
 import { strategies, type Strategy } from "../../sim/core";
 
-type Tool = "inspect" | "break" | "roadwork" | "park" | "repair";
-const TOOLS: { id: Tool; name: string; hint: string; icon: typeof Zap }[] = [
-  {
-    id: "inspect",
-    name: "Inspect",
-    hint: "Click a bay or a car to see what the network knows",
-    icon: MousePointer2,
-  },
+type Tool = "inspect" | "break" | "roadwork" | "repair";
+const TOOLS: {
+  id: Exclude<Tool, "inspect">;
+  name: string;
+  hint: string;
+  icon: typeof Zap;
+}[] = [
   {
     id: "break",
     name: "Break node",
@@ -49,7 +44,7 @@ const TOOLS: { id: Tool; name: string; hint: string; icon: typeof Zap }[] = [
   {
     id: "roadwork",
     name: "Roadwork",
-    hint: "Click a district bay: roadwork cuts six sensors 20 s later",
+    hint: "Click a bay to schedule roadwork along that kerb in 20 simulated seconds.",
     icon: Construction,
   },
 ];
@@ -115,8 +110,15 @@ export function App() {
   const viewRef = useRef<StreetView>(null);
   const signRefs = useRef<(HTMLDivElement | null)[]>([]);
   const tipRef = useRef<HTMLDivElement>(null);
+  const selectionRef = useRef<HTMLDivElement>(null);
   const [, setTick] = useState(0);
   const [tool, setTool] = useState<Tool>("inspect");
+  const [chaosTop, setChaosTop] = useState<number | null>(null);
+  const chaosOpen = chaosTop !== null;
+  const [roadworkSize, setRoadworkSize] = useState(6);
+  const [districtFailures, setDistrictFailures] = useState(0);
+  const roadworkSizeRef = useRef(roadworkSize);
+  roadworkSizeRef.current = roadworkSize;
   const [lens, setLens] = useState<Lens>("street");
   const [selected, setSelected] = useState<Pick>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -138,9 +140,9 @@ export function App() {
     }
     viewRef.current = view;
     live.onLens = (l) => setLens(l);
-    const insets = { left: 206, right: 352, top: 64, bottom: 100 };
+    const insets = { left: 260, right: 10, top: 64, bottom: 10 };
     const layout = () => {
-      insets.right = innerWidth < 1100 ? 300 : 352;
+      insets.left = Math.min(260, innerWidth * 0.56);
       insets.top = innerWidth <= 900 ? 112 : 64;
       view.setInsets(insets);
     };
@@ -207,7 +209,7 @@ export function App() {
     const onDown = (e: PointerEvent) => (down = rel(e));
     const onMove = (e: PointerEvent) => {
       const p = rel(e);
-      view.hovered = view.pick(p.x, p.y);
+      view.hovered = view.pick(p.x, p.y, toolRef.current !== "inspect");
       canvas.style.cursor = view.hovered ? "pointer" : "grab";
       const tip = tipRef.current;
       if (tip) {
@@ -236,8 +238,8 @@ export function App() {
       const moved = Math.hypot(p.x - down.x, p.y - down.y);
       down = null;
       if (moved > 5) return;
-      const hit = view.pick(p.x, p.y);
       const t = toolRef.current;
+      const hit = view.pick(p.x, p.y, t !== "inspect");
       // Break and Fix also work on the city mesh outside the district.
       if (!hit && (t === "break" || t === "repair"))
         view.cityToggle(p.x, p.y, t === "repair");
@@ -248,6 +250,12 @@ export function App() {
     canvas.addEventListener("pointerup", onUp);
     canvas.addEventListener("pointerleave", onLeave);
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setChaosTop(null);
+        setTool("inspect");
+        select(null);
+        return;
+      }
       if (
         (e.target as HTMLElement).closest("button, input, select, summary, a")
       )
@@ -255,7 +263,7 @@ export function App() {
       if (e.code === "Space") {
         e.preventDefault();
         live.playing = !live.playing;
-      } else if (e.key === "Escape") select(null);
+      }
     };
     addEventListener("keydown", onKey);
     return () => {
@@ -270,6 +278,11 @@ export function App() {
   useEffect(() => {
     if (viewRef.current) viewRef.current.lens = lens;
   }, [lens]);
+
+  useEffect(() => {
+    if (selected && tool === "inspect")
+      selectionRef.current?.scrollIntoView({ block: "nearest" });
+  }, [selected, tool]);
 
   function select(p: Pick) {
     setSelected(p);
@@ -287,12 +300,9 @@ export function App() {
     if (!p) return select(null);
     if (p.kind === "car" || t === "inspect") return select(p);
     const id = p.id;
-    if (t === "break")
-      live.main.dead.has(id) ? live.repair(id) : live.breakSensor(id);
+    if (t === "break") live.breakSensor(id);
     if (t === "repair") live.repair(id);
-    if (t === "roadwork") live.roadwork(id);
-    if (t === "park" && !live.sendCar(id))
-      live.note(`${label(id)} is not free; pick an empty bay`);
+    if (t === "roadwork") live.roadwork(id, roadworkSizeRef.current);
     select(p);
   }
 
@@ -350,8 +360,8 @@ export function App() {
 
       <ScenarioSwitch active="street" />
 
-      <nav className="rail" aria-label="Map controls">
-        <h2>Map controls</h2>
+      <section className="rail" aria-label="Controls">
+        <h2>Controls</h2>
         <div className="seg" role="radiogroup" aria-label="What to show">
           {LENSES.map((l) => (
             <button
@@ -367,77 +377,61 @@ export function App() {
           ))}
         </div>
         <hr />
-        {TOOLS.map((t) => (
+        <div className="transport">
           <button
-            key={t.id}
-            className={tool === t.id ? "on" : ""}
-            onClick={() => setTool(t.id)}
-            title={t.hint}
-            aria-pressed={tool === t.id}
+            className="icon"
+            onClick={() => {
+              live.dayRun = !live.dayRun;
+              setTick((tick) => tick + 1);
+            }}
+            aria-label={
+              live.dayRun ? "Pause day and night" : "Resume day and night"
+            }
+            title={live.dayRun ? "Pause day and night" : "Resume day and night"}
           >
-            <t.icon size={18} strokeWidth={1.75} />
-            <span>{t.name}</span>
-          </button>
-        ))}
-        <hr />
-        <button
-          onClick={() => viewRef.current?.home()}
-          title="Back to the whole district"
-        >
-          <LocateFixed size={18} strokeWidth={1.75} />
-          <span>Recentre</span>
-        </button>
-        <div className="turn" role="group" aria-label="Turn the view">
-          <button
-            onClick={() => viewRef.current?.turnBy(Math.PI / 4)}
-            title="Turn left (Q)"
-            aria-label="Turn left"
-          >
-            <RotateCcw size={16} strokeWidth={1.75} />
+            {live.dayRun ? <Pause size={16} /> : <Play size={16} />}
           </button>
           <button
-            onClick={() => viewRef.current?.turnBy(-Math.PI / 4)}
-            title="Turn right (E)"
-            aria-label="Turn right"
+            className="speed"
+            title="Cycle simulation speed"
+            aria-label={`Simulation speed ${live.speed}×, click to change`}
+            onClick={() => {
+              live.speed = live.speed === 8 ? 1 : live.speed * 2;
+              setTick((tick) => tick + 1);
+            }}
           >
-            <RotateCw size={16} strokeWidth={1.75} />
+            {live.speed}×
           </button>
+          <Clock hour={w.hour} onHour={(h) => live.setHour(h)} />
         </div>
+        <button
+          className="chaos-trigger"
+          aria-expanded={chaosOpen}
+          aria-controls="street-chaos"
+          onClick={(event) => {
+            if (chaosOpen) setTool("inspect");
+            setChaosTop(
+              chaosOpen
+                ? null
+                : event.currentTarget.getBoundingClientRect().top,
+            );
+          }}
+        >
+          <Zap size={16} /> Chaos
+        </button>
         {tool !== "inspect" && (
           <p className="tool-guide" role="status">
             {TOOLS.find((item) => item.id === tool)?.hint}
           </p>
         )}
-        <hr />
-        <h2>Simulation</h2>
-        <div className="transport">
-          <button
-            className="icon"
-            onClick={() => (live.playing = !live.playing)}
-            aria-label={live.playing ? "Pause" : "Play"}
-            title={live.playing ? "Pause" : "Play"}
-          >
-            {live.playing ? <Pause size={16} /> : <Play size={16} />}
-          </button>
-          <button
-            className="speed"
-            onClick={() => (live.speed = live.speed >= 8 ? 1 : live.speed * 2)}
-            title="Speed"
-          >
-            {live.speed}×
-          </button>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={!live.dayRun}
-              onChange={(e) => {
-                live.dayRun = !e.target.checked;
-                setTick((tick) => tick + 1);
-              }}
-            />
-            Lock time of day
-          </label>
-          <Clock hour={w.hour} onHour={(h) => live.setHour(h)} />
+        {live.caption && (
+          <div className="incident-status" role="status">
+            <p>{live.caption.text}</p>
+            <button onClick={() => live.stopIncident()}>Stop incident</button>
+          </div>
+        )}
+        <div className="stats">
+          <h2>Stats</h2>
           <label
             className="pick"
             title="Which healing strategy runs this street"
@@ -454,31 +448,34 @@ export function App() {
               ))}
             </select>
           </label>
+          <div className="metrics">
+            <Metric
+              name="Signs correct"
+              v={pct(m.right)}
+              vs={pct(r.right)}
+              rival={NAMES[live.rivalMode]}
+              good={m.right >= r.right}
+            />
+            <Metric
+              name="Full bays shown free"
+              v={String(m.falseFree)}
+              vs={String(r.falseFree)}
+              rival={NAMES[live.rivalMode]}
+              bad={m.falseFree > 0}
+              good={m.falseFree === 0}
+            />
+            <Metric
+              name="Updates in 30 s"
+              v={pct(m.onTime)}
+              vs={pct(r.onTime)}
+              rival={NAMES[live.rivalMode]}
+              good={(m.onTime ?? 0) >= (r.onTime ?? 0)}
+            />
+          </div>
         </div>
-      </nav>
-
-      {lens !== "street" && (
-        <div className="lens-note" role="note">
-          {LENSES.find((l) => l.id === lens)!.hint}
-          {lens === "radio" && (
-            <span> · only the parking district is measured</span>
-          )}
-        </div>
-      )}
-
-      {live.caption && (
-        <div className="caption" role="status">
-          <span className="caption-step">
-            Incident {live.caption.index} / 5
-          </span>
-          <p>{live.caption.text}</p>
-          <button onClick={() => live.stopIncident()}>Stop</button>
-        </div>
-      )}
-
-      <aside className="side">
-        {selected ? (
-          <>
+        {selected && (
+          <div className="selection" ref={selectionRef}>
+            <button onClick={() => select(null)}>Close details</button>
             {selected.kind === "bay" &&
               (() => {
                 const zone = Math.floor(selected.id / PER_SIDE);
@@ -491,9 +488,7 @@ export function App() {
                 );
               })()}
             <Inspector live={live} selected={selected} />
-          </>
-        ) : (
-          <CityPanel view={viewRef.current} onIncident={playIncident} />
+          </div>
         )}
         <details className="feed">
           <summary>Recent events</summary>
@@ -512,34 +507,58 @@ export function App() {
             </ol>
           )}
         </details>
-      </aside>
+      </section>
 
-      <footer className="dock">
-        <div className="metrics">
-          <Metric
-            name="Signs correct"
-            v={pct(m.right)}
-            vs={pct(r.right)}
-            rival={NAMES[live.rivalMode]}
-            good={m.right >= r.right}
-          />
-          <Metric
-            name="Full bays shown free"
-            v={String(m.falseFree)}
-            vs={String(r.falseFree)}
-            rival={NAMES[live.rivalMode]}
-            bad={m.falseFree > 0}
-            good={m.falseFree === 0}
-          />
-          <Metric
-            name="Updates in 30 s"
-            v={pct(m.onTime)}
-            vs={pct(r.onTime)}
-            rival={NAMES[live.rivalMode]}
-            good={(m.onTime ?? 0) >= (r.onTime ?? 0)}
-          />
-        </div>
-      </footer>
+      {chaosOpen && (
+        <section
+          className="chaos-panel"
+          id="street-chaos"
+          aria-label="Chaos tools"
+          style={{ top: `min(${chaosTop}px, calc(100% - 260px))` }}
+        >
+          <h2>Chaos tools</h2>
+          {TOOLS.map((item) => (
+            <button
+              key={item.id}
+              aria-pressed={tool === item.id}
+              onClick={() => {
+                setTool(tool === item.id ? "inspect" : item.id);
+                if (selected?.kind === "car") select(null);
+              }}
+            >
+              <item.icon size={16} /> {item.name}
+            </button>
+          ))}
+          {tool === "roadwork" && (
+            <label className="roadwork-size">
+              Parking bays affected
+              <select
+                value={roadworkSize}
+                onChange={(event) =>
+                  setRoadworkSize(Number(event.target.value))
+                }
+              >
+                {Array.from({ length: PER_SIDE }, (_, i) => i + 1).map(
+                  (size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ),
+                )}
+              </select>
+            </label>
+          )}
+          <details>
+            <summary>District experiment</summary>
+            <CityPanel
+              view={viewRef.current}
+              onIncident={playIncident}
+              fail={districtFailures}
+              onFail={setDistrictFailures}
+            />
+          </details>
+        </section>
+      )}
     </div>
   );
 }
@@ -741,23 +760,24 @@ function Inspector({ live, selected }: { live: Live; selected: Pick }) {
             Send a car
           </button>
         )}
-        <button onClick={() => live.roadwork(id)}>Roadwork here</button>
       </div>
       <p className="dim small">Kerb {Math.floor(id / PER_SIDE) + 1} of 6</p>
     </section>
   );
 }
 
-// The panel when nothing is selected: how the mesh heals, in three lines, and
-// the city-wide test of the problem statement: fail nodes, see what is still heard.
+// Compare citywide reachability as the number of failed nodes increases.
 function CityPanel({
   view,
   onIncident,
+  fail,
+  onFail,
 }: {
   view: StreetView | null;
   onIncident: () => void;
+  fail: number;
+  onFail: (percent: number) => void;
 }) {
-  const [fail, setFail] = useState(0);
   if (!view) return null;
   const city = view.mesh;
   const s = city.stats;
@@ -767,7 +787,6 @@ function CityPanel({
     city.curve.map((p) => `${X(p.failed)},${Y(p[k])}`).join(" ");
   return (
     <section className="inspector city">
-      <h2>District experiment</h2>
       <div className="fail">
         <label htmlFor="fail">
           Knock out <b>{fail}%</b> of the city mesh
@@ -780,7 +799,7 @@ function CityPanel({
           step={5}
           value={fail}
           onChange={(e) => {
-            setFail(+e.target.value);
+            onFail(+e.target.value);
             city.setFailure(+e.target.value / 100);
           }}
         />

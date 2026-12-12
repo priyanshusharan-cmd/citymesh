@@ -2,6 +2,14 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-13 00:30 IST: single StreetMesh controls panel
+Done:        centered Controls above the view switch. The left panel contains daylight pause, a cycling speed button, Chaos, stats, and click-to-inspect details. Chaos can break or repair an occupied bay sensor and schedule roadwork across a chosen number of adjacent bays. The camera buttons are gone.
+In progress: none.
+Next:        rehearse the district incident and parking demo.
+Blockers:    none.
+Requests to the other side: none.
+Contract:    no change.
+
 ## 2026-12-13 00:16 IST: unified scenario switch placement
 Done:        removed the StreetMesh header bar and Parking label. Both scenarios share the same centered pill with StreetMesh first and a fill only on the active scenario. Checked position and navigation at 1280×720, 1920×1080, and 800×700.
 In progress: none.

@@ -93,9 +93,7 @@ input {
 
 /* ---------- panels ---------- */
 .rail,
-.side,
-.dock,
-.caption {
+.chaos-panel {
   position: absolute;
   background: var(--panel);
   border: 1px solid var(--rule);
@@ -139,7 +137,7 @@ input {
 .rail {
   top: 66px;
   left: 10px;
-  width: 184px;
+  width: min(240px, 52vw);
   max-height: calc(100% - 76px);
   overflow: auto;
   padding: 10px;
@@ -175,29 +173,6 @@ input {
   margin: 2px 0;
 }
 
-.side {
-  top: 66px;
-  right: 10px;
-  max-height: calc(100% - 76px);
-  width: 332px;
-  display: flex;
-  flex-direction: column;
-  overflow: auto;
-}
-@media (max-width: 1100px) {
-  .side {
-    width: 282px;
-  }
-  .dock {
-    right: 302px !important;
-  }
-}
-.side h2 {
-  font:
-    600 13px Space,
-    sans-serif;
-  margin: 0 0 10px;
-}
 .inspector {
   padding: 14px 16px 12px;
   border-bottom: 1px solid var(--rule);
@@ -741,15 +716,6 @@ input {
   }
 }
 
-.rail .turn {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px;
-}
-.rail .turn button {
-  padding: 8px 0;
-}
-
 /* ---------- city panel ---------- */
 .fail label {
   display: block;
@@ -891,9 +857,118 @@ input {
 }
 
 @media (max-width: 900px) {
-  .rail,
-  .side {
+  .rail {
     top: 112px;
     max-height: calc(100% - 122px);
   }
+}
+
+.rail > h2 {
+  font-size: 15px;
+  text-align: center;
+}
+.rail .transport {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+}
+.rail .transport .clock {
+  grid-column: 1 / -1;
+}
+.rail .transport .speed {
+  justify-self: start;
+  min-width: 40px;
+  height: 30px;
+}
+.rail .chaos-trigger {
+  justify-content: center;
+  margin: 6px 0;
+  padding: 8px;
+  background: color-mix(in srgb, var(--red) 28%, var(--night));
+  border: 1px solid var(--red);
+  color: var(--text);
+  font-weight: 700;
+}
+.chaos-panel {
+  left: min(260px, calc(52vw + 20px));
+  width: min(290px, calc(48vw - 30px));
+  max-height: min(520px, calc(100% - 122px));
+  overflow: auto;
+  padding: 12px;
+  display: grid;
+  gap: 6px;
+}
+.chaos-panel h2 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.chaos-panel > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding: 7px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--night);
+  cursor: pointer;
+}
+.chaos-panel > button[aria-pressed="true"] {
+  border-color: var(--red);
+  background: var(--raise);
+}
+.roadwork-size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+.roadwork-size select {
+  padding: 3px 6px;
+}
+.chaos-panel summary {
+  cursor: pointer;
+  margin-top: 6px;
+}
+.chaos-panel .city {
+  padding: 8px 0 0;
+  border: 0;
+}
+.stats,
+.selection,
+.incident-status {
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+}
+.stats .metrics {
+  margin-top: 8px;
+  grid-template-columns: 1fr !important;
+  gap: 4px;
+}
+.stats .metric {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 6px;
+  align-items: center;
+  padding: 5px 8px;
+}
+.stats .metric-name {
+  white-space: normal;
+}
+.stats .metric-v {
+  font-size: 15px;
+}
+.stats .metric-vs {
+  grid-column: 1 / -1;
+}
+.selection .inspector,
+.selection .kerb-summary {
+  padding-inline: 0;
+}
+.selection .inspector dl {
+  grid-template-columns: 66px minmax(0, 1fr);
+}
+.incident-status p {
+  margin: 0;
 }

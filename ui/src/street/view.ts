@@ -401,7 +401,7 @@ export class StreetView {
   }
 
   /** Ground point under a screen position (client px relative to the canvas). */
-  pick(x: number, y: number): Pick {
+  pick(x: number, y: number, baysOnly = false): Pick {
     this.ray.setFromCamera(
       new THREE.Vector2((x / this.size.w) * 2 - 1, -(y / this.size.h) * 2 + 1),
       this.camera,
@@ -410,7 +410,7 @@ export class StreetView {
     if (!p) return null;
     let best: Pick = null,
       d = 2.6;
-    for (const c of this.cars.drawn) {
+    for (const c of baysOnly ? [] : this.cars.drawn) {
       if (c.id < 0) continue; // through traffic is scenery, not part of the model
       const dd = Math.hypot(c.x - p.x, c.z - p.z);
       if (dd < d) {

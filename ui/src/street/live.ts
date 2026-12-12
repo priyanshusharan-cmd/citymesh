@@ -150,20 +150,24 @@ export class Live {
       id === undefined ? "Repaired every site" : `Repaired ${label(id)}`,
     );
   }
-  roadwork(id: number) {
-    const k0 = Math.max(0, Math.min(PER_SIDE - 6, (id % PER_SIDE) - 2));
+  roadwork(id: number, count: number) {
+    const offset = id % PER_SIDE;
+    const start = Math.max(
+      0,
+      Math.min(PER_SIDE - count, offset - Math.floor((count - 1) / 2)),
+    );
     const ids = Array.from(
-      { length: 6 },
-      (_, i) => id - (id % PER_SIDE) + k0 + i,
+      { length: count },
+      (_, i) => id - offset + start + i,
     );
     this.apply(
       { kind: "permit", ids },
-      `Posted a roadwork permit for ${label(ids[0])} to ${label(ids[5])}; digging starts in 20 s`,
+      `Posted a roadwork permit for ${label(ids[0])} to ${label(ids[ids.length - 1])}; digging starts in 20 s`,
     );
     this.later(20, () =>
       this.apply(
         { kind: "trench", ids },
-        `Crew started digging at ${label(ids[0])} to ${label(ids[5])}`,
+        `Crew started digging at ${label(ids[0])} to ${label(ids[ids.length - 1])}`,
       ),
     );
   }
