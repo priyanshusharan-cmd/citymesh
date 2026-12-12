@@ -1,0 +1,306 @@
+{
+ "scenario": "street",
+ "seed": 42,
+ "actions": [
+  {
+   "kind": "rush",
+   "ids": [],
+   "source": 7,
+   "seconds": 40
+  },
+  {
+   "kind": "permit",
+   "ids": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "source": 7,
+   "seconds": 20
+  },
+  {
+   "kind": "trench",
+   "ids": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "source": 7,
+   "seconds": 30
+  },
+  {
+   "kind": "cut",
+   "ids": [
+    24,
+    25,
+    26,
+    27,
+    28
+   ],
+   "source": 26,
+   "seconds": 40
+  },
+  {
+   "kind": "restore",
+   "ids": [],
+   "source": 7,
+   "seconds": 30
+  }
+ ],
+ "runs": {
+  "Reactive": [
+   {
+    "t": 0,
+    "action": "wait",
+    "awareness": null,
+    "coverage": 100,
+    "falseSafe": 0,
+    "missed": 0,
+    "bytes": 0,
+    "recovery": null
+   },
+   {
+    "t": 40,
+    "action": "rush",
+    "awareness": 66.66666666666667,
+    "coverage": 100,
+    "falseSafe": 0,
+    "missed": 7,
+    "bytes": 41528,
+    "recovery": null
+   },
+   {
+    "t": 60,
+    "action": "permit",
+    "awareness": 70.58823529411765,
+    "coverage": 100,
+    "falseSafe": 3,
+    "missed": 10,
+    "bytes": 60488,
+    "recovery": null
+   },
+   {
+    "t": 90,
+    "action": "trench",
+    "awareness": 71.1864406779661,
+    "coverage": 93.75,
+    "falseSafe": 4,
+    "missed": 17,
+    "bytes": 92560,
+    "recovery": null
+   },
+   {
+    "t": 130,
+    "action": "cut",
+    "awareness": 73.17073170731707,
+    "coverage": 88.54166666666667,
+    "falseSafe": 5,
+    "missed": 22,
+    "bytes": 124288,
+    "recovery": 11.4
+   },
+   {
+    "t": 160,
+    "action": "restore",
+    "awareness": 76.04166666666667,
+    "coverage": 100,
+    "falseSafe": 7,
+    "missed": 23,
+    "bytes": 150368,
+    "recovery": null
+   }
+  ],
+  "Disjoint": [
+   {
+    "t": 0,
+    "action": "wait",
+    "awareness": null,
+    "coverage": 100,
+    "falseSafe": 0,
+    "missed": 0,
+    "bytes": 0,
+    "recovery": null
+   },
+   {
+    "t": 40,
+    "action": "rush",
+    "awareness": 76.19047619047619,
+    "coverage": 100,
+    "falseSafe": 0,
+    "missed": 5,
+    "bytes": 40984,
+    "recovery": null
+   },
+   {
+    "t": 60,
+    "action": "permit",
+    "awareness": 76.47058823529412,
+    "coverage": 100,
+    "falseSafe": 2,
+    "missed": 8,
+    "bytes": 59576,
+    "recovery": null
+   },
+   {
+    "t": 90,
+    "action": "trench",
+    "awareness": 79.3103448275862,
+    "coverage": 93.75,
+    "falseSafe": 0,
+    "missed": 12,
+    "bytes": 87152,
+    "recovery": null
+   },
+   {
+    "t": 130,
+    "action": "cut",
+    "awareness": 81.48148148148148,
+    "coverage": 88.54166666666667,
+    "falseSafe": 0,
+    "missed": 15,
+    "bytes": 117656,
+    "recovery": 0.58
+   },
+   {
+    "t": 160,
+    "action": "restore",
+    "awareness": 80.61224489795919,
+    "coverage": 100,
+    "falseSafe": 3,
+    "missed": 19,
+    "bytes": 154384,
+    "recovery": null
+   }
+  ],
+  "Diverse": [
+   {
+    "t": 0,
+    "action": "wait",
+    "awareness": null,
+    "coverage": 100,
+    "falseSafe": 0,
+    "missed": 0,
+    "bytes": 0,
+    "recovery": null
+   },
+   {
+    "t": 40,
+    "action": "rush",
+    "awareness": 66.66666666666667,
+    "coverage": 100,
+    "falseSafe": 0,
+    "missed": 7,
+    "bytes": 46600,
+    "recovery": null
+   },
+   {
+    "t": 60,
+    "action": "permit",
+    "awareness": 78.37837837837837,
+    "coverage": 100,
+    "falseSafe": 4,
+    "missed": 8,
+    "bytes": 63744,
+    "recovery": null
+   },
+   {
+    "t": 90,
+    "action": "trench",
+    "awareness": 83.92857142857143,
+    "coverage": 93.75,
+    "falseSafe": 3,
+    "missed": 9,
+    "bytes": 88040,
+    "recovery": null
+   },
+   {
+    "t": 130,
+    "action": "cut",
+    "awareness": 81.48148148148148,
+    "coverage": 88.54166666666667,
+    "falseSafe": 2,
+    "missed": 15,
+    "bytes": 119264,
+    "recovery": 0.58
+   },
+   {
+    "t": 160,
+    "action": "restore",
+    "awareness": 79.38144329896907,
+    "coverage": 100,
+    "falseSafe": 4,
+    "missed": 20,
+    "bytes": 152688,
+    "recovery": null
+   }
+  ],
+  "Full": [
+   {
+    "t": 0,
+    "action": "wait",
+    "awareness": null,
+    "coverage": 100,
+    "falseSafe": 0,
+    "missed": 0,
+    "bytes": 0,
+    "recovery": null
+   },
+   {
+    "t": 40,
+    "action": "rush",
+    "awareness": 76,
+    "coverage": 100,
+    "falseSafe": 0,
+    "missed": 6,
+    "bytes": 66784,
+    "recovery": null
+   },
+   {
+    "t": 60,
+    "action": "permit",
+    "awareness": 85.71428571428571,
+    "coverage": 100,
+    "falseSafe": 0,
+    "missed": 6,
+    "bytes": 89040,
+    "recovery": null
+   },
+   {
+    "t": 90,
+    "action": "trench",
+    "awareness": 86.56716417910448,
+    "coverage": 93.75,
+    "falseSafe": 0,
+    "missed": 9,
+    "bytes": 131112,
+    "recovery": null
+   },
+   {
+    "t": 130,
+    "action": "cut",
+    "awareness": 90.9090909090909,
+    "coverage": 88.54166666666667,
+    "falseSafe": 0,
+    "missed": 8,
+    "bytes": 169056,
+    "recovery": null
+   },
+   {
+    "t": 160,
+    "action": "restore",
+    "awareness": 90.47619047619048,
+    "coverage": 100,
+    "falseSafe": 0,
+    "missed": 10,
+    "bytes": 213640,
+    "recovery": null
+   }
+  ]
+ }
+}
