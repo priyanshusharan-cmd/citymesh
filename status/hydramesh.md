@@ -2,6 +2,14 @@
 
 Newest entry first. Format: see AGENTS.md section 4.
 
+## 2026-12-12 20:10 IST: checkpoint PR and StreetMesh coordination posted
+Done:        B-C checkpoint is https://github.com/priyanshusharan-cmd/hackertown-2026/pull/6. Latest main scenery merged unchanged. Tests (23), build, lint, full offline verify and scenario navigation passed. Posted core signatures and 2.1 questions at https://github.com/priyanshusharan-cmd/hackertown-2026/pull/6#issuecomment-7653155929 under Arsh1255.
+In progress: awaiting checkpoint review and reply about the street view lifecycle.
+Next:        contract-only 2.1 PR, remaining UI audit, then two-scenario Lab.
+Blockers:    D requires the feature checkpoint to land before a contract-only PR can be made from the sole permitted branch, hydramesh.
+Requests to the other side: review PR #6; reply there with view lifecycle needs and confirm the proposed natural scene colours and 30 s falseSafe wording.
+Contract:    v2.0 unchanged. No 2.1 PR opened yet.
+
 ## 2026-12-12 20:00 IST: block C shell and scenario switch ready
 Done:        src/shell owns the app frame, Lab, worker and transport; src/water owns scene, inspector, story and narration. Hash navigation and browser history pass offline in both builds. Shared district and empty parking metrics shown at #street as required by contract section 5. 23 tests, build, lint and offline verification pass; screens checked at 1280x720 and 1920x1080.
 In progress: checkpoint PR for B-C. D-F remain; prior camera fix is complete but the full section 7 audit remains.
