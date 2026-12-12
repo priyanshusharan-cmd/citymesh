@@ -1,0 +1,28 @@
+# Status: branch `hydramesh`
+
+Newest entry first. Format: see AGENTS.md section 4.
+
+## 2026-12-12 19:00 IST: waiting for contract v2 and rules to reach main
+Done:        fetched origin and merged origin/main (already up to date at f7a6c58); set local author to Arsh1255; renamed this file from status/ui.md and preserved its entries. Existing HydraMesh demo remains unchanged; npm test (10 tests, including all 1,440 published samples), npm run build, npm run lint and npm run verify pass. No screens changed.
+In progress: setup only; blocks B-F have not started because the merged contract is still v1.0.
+Next:        after the prerequisite PRs reach main, fetch and merge origin/main, read the v2 rules/contract/plan/status in order, then begin the behaviour-preserving core refactor.
+Blockers:    origin/main still has contract v1.0 and the old branch rules; plans/hydramesh.md and status/streetmesh.md are absent there. Contract v2 exists only on origin/contract-v2; the new rules/plans/status exist only on origin/rules-v2. Stop condition: the current contract does not authorize the v2 interfaces or renames.
+Requests to the other side: please complete human review and merge contract PR https://github.com/priyanshusharan-cmd/hackertown-2026/pull/1 into main, then land rules/plans PR https://github.com/priyanshusharan-cmd/hackertown-2026/pull/2 (currently based on contract-v2) into main. Are contract v2 and the new rules approved and ready to land? The StreetMesh implementation can follow once the shared-core checkpoint is available.
+Contract:    v1.0 unchanged; prerequisite v2.0 PR #1 is still open. No feature or contract 2.1 PR opened.
+
+## 2026-12-12 18:48 IST · Standalone demo checkpoint on hydramesh
+
+- **Done** — From ui/ run npm ci, npm run build, then open dist/index.html. The story, live fault tools, comparison and lab run on a local TypeScript model. See ui/user.md for the demo and file map.
+- **In progress** — Integration with the team engine is outstanding. The demo uses its own numeric IDs and frames. Its 1,440 results are standalone model runs.
+- **Next** — Adapt contract/samples/corridor_cut.jsonl to the renderer, wire WebSocket commands and acknowledgements, then implement the section 7 hydraulics and sweep interfaces. Preserve offline fallback.
+- **Blockers** — Live end-to-end verification needs the Python engine. Sample playback work can proceed independently.
+- **Requests to the other side** — Flag availability of /city, /ws and run_scenario in status/engine.md.
+- **Contract** — v1.0 unchanged.
+
+## 2026-12-12: branch created
+Done:        branch created from main with the v1.0 contract
+In progress: nothing
+Next:        hour 0–4 items in plans/ui.md
+Blockers:    none
+Requests to the other side: none
+Contract:    v1.0, no change
