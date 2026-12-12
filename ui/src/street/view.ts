@@ -87,7 +87,6 @@ export class StreetView {
   private v = new THREE.Vector3();
   private size = { w: 1, h: 1 };
   private insets = { left: 0, right: 0, top: 0, bottom: 0 };
-  private dead = new Set<number>();
   private fly: {
     from: THREE.Vector3;
     to: THREE.Vector3;
@@ -525,12 +524,6 @@ export class StreetView {
     this.sensors.instanceColor!.needsUpdate = true;
     this.tiles.visible = this.lens === "signs";
     if (this.tiles.visible) this.tiles.instanceColor!.needsUpdate = true;
-
-    // A sensor that dies bursts red once, so the loss is seen where it happens.
-    for (const id of w.dead.keys())
-      if (!this.dead.has(id) && id < SENSORS)
-        this.radio.ping(id, C.red, now, true);
-    this.dead = new Set(w.dead.keys());
 
     // ---- roadwork ----
     let np = 0,

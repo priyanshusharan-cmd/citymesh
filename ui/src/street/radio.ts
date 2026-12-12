@@ -1,5 +1,5 @@
 // The radio layer: links, the live routing tree, report packets travelling to
-// the lamp-post gateways, and the pings that tie a sensor event to its packet.
+// the lamp-post gateways.
 // In the radio lens this whole group lifts above the street, so the network
 // and the kerb it serves can be read as two layers of one place.
 import * as THREE from "three";
@@ -38,18 +38,9 @@ export class Radio {
   private drops: THREE.LineSegments;
   private nodes: THREE.InstancedMesh;
   private packets: THREE.InstancedMesh;
-  private rings: {
-    mesh: THREE.Mesh;
-    born: number;
-    life: number;
-    grow: number;
-  }[] = [];
-  private halos: { mesh: THREE.Mesh; born: number }[] = [];
   private routeTube: THREE.Mesh;
   private spareTube: THREE.Mesh;
   private routeKey = "";
-  private seen = new Set<number>();
-  private delivered = new Set<number>();
   private schedule = new WeakMap<Packet, VisHop[]>();
   private tmp = new THREE.Vector3();
   private tmp2 = new THREE.Vector3();
@@ -166,36 +157,6 @@ export class Radio {
       tubeMat(C.blue, 0.75),
     );
 
-    for (let i = 0; i < 28; i++) {
-      const mesh = new THREE.Mesh(
-        new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({
-          color: C.cyan,
-          transparent: true,
-          opacity: 0,
-          toneMapped: false,
-          depthWrite: false,
-        }),
-      );
-      mesh.visible = false;
-      this.rings.push({ mesh, born: -1, life: 0.9, grow: 3 });
-      this.group.add(mesh);
-    }
-    for (const g of GATEWAYS) {
-      const mesh = new THREE.Mesh(
-        new THREE.TorusGeometry(1.1, 0.06, 8, 48).rotateX(Math.PI / 2),
-        new THREE.MeshBasicMaterial({
-          color: C.cyan,
-          transparent: true,
-          opacity: 0,
-          toneMapped: false,
-          depthWrite: false,
-        }),
-      );
-      mesh.position.copy(sitePos(g));
-      this.halos.push({ mesh, born: -1 });
-      this.group.add(mesh);
-    }
     this.group.add(
       this.links,
       this.tree,
@@ -205,18 +166,6 @@ export class Radio {
       this.spareTube,
       this.packets,
     );
-  }
-
-  /** A ring that spreads from a site: the moment a sensor speaks, or dies. */
-  ping(id: number, color: string, now: number, big = false) {
-    const r = this.rings.find((x) => x.born < 0) ?? this.rings[0];
-    r.born = now;
-    r.life = big ? 1.4 : 0.9;
-    r.grow = big ? 5 : 3;
-    (r.mesh.material as THREE.MeshBasicMaterial).color.set(color);
-    r.mesh.position.copy(sitePos(id, this.tmp));
-    r.mesh.position.y = 0.08;
-    r.mesh.visible = true;
   }
 
   private hops(p: Packet): VisHop[] {
@@ -339,6 +288,7 @@ export class Radio {
     }
 
     // ---- packets ----
+    if (!showLinks) return;
     let n = 0;
     const put = (x: THREE.Vector3, scale: number, color: THREE.Color) => {
       if (n >= 900) return;
@@ -353,20 +303,8 @@ export class Radio {
       const s = this.hops(p);
       if (!s.length) continue;
       const loud = p.kind === "change" || p.via === "queued";
-      if (loud && !this.seen.has(p.id)) {
-        this.seen.add(p.id);
-        if (s[0].a <= t + 0.05)
-          this.ping(p.bay, p.via === "queued" ? C.amber : C.cyan, now);
-      }
       const last = s[s.length - 1];
-      if (t < s[0].a || t > last.b + 0.25) {
-        if (p.deliveredAt !== null && t > last.b && !this.delivered.has(p.id)) {
-          this.delivered.add(p.id);
-          if (loud) this.pulse(p.gateway!, now);
-        }
-        continue;
-      }
-      if (!showLinks) continue;
+      if (t < s[0].a || t > last.b + 0.25) continue;
       // Find the hop on air now, or the node it is holding at between tries.
       let at = s.find((h) => t >= h.a && t <= h.b);
       const base = p.via === "queued" ? amber : cyan;
@@ -424,39 +362,6 @@ export class Radio {
     this.packets.instanceMatrix.needsUpdate = true;
     if (this.packets.instanceColor)
       this.packets.instanceColor.needsUpdate = true;
-    if (this.seen.size > 4000) this.seen.clear();
-    if (this.delivered.size > 4000) this.delivered.clear();
-
-    // ---- rings and gateway halos ----
-    for (const r of this.rings) {
-      if (r.born < 0) continue;
-      const k = (now - r.born) / r.life;
-      if (k >= 1) {
-        r.born = -1;
-        r.mesh.visible = false;
-        continue;
-      }
-      const e = 1 - Math.pow(1 - k, 3); // ease-out
-      const s = this.reduced ? r.grow * 0.6 : 0.4 + e * r.grow;
-      r.mesh.scale.setScalar(s);
-      (r.mesh.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - k);
-    }
-    for (const h of this.halos) {
-      const k = h.born < 0 ? 1 : (now - h.born) / 0.7;
-      const mat = h.mesh.material as THREE.MeshBasicMaterial;
-      if (k >= 1) {
-        mat.opacity = 0;
-        continue;
-      }
-      h.mesh.scale.setScalar(
-        this.reduced ? 1.4 : 1 + (1 - Math.pow(1 - k, 3)) * 1.6,
-      );
-      mat.opacity = 0.95 * (1 - k);
-    }
-  }
-
-  private pulse(gateway: number, now: number) {
-    this.halos[GATEWAYS.indexOf(gateway)].born = now;
   }
 
   // A route drawn as a tube with gentle arcs between hops, so it reads as a path through the air.

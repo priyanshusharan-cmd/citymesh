@@ -2,6 +2,14 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-13 00:39 IST: steady StreetMesh radio lights
+Done:        removed expanding rings and event flashes. Parking sensors and receivers use steady lights.
+In progress: none.
+Next:        rehearse City and Network views.
+Blockers:    none.
+Requests to the other side: none.
+Contract:    no change.
+
 ## 2026-12-13 00:36 IST: radio packets confined to Network view
 Done:        City keeps sensor and receiver pulses at their locations. Both the district and citywide moving packets appear only in Network view.
 In progress: none.
