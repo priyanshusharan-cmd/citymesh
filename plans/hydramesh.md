@@ -52,4 +52,4 @@ Behaviour must not change. The water numbers stay identical apart from renamed f
 ## Rules for this branch
 - Keep HydraMesh demo-ready on every push. If the refactor breaks the story, revert first and fix after.
 - Don't touch `ui/sim/street/`, `ui/src/street/` or `ui/tests/street*`.
-- Keep `ui/PLAN.md`, `progress.md` and `user.md` if useful. `status/hydramesh.md` is the cross-team handoff.
+- Record HydraMesh progress and requests in [its status file](../status/hydramesh.md). Use the [shared handoff](../docs/HANDOFF.md) for messages between local worktrees.

@@ -51,9 +51,6 @@ The separate `share/index.html` contains the recorded judge run, charts, transcr
 | File | Responsibility |
 |---|---|
 | `README.md` | How to install, run and package. |
-| `PLAN.md` | Short handoff and constraints for another agent. |
-| `progress.md` | Chronological milestones, fixes and checks. |
-| `user.md` | This explanation and presentation guide. |
 | `LICENSE` | Original repository license. |
 | `THIRD_PARTY.txt` | Licenses and notices for the bundled libraries and fonts. |
 | `.gitignore` | Excludes generated builds, media, installed dependencies and temporary captures. |
@@ -96,6 +93,6 @@ The separate `share/index.html` contains the recorded judge run, charts, transcr
 
 ## Make a change during judging
 
-For a small, explainable experiment, change the shared-corridor penalty in `sim/routing.ts`. Run `npm run sim -- 42` and observe the backup paths. Use `npm run record` to regenerate results if keeping the change, then run `npm test`, `npm run build` and `npm run verify`. The archive regression test intentionally detects stale recordings. If a change affects the story, review its wording and regenerate the audio before presenting.
+For a small, explainable experiment, change the shared-corridor penalty in `sim/core/routing.ts`. Run `npm run sim -- 42` and observe the backup paths. Use `npm run record` to regenerate results if keeping the change, then run `npm test`, `npm run build` and `npm run verify`. The archive regression test intentionally detects stale recordings. If a change affects the story, review its wording and regenerate the audio before presenting.
 
 The team should explain that Codex assisted with implementation, testing, visuals and documentation. Both members should rehearse changing the route weights and explaining the measured trade-off. Check the onsite Round 2 problem and rules before using prepared material.

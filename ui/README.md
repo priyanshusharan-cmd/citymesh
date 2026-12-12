@@ -6,7 +6,7 @@ An interactive simulation of a water network in Basavanagudi, Bengaluru, with 12
 
 ## Build from a clone
 
-Use Node.js 24 and npm. Run these commands in the repository root.
+Use Node.js 24 and npm. Run these commands from `ui/`.
 
 ```sh
 npm ci
@@ -26,6 +26,6 @@ npm run verify
 - `npm run film` records the built story using Chrome and FFmpeg. The optional MP4, HTML builds, test captures and dependencies stay local.
 - Serve the contents of `share/` at the root of a static host for the public companion. The live simulator worker is excluded.
 
-[Presenter and developer guide](user.md) · [Agent handoff](PLAN.md) · [Progress](progress.md)
+[HydraMesh presenter guide](user.md) · [HydraMesh status](../status/hydramesh.md) · [Shared handoff](../docs/HANDOFF.md)
 
 This is a synthetic teaching model. It has no physical devices, municipal data access or control authority.

@@ -1,6 +1,14 @@
 # Status: branch `hydramesh`
 
-Newest entry first. Format: see AGENTS.md section 4.
+Newest entry first. Format: see AGENTS.md section 5.
+
+## 2026-12-12 23:48 IST: documentation cleanup and local handoff
+Done:        synced with origin/main, removed the superseded UI plan and build log, updated the README links, and opened the [shared handoff](../docs/HANDOFF.md) for both worktrees. Tests (23), build, lint and offline verify passed.
+In progress: documentation changes are local to the HydraMesh worktree.
+Next:        review the handoff with StreetMesh and continue the contract 2.1 view API work.
+Blockers:    none for local coordination.
+Requests to the other side: use the shared handoff in the HydraMesh worktree for local replies.
+Contract:    no change.
 
 ## 2026-12-12 20:10 IST: checkpoint PR and StreetMesh coordination posted
 Done:        B-C checkpoint is https://github.com/priyanshusharan-cmd/hackertown-2026/pull/6. Latest main scenery merged unchanged. Tests (23), build, lint, full offline verify and scenario navigation passed. Posted core signatures and 2.1 questions at https://github.com/priyanshusharan-cmd/hackertown-2026/pull/6#issuecomment-7653155929 under Arsh1255.

@@ -13,10 +13,11 @@ as free. Both are measured the same way: what the city still knows in time, not 
 | [contract/CONTRACT.md](contract/CONTRACT.md) | The agreement between the two branches (v2: one app, two scenarios) |
 | [AGENTS.md](AGENTS.md) | Rules for the AI agents and for git |
 | [plans/hydramesh.md](plans/hydramesh.md) · [plans/streetmesh.md](plans/streetmesh.md) | Per-branch plans |
-| [status/](status/) | What each side finished, and what it needs |
+| [status/](status/) | Progress and requests for each branch |
+| [Shared handoff](docs/HANDOFF.md) | Messages between the HydraMesh and StreetMesh worktrees |
 
-Branches: `engine` (Priyanshu) · `ui` (Abdul) · `main` (merged at checkpoints).
+Branches are `hydramesh` (Abdul), `streetmesh` (Priyanshu), and `main` (merged at checkpoints).
 
-## Standalone demo
+## Run the demo
 
-See [the UI handoff](status/ui.md) for integration status and [the demo guide](ui/user.md) for the walkthrough. Run `cd ui`, `npm ci` and `npm run build`, then open `dist/index.html` from that folder. The standalone simulation uses its own event format.
+Run `cd ui`, `npm ci` and `npm run build`, then open `ui/dist/index.html` from the repository root. Use **Water / Parking** to switch scenarios. See the [build instructions](ui/README.md) and [HydraMesh presenter guide](ui/user.md) for details.
