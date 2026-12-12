@@ -56,7 +56,7 @@ export default function CityView(props: Props) {
     }
     root.appendChild(canvas);
     const markers = effects(scene);
-    const mobile = () => root.clientWidth < 740;
+    const mobile = () => window.innerWidth <= 740;
     let w = 0,
       h = 0,
       raf = 0,
@@ -102,13 +102,17 @@ export default function CityView(props: Props) {
       const [angle, pitch, r, x, z, fade] = shots[a] ?? [
         0.28,
         0.94,
-        Math.max(48, 87 / Math.max(1.15, w / h)),
+        Math.max(48, 87 / (w / h)),
         0,
         0,
         p.lens === "Pipes" ? 0.18 : p.lens === "Twin" ? 0.42 : 1,
       ];
       const close = p.focus !== undefined && a < 0;
-      const responding = p.follow !== undefined && !close && a < 0;
+      const responding =
+        p.follow !== undefined &&
+        !close &&
+        a < 0 &&
+        (narrow || w === window.innerWidth);
       const target = {
         angle,
         pitch,
