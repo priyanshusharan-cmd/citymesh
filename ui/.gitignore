@@ -1,0 +1,9 @@
+node_modules/
+dist/
+share/
+*.local
+test-results/
+.playwright-cli/
+checks/
+*.zip
+*.mp4

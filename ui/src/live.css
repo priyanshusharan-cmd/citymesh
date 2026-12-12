@@ -1,0 +1,128 @@
+.mapActions {
+  position: absolute;
+  left: calc((100% - 315px) / 2);
+  transform: translateX(-50%);
+  bottom: 143px;
+  gap: 4px;
+  padding: 5px;
+  background: #071a27ed;
+  box-shadow: 0 8px 35px #00102055;
+  flex-wrap: nowrap;
+}
+.mapActions button {
+  padding: 9px 14px;
+  font-size: 13px;
+  gap: 7px;
+}
+.mapActions button:nth-child(2).on {
+  color: #ff9d86;
+  background: #9546335c;
+}
+.mapActions button:nth-child(4).on {
+  color: #8bf4bc;
+  background: #2461495c;
+}
+.response {
+  position: absolute;
+  bottom: 207px;
+  left: calc((100% - 315px) / 2);
+  transform: translateX(-50%);
+  text-align: left;
+  gap: 16px;
+  background: #031321ee;
+  color: #ebf6fc;
+  padding: 12px 18px;
+  max-width: 450px;
+  border-left: 2px solid var(--ice);
+  border-radius: 2px 6px 6px 2px;
+  box-shadow: 0 5px 25px #00122077;
+}
+.response:hover {
+  background: #0c2636;
+}
+.response .tick {
+  flex: none;
+  color: var(--ice);
+  font: 12px var(--mono);
+}
+.responseCopy {
+  display: grid;
+  gap: 3px;
+  animation: readout 0.32s ease-out;
+}
+.responseCopy span {
+  font: 12px Manrope;
+  color: #bbd1da;
+  max-width: 255px;
+}
+.dots {
+  display: flex;
+  gap: 3px;
+}
+.dots i {
+  width: 4px;
+  height: 9px;
+  background: #446072;
+}
+.dots i.lit {
+  background: var(--ice);
+}
+@keyframes readout {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 1030px) {
+  .mapActions button {
+    padding: 8px;
+  }
+  .response {
+    width: 330px;
+  }
+  .mapActions,
+  .response {
+    left: calc((100% - 240px) / 2);
+  }
+}
+@media (max-width: 740px) {
+  .mapActions,
+  .response {
+    left: 50%;
+    width: calc(100% - 22px);
+  }
+  .mapActions {
+    top: 114px;
+    bottom: auto;
+    width: auto;
+    max-width: 97vw;
+  }
+  .mapActions button {
+    gap: 4px;
+    padding: 7px;
+    font-size: 11px;
+  }
+  .response {
+    top: 165px;
+    bottom: auto;
+    padding: 7px 10px;
+    gap: 8px;
+  }
+  .responseCopy span {
+    font-size: 11px;
+  }
+}
+@media (max-width: 380px) {
+  .mapActions button {
+    padding: 7px 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .responseCopy {
+    animation: none;
+  }
+}

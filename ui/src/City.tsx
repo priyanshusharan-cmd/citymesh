@@ -1,0 +1,532 @@
+import { useEffect, useRef } from "react";
+import * as T from "three";
+import { gsap } from "gsap";
+import { effects } from "./effects";
+import { district } from "./district";
+import { type Frame, type City, nameOf, noise } from "../sim/model";
+export type Lens = "Radio" | "Pipes" | "Twin" | "Risk" | "Blind";
+type Props = {
+  city: City;
+  frame: Frame;
+  selected: number;
+  chapter: number;
+  lens: Lens;
+  split: number;
+  reset: number;
+  paused: boolean;
+  region: boolean;
+  route?: number[];
+  second?: number[];
+  focus?: number;
+  follow?: number;
+  highlight: boolean;
+  reduce: boolean;
+  onPick: (n: number[]) => void;
+};
+type Point = { x: number; y: number };
+const cyan = "#53eafd",
+  mint = "#51ffbf",
+  amber = "#ffc073",
+  red = "#ff6351";
+export default function CityView(props: Props) {
+  const host = useRef<HTMLDivElement>(null),
+    latest = useRef(props);
+  latest.current = props;
+  useEffect(() => {
+    const root = host.current!,
+      scene = new T.Scene(),
+      camera = new T.PerspectiveCamera(38, 1, 0.2, 170);
+    const canvas = document.createElement("canvas"),
+      ctx = canvas.getContext("2d")!;
+    let gl: T.WebGLRenderer | undefined;
+    try {
+      const surface = document.createElement("canvas");
+      if (surface.getContext("webgl2", { antialias: true, alpha: true })) {
+        gl = new T.WebGLRenderer({
+          canvas: surface,
+          alpha: true,
+          antialias: true,
+          powerPreference: "high-performance",
+        });
+        district(scene);
+        root.appendChild(gl.domElement);
+      }
+    } catch {
+      gl = undefined;
+    }
+    root.appendChild(canvas);
+    const markers = effects(scene);
+    const mobile = () => root.clientWidth < 740;
+    let w = 0,
+      h = 0,
+      raf = 0,
+      points: Point[] = [],
+      old = "",
+      moving = true,
+      animationTime = 0,
+      lastDraw = -100,
+      drag: Point | null = null,
+      hover: Point | null = null,
+      corner: Point | null = null;
+    const rig = {
+      angle: 0.5,
+      pitch: 0.56,
+      r: 35,
+      x: -6,
+      z: 3,
+      fade: 1,
+      split: 2,
+    };
+    const resize = new ResizeObserver(() => {
+      w = 0;
+    });
+    resize.observe(root);
+    function pose(p: Props) {
+      const a = p.chapter,
+        narrow = mobile(),
+        tall = narrow
+          ? Math.max(1, (root.clientHeight / root.clientWidth) * 0.87)
+          : 1;
+      const site = p.city.sites[p.focus ?? p.follow ?? 35];
+      const shots = [
+        [0.52, 0.5, 32, -7, 3, 1],
+        [0.32, 0.71, 44, -6, 4, 1],
+        [-0.18, 0.73, 27, -17, -4, 1],
+        [0.15, 1.08, 35, -19, -5, 0.85],
+        [0.53, 0.74, 39, -18, 1, 1],
+        [-0.34, 0.59, 24, -6, -2, 0.24],
+        [0.12, 0.72, 25, -6, -1, 0.4],
+        [0.36, 0.82, 46, -1, 0, 0.6],
+        [0.28, 0.94, 52, 0, 0, 1],
+      ];
+      const [angle, pitch, r, x, z, fade] = shots[a] ?? [
+        0.28,
+        0.94,
+        Math.max(48, 87 / Math.max(1.15, w / h)),
+        0,
+        0,
+        p.lens === "Pipes" ? 0.18 : p.lens === "Twin" ? 0.42 : 1,
+      ];
+      const close = p.focus !== undefined && a < 0;
+      const responding = p.follow !== undefined && !close && a < 0;
+      const target = {
+        angle,
+        pitch,
+        r: (close ? 19 : responding ? 35 : r) * tall,
+        x: close
+          ? site.x
+          : responding
+            ? site.x * 0.76 + (narrow ? 0 : 4)
+            : narrow && a >= 0
+              ? x + 4
+              : x,
+        z: close ? site.z : responding ? site.z * 0.86 + (narrow ? 5 : 0) : z,
+        fade,
+        split: p.split,
+      };
+      gsap.killTweensOf(rig);
+      gsap.to(rig, {
+        ...target,
+        duration: !old || p.reduce ? 0 : responding ? 0.92 : 1.5,
+        ease: "power3.inOut",
+        onUpdate() {
+          moving = true;
+        },
+      });
+    }
+    const project = (x: number, y: number, z: number) => {
+      const v = new T.Vector3(x, y, z).project(camera);
+      return { x: ((v.x + 1) * w) / 2, y: ((1 - v.y) * h) / 2 };
+    };
+    function glow(p: Point, r: number, color: string, alpha: number) {
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+      g.addColorStop(0, color);
+      g.addColorStop(1, color + "00");
+      ctx.fillStyle = g;
+      ctx.globalAlpha = alpha;
+      ctx.fillRect(p.x - r, p.y - r, 2 * r, 2 * r);
+      ctx.globalAlpha = 1;
+    }
+    function dot(p: Point, r: number, color: string, ring = false) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      if (ring) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+    }
+    function edge(
+      a: Point,
+      b: Point,
+      color: string,
+      width: number,
+      arc = 0,
+      phase?: number,
+    ) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 - arc, b.x, b.y);
+      ctx.stroke();
+      if (phase !== undefined) {
+        const t = phase % 1;
+        const head = {
+          x: a.x + (b.x - a.x) * t,
+          y: a.y + (b.y - a.y) * t - 2 * arc * t * (1 - t),
+        };
+        glow(head, 10, cyan, 0.7);
+        dot(head, 1.65, "#edffff");
+      }
+    }
+    function frame(now: number) {
+      raf = requestAnimationFrame(frame);
+      if (
+        now - lastDraw <
+          (latest.current.reduce || latest.current.paused ? 105 : 24) &&
+        !moving
+      )
+        return;
+      if (!latest.current.paused)
+        animationTime += Math.min(100, now - lastDraw);
+      lastDraw = now;
+      const p = latest.current,
+        c = p.city,
+        f = p.frame,
+        story = p.chapter >= 0;
+      if (!w) {
+        w = root.clientWidth;
+        h = root.clientHeight;
+        const dpr = Math.min(devicePixelRatio, 1.6);
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        ctx.scale(dpr, dpr);
+        gl?.setPixelRatio(Math.min(1.4, dpr));
+        gl?.setSize(w, h);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        old = "";
+        moving = true;
+      }
+      const key = [
+        p.chapter,
+        p.lens,
+        p.reset,
+        p.focus,
+        p.follow,
+        p.split,
+        p.reduce,
+      ].join();
+      if (key !== old) {
+        pose(p);
+        old = key;
+        moving = true;
+      }
+      const time = p.reduce ? 0 : animationTime * 0.001;
+      const theta =
+        rig.angle + (story && !p.reduce ? Math.sin(time * 0.15) * 0.037 : 0);
+      const dist = rig.r * Math.cos(rig.pitch);
+      camera.position.set(
+        rig.x + Math.sin(theta) * dist,
+        rig.r * Math.sin(rig.pitch),
+        rig.z + Math.cos(theta) * dist,
+      );
+      camera.lookAt(rig.x, 0, rig.z);
+      camera.updateMatrixWorld();
+      const animated = markers(c, f, time, p.chapter);
+      if (gl && (moving || ((story || animated) && !p.reduce && !p.paused))) {
+        gl.render(scene, camera);
+        gl.domElement.style.opacity = String(rig.fade);
+      }
+      moving = false;
+      ctx.clearRect(0, 0, w, h);
+      ctx.lineCap = "round";
+      const down = new Set(f.down),
+        hot = new Set(
+          story && p.chapter !== 6 ? [] : f.alarm?.evidence.map((r) => r.id),
+        );
+      const pipes = p.lens === "Pipes" || p.lens === "Twin",
+        radio = p.lens !== "Pipes";
+      const below = c.sites.map((s) =>
+        project(s.x, -(radio ? rig.split : 0), s.z),
+      );
+      points = c.sites.map((s) =>
+        project(
+          s.x,
+          radio ? (s.id >= 120 ? 3 : 1.3 + noise(s.id, 7) * 0.35) : 0,
+          s.z,
+        ),
+      );
+      if (story && p.chapter <= 1) {
+        for (const id of [12, 31, 38, 59, 63, 80, 86, 104]) {
+          const center = points[id],
+            peak = project(c.sites[id].x, 5 + noise(id) * 4, c.sites[id].z);
+          const shaft = ctx.createLinearGradient(
+            center.x,
+            center.y,
+            peak.x,
+            peak.y,
+          );
+          shaft.addColorStop(0, "#41faff9e");
+          shaft.addColorStop(1, "#27ceff00");
+          ctx.fillStyle = shaft;
+          ctx.beginPath();
+          ctx.moveTo(center.x - 2, center.y);
+          ctx.lineTo(peak.x - 8, peak.y);
+          ctx.lineTo(peak.x + 8, peak.y);
+          ctx.lineTo(center.x + 2, center.y);
+          ctx.fill();
+          glow(center, 48, cyan, 0.34);
+          ctx.save();
+          ctx.translate(center.x, center.y);
+          ctx.scale(1, 0.45);
+          dot({ x: 0, y: 0 }, 16 + 8 * Math.sin(time + id), "#9afaff9a", true);
+          ctx.restore();
+        }
+      }
+      if (!gl) {
+        for (let i = -16; i < 17; i++) {
+          edge(project(i * 2, 0, -18), project(i * 2, 0, 18), "#194360", 1);
+          edge(project(-32, 0, i * 2), project(32, 0, i * 2), "#194360", 1);
+        }
+      }
+      if (pipes) {
+        c.pipes.forEach((list, i) => {
+          if (radio) edge(points[i], below[i], "#7ecefe45", 0.8);
+          for (const j of list)
+            if (i < j) {
+              const color = hot.has(i) || hot.has(j) ? amber : "#50baff";
+              edge(below[i], below[j], color + "40", 7);
+              edge(below[i], below[j], color, 2, 0, time * 0.58 + noise(i, j));
+            }
+        });
+      }
+      if (p.lens === "Risk" || p.chapter === 2 || p.chapter === 3) {
+        c.sites.forEach(({ id, zone }) => {
+          if (id < 120)
+            glow(
+              points[id],
+              38,
+              down.has(id)
+                ? red
+                : [cyan, amber, mint, "#6da2ff", "#a090ff"][zone],
+              0.28,
+            );
+        });
+      }
+      if (radio)
+        c.radio.forEach((list, i) => {
+          for (const j of list)
+            if (i < j && !down.has(i) && !down.has(j)) {
+              const cross = c.sites[i].zone !== c.sites[j].zone;
+              const luminous = story && p.chapter <= 1;
+              const arc = luminous ? ((cross ? 43 : 16) * 34) / rig.r : 5;
+              edge(
+                points[i],
+                points[j],
+                luminous ? (cross ? "#54dff349" : "#52f3ff91") : "#73c8e03f",
+                luminous ? 1.05 : 0.85,
+                arc,
+                luminous && noise(i, j) > 0.78
+                  ? time * 0.44 + noise(j, i)
+                  : undefined,
+              );
+            }
+        });
+      function route(ids: number[], color: string) {
+        const broken = ids.some((id) => down.has(id));
+        ids.slice(1).forEach((b, k) => {
+          const a = ids[k],
+            dead = down.has(a) || down.has(b),
+            col = dead ? red : color;
+          const arc = story ? (color === amber ? 48 : 23) : 8;
+          edge(points[a], points[b], col + "39", 8, arc);
+          edge(
+            points[a],
+            points[b],
+            col,
+            2.1,
+            arc,
+            broken ? undefined : time * 0.76,
+          );
+          if (!broken && ids === p.route) {
+            const step = ((time * 0.39) % 1) * (ids.length - 1) - k;
+            if (step >= 0 && step < 1) {
+              const u = points[a],
+                v = points[b];
+              const head = {
+                x: u.x + (v.x - u.x) * step,
+                y: u.y + (v.y - u.y) * step - 2 * arc * step * (1 - step),
+              };
+              glow(head, 23, color, 0.95);
+              dot(head, 3.5, "#ffffff");
+            }
+          }
+        });
+      }
+      if (radio) {
+        route(p.second ?? [], amber);
+        route(p.route ?? [], p.chapter === 4 || p.chapter === 7 ? mint : cyan);
+      }
+      if (p.highlight && !p.reduce) {
+        const targets = f.action.ids.length
+          ? f.action.ids
+          : f.alarm?.location != null
+            ? [f.alarm.location]
+            : [];
+        for (const id of targets) {
+          const color = down.has(id)
+            ? red
+            : f.action.kind === "restore"
+              ? mint
+              : amber;
+          const t = (time * 0.89) % 1;
+          ctx.globalAlpha = 0.95 * (1 - t);
+          dot(points[id], 9 + t * 27, color, true);
+          ctx.globalAlpha = 1;
+        }
+      }
+      const near =
+        hover && !drag && !story
+          ? points.findIndex(
+              (pt) => Math.hypot(pt.x - hover!.x, pt.y - hover!.y) < 13,
+            )
+          : -1;
+      canvas.style.cursor = near !== -1 ? "pointer" : "";
+      c.sites.forEach(({ id: i, x, z }) => {
+        const g = i >= 120,
+          pt = points[i],
+          dead = down.has(i),
+          picked = !story && p.selected === i;
+        if (pt.x < -100 || pt.x > w + 100 || pt.y < -100 || pt.y > h + 100)
+          return;
+        const suspect =
+          f.alarm?.location === i &&
+          (!story || p.chapter === 6 || p.chapter === 4);
+        const blind = p.lens === "Blind" && i < 120 && !f.watched.includes(i);
+        const color = dead
+          ? red
+          : blind
+            ? "#ea72ae"
+            : hot.has(i) || suspect
+              ? amber
+              : g
+                ? mint
+                : f.fading.includes(i) || f.permits.includes(i)
+                  ? amber
+                  : cyan;
+        const r = g ? 5 : picked ? 4 : story ? 2.7 : 2.25;
+        if (radio) edge(project(x, 0, z), pt, color + "66", 0.85);
+        if (dead || blind || suspect || picked || g || hot.has(i)) {
+          glow(pt, 32, color, 0.45);
+          dot(pt, 8 + Math.sin(time * 2) * 1.3, color, true);
+        }
+        glow(pt, story ? 17 : 10, color, 0.75);
+        dot(pt, r + 1, "#072333");
+        dot(pt, r, color);
+        if (!dead) dot(pt, r * 0.46, "#edffff");
+        else {
+          edge(
+            { x: pt.x - 3, y: pt.y - 3 },
+            { x: pt.x + 3, y: pt.y + 3 },
+            "#ffffff",
+            1.2,
+          );
+        }
+        if ((g && !story) || picked || suspect || i === near) {
+          const text = (suspect ? f.alarm!.type + "  " : "") + nameOf(i);
+          ctx.font = '11px "IBM Plex Mono",monospace';
+          const size = ctx.measureText(text).width;
+          ctx.fillStyle = "#031521e8";
+          ctx.fillRect(pt.x - size / 2 - 6, pt.y - 36, size + 12, 19);
+          ctx.fillStyle = color;
+          ctx.fillText(text, pt.x - size / 2, pt.y - 23);
+        }
+      });
+      if (drag && corner && p.region) {
+        ctx.fillStyle = "#ff583030";
+        ctx.fillRect(drag.x, drag.y, corner.x - drag.x, corner.y - drag.y);
+      }
+    }
+    const xy = (e: PointerEvent) => ({ x: e.offsetX, y: e.offsetY });
+    canvas.onpointerdown = (e) => {
+      if (latest.current.chapter >= 0) return;
+      canvas.setPointerCapture(e.pointerId);
+      drag = corner = xy(e);
+      gsap.killTweensOf(rig);
+    };
+    canvas.onpointermove = (e) => {
+      hover = xy(e);
+      if (!drag || !corner) return;
+      const q = xy(e);
+      if (!latest.current.region) {
+        rig.angle -= (q.x - corner.x) * 0.006;
+        rig.pitch = T.MathUtils.clamp(
+          rig.pitch + (q.y - corner.y) * 0.006,
+          0.24,
+          1.54,
+        );
+        moving = true;
+      }
+      corner = q;
+    };
+    canvas.onpointerleave = () => {
+      hover = null;
+    };
+    canvas.onpointercancel = () => {
+      drag = corner = null;
+    };
+    canvas.onpointerup = (e) => {
+      if (!drag || !corner) return;
+      const a = drag,
+        b = xy(e);
+      drag = corner = null;
+      const d = points.map((pt) => Math.hypot(b.x - pt.x, b.y - pt.y));
+      if (latest.current.region) {
+        const ids = points.flatMap((v, i) =>
+          (v.x - a.x) * (v.x - b.x) <= 0 &&
+          (v.y - a.y) * (v.y - b.y) <= 0 &&
+          i < 120
+            ? [i]
+            : [],
+        );
+        if (ids.length) latest.current.onPick(ids);
+      } else if (Math.hypot(a.x - b.x, a.y - b.y) < 6 && Math.min(...d) < 24)
+        latest.current.onPick([d.indexOf(Math.min(...d))]);
+    };
+    canvas.onwheel = (e) => {
+      if (latest.current.chapter < 0) {
+        e.preventDefault();
+        gsap.killTweensOf(rig);
+        rig.r = T.MathUtils.clamp(rig.r * Math.exp(e.deltaY * 0.001), 10, 115);
+        moving = true;
+      }
+    };
+    raf = requestAnimationFrame(frame);
+    return () => {
+      resize.disconnect();
+      cancelAnimationFrame(raf);
+      gsap.killTweensOf(rig);
+      scene.traverse((obj) => {
+        if (obj instanceof T.Mesh) {
+          obj.geometry.dispose();
+          obj.material.dispose();
+          if (obj instanceof T.InstancedMesh) obj.dispose();
+        }
+      });
+      gl?.dispose();
+      root.replaceChildren();
+    };
+  }, []);
+  return (
+    <div
+      className={"city " + (props.region ? "region" : "")}
+      ref={host}
+      aria-label="District twin. Drag to orbit, scroll to zoom, select a sensor to inspect."
+    />
+  );
+}

@@ -15,3 +15,7 @@ knows (leaks known within 5 s), not how many packets arrive.
 | [status/](status/) | What each side finished, and what it needs |
 
 Branches: `engine` (Priyanshu) · `ui` (Abdul) · `main` (merged at checkpoints).
+
+## Standalone demo
+
+See [the UI handoff](status/ui.md) for integration status and [the demo guide](ui/user.md) for the walkthrough. Run `cd ui`, `npm ci` and `npm run build`, then open `dist/index.html` from that folder. The standalone simulation uses its own event format.
