@@ -9,11 +9,9 @@ type Props = {
   city: City;
   frame: Frame;
   selected: number;
-  chapter: number;
   lens: Lens;
   split: number;
   reset: number;
-  paused: boolean;
   region: boolean;
   route?: number[];
   second?: number[];
@@ -82,24 +80,12 @@ export default function CityView(props: Props) {
     });
     resize.observe(root);
     function pose(p: Props) {
-      const a = p.chapter,
-        narrow = mobile(),
+      const narrow = mobile(),
         tall = narrow
           ? Math.max(1, (root.clientHeight / root.clientWidth) * 0.87)
           : 1;
       const site = p.city.sites[p.focus ?? p.follow ?? 35];
-      const shots = [
-        [0.52, 0.5, 32, -7, 3, 1],
-        [0.32, 0.71, 44, -6, 4, 1],
-        [-0.18, 0.73, 27, -17, -4, 1],
-        [0.15, 1.08, 35, -19, -5, 0.85],
-        [0.53, 0.74, 39, -18, 1, 1],
-        [-0.34, 0.59, 24, -6, -2, 0.24],
-        [0.12, 0.72, 25, -6, -1, 0.4],
-        [0.36, 0.82, 46, -1, 0, 0.6],
-        [0.28, 0.94, 52, 0, 0, 1],
-      ];
-      const [angle, pitch, r, x, z, fade] = shots[a] ?? [
+      const [angle, pitch, r, x, z, fade] = [
         0.28,
         0.94,
         Math.max(48, 87 / (w / h)),
@@ -107,23 +93,14 @@ export default function CityView(props: Props) {
         0,
         p.lens === "Pipes" ? 0.18 : p.lens === "Twin" ? 0.42 : 1,
       ];
-      const close = p.focus !== undefined && a < 0;
+      const close = p.focus !== undefined;
       const responding =
-        p.follow !== undefined &&
-        !close &&
-        a < 0 &&
-        (narrow || w === window.innerWidth);
+        p.follow !== undefined && !close && (narrow || w === window.innerWidth);
       const target = {
         angle,
         pitch,
         r: (close ? 19 : responding ? 35 : r) * tall,
-        x: close
-          ? site.x
-          : responding
-            ? site.x * 0.76 + (narrow ? 0 : 4)
-            : narrow && a >= 0
-              ? x + 4
-              : x,
+        x: close ? site.x : responding ? site.x * 0.76 + (narrow ? 0 : 4) : x,
         z: close ? site.z : responding ? site.z * 0.86 + (narrow ? 5 : 0) : z,
         fade,
         split: p.split,
@@ -189,19 +166,13 @@ export default function CityView(props: Props) {
     }
     function frame(now: number) {
       raf = requestAnimationFrame(frame);
-      if (
-        now - lastDraw <
-          (latest.current.reduce || latest.current.paused ? 105 : 24) &&
-        !moving
-      )
+      if (now - lastDraw < (latest.current.reduce ? 105 : 24) && !moving)
         return;
-      if (!latest.current.paused)
-        animationTime += Math.min(100, now - lastDraw);
+      animationTime += Math.min(100, now - lastDraw);
       lastDraw = now;
       const p = latest.current,
         c = p.city,
-        f = p.frame,
-        story = p.chapter >= 0;
+        f = p.frame;
       if (!w) {
         w = root.clientWidth;
         h = root.clientHeight;
@@ -217,7 +188,6 @@ export default function CityView(props: Props) {
         moving = true;
       }
       const key = [
-        p.chapter,
         p.lens,
         p.reset,
         p.focus,
@@ -231,8 +201,7 @@ export default function CityView(props: Props) {
         moving = true;
       }
       const time = p.reduce ? 0 : animationTime * 0.001;
-      const theta =
-        rig.angle + (story && !p.reduce ? Math.sin(time * 0.15) * 0.037 : 0);
+      const theta = rig.angle;
       const dist = rig.r * Math.cos(rig.pitch);
       camera.position.set(
         rig.x + Math.sin(theta) * dist,
@@ -241,8 +210,8 @@ export default function CityView(props: Props) {
       );
       camera.lookAt(rig.x, 0, rig.z);
       camera.updateMatrixWorld();
-      const animated = markers(c, f, time, p.chapter);
-      if (gl && (moving || ((story || animated) && !p.reduce && !p.paused))) {
+      const animated = markers(c, f, time);
+      if (gl && (moving || (animated && !p.reduce))) {
         gl.render(scene, camera);
         gl.domElement.style.opacity = String(rig.fade);
       }
@@ -250,9 +219,7 @@ export default function CityView(props: Props) {
       ctx.clearRect(0, 0, w, h);
       ctx.lineCap = "round";
       const down = new Set(f.down),
-        hot = new Set(
-          story && p.chapter !== 6 ? [] : f.alarm?.evidence.map((r) => r.id),
-        );
+        hot = new Set(f.alarm?.evidence.map((r) => r.id));
       const pipes = p.lens === "Pipes" || p.lens === "Twin",
         radio = p.lens !== "Pipes";
       const below = c.sites.map((s) =>
@@ -265,33 +232,6 @@ export default function CityView(props: Props) {
           s.z,
         ),
       );
-      if (story && p.chapter <= 1) {
-        for (const id of [12, 31, 38, 59, 63, 80, 86, 104]) {
-          const center = points[id],
-            peak = project(c.sites[id].x, 5 + noise(id) * 4, c.sites[id].z);
-          const shaft = ctx.createLinearGradient(
-            center.x,
-            center.y,
-            peak.x,
-            peak.y,
-          );
-          shaft.addColorStop(0, "#41faff9e");
-          shaft.addColorStop(1, "#27ceff00");
-          ctx.fillStyle = shaft;
-          ctx.beginPath();
-          ctx.moveTo(center.x - 2, center.y);
-          ctx.lineTo(peak.x - 8, peak.y);
-          ctx.lineTo(peak.x + 8, peak.y);
-          ctx.lineTo(center.x + 2, center.y);
-          ctx.fill();
-          glow(center, 48, cyan, 0.34);
-          ctx.save();
-          ctx.translate(center.x, center.y);
-          ctx.scale(1, 0.45);
-          dot({ x: 0, y: 0 }, 16 + 8 * Math.sin(time + id), "#9afaff9a", true);
-          ctx.restore();
-        }
-      }
       if (!gl) {
         for (let i = -16; i < 17; i++) {
           edge(project(i * 2, 0, -18), project(i * 2, 0, 18), "#194360", 1);
@@ -309,7 +249,7 @@ export default function CityView(props: Props) {
             }
         });
       }
-      if (p.lens === "Risk" || p.chapter === 2 || p.chapter === 3) {
+      if (p.lens === "Risk") {
         c.sites.forEach(({ id, zone }) => {
           if (id < 120)
             glow(
@@ -326,19 +266,7 @@ export default function CityView(props: Props) {
         c.radio.forEach((list, i) => {
           for (const j of list)
             if (i < j && !down.has(i) && !down.has(j)) {
-              const cross = c.sites[i].zone !== c.sites[j].zone;
-              const luminous = story && p.chapter <= 1;
-              const arc = luminous ? ((cross ? 43 : 16) * 34) / rig.r : 5;
-              edge(
-                points[i],
-                points[j],
-                luminous ? (cross ? "#54dff349" : "#52f3ff91") : "#73c8e03f",
-                luminous ? 1.05 : 0.85,
-                arc,
-                luminous && noise(i, j) > 0.78
-                  ? time * 0.44 + noise(j, i)
-                  : undefined,
-              );
+              edge(points[i], points[j], "#73c8e03f", 0.85, 5);
             }
         });
       function route(ids: number[], color: string) {
@@ -347,7 +275,7 @@ export default function CityView(props: Props) {
           const a = ids[k],
             dead = down.has(a) || down.has(b),
             col = dead ? red : color;
-          const arc = story ? (color === amber ? 48 : 23) : 8;
+          const arc = 8;
           edge(points[a], points[b], col + "39", 8, arc);
           edge(
             points[a],
@@ -374,7 +302,7 @@ export default function CityView(props: Props) {
       }
       if (radio) {
         route(p.second ?? [], amber);
-        route(p.route ?? [], p.chapter === 4 || p.chapter === 7 ? mint : cyan);
+        route(p.route ?? [], cyan);
       }
       if (p.highlight && !p.reduce) {
         const targets = f.action.ids.length
@@ -395,7 +323,7 @@ export default function CityView(props: Props) {
         }
       }
       const near =
-        hover && !drag && !story
+        hover && !drag
           ? points.findIndex(
               (pt) => Math.hypot(pt.x - hover!.x, pt.y - hover!.y) < 13,
             )
@@ -405,12 +333,10 @@ export default function CityView(props: Props) {
         const g = i >= 120,
           pt = points[i],
           dead = down.has(i),
-          picked = !story && p.selected === i;
+          picked = p.selected === i;
         if (pt.x < -100 || pt.x > w + 100 || pt.y < -100 || pt.y > h + 100)
           return;
-        const suspect =
-          f.alarm?.location === i &&
-          (!story || p.chapter === 6 || p.chapter === 4);
+        const suspect = f.alarm?.location === i;
         const blind = p.lens === "Blind" && i < 120 && !f.watched.includes(i);
         const color = dead
           ? red
@@ -423,13 +349,13 @@ export default function CityView(props: Props) {
                 : f.fading.includes(i) || f.permits.includes(i)
                   ? amber
                   : cyan;
-        const r = g ? 5 : picked ? 4 : story ? 2.7 : 2.25;
+        const r = g ? 5 : picked ? 4 : 2.25;
         if (radio) edge(project(x, 0, z), pt, color + "66", 0.85);
         if (dead || blind || suspect || picked || g || hot.has(i)) {
           glow(pt, 32, color, 0.45);
           dot(pt, 8 + Math.sin(time * 2) * 1.3, color, true);
         }
-        glow(pt, story ? 17 : 10, color, 0.75);
+        glow(pt, 10, color, 0.75);
         dot(pt, r + 1, "#072333");
         dot(pt, r, color);
         if (!dead) dot(pt, r * 0.46, "#edffff");
@@ -441,7 +367,7 @@ export default function CityView(props: Props) {
             1.2,
           );
         }
-        if ((g && !story) || picked || suspect || i === near) {
+        if (g || picked || suspect || i === near) {
           const text = (suspect ? f.alarm!.type + "  " : "") + nameOf(i);
           ctx.font = '11px "IBM Plex Mono",monospace';
           const size = ctx.measureText(text).width;
@@ -458,7 +384,6 @@ export default function CityView(props: Props) {
     }
     const xy = (e: PointerEvent) => ({ x: e.offsetX, y: e.offsetY });
     canvas.onpointerdown = (e) => {
-      if (latest.current.chapter >= 0) return;
       canvas.setPointerCapture(e.pointerId);
       drag = corner = xy(e);
       gsap.killTweensOf(rig);
@@ -503,12 +428,10 @@ export default function CityView(props: Props) {
         latest.current.onPick([d.indexOf(Math.min(...d))]);
     };
     canvas.onwheel = (e) => {
-      if (latest.current.chapter < 0) {
-        e.preventDefault();
-        gsap.killTweensOf(rig);
-        rig.r = T.MathUtils.clamp(rig.r * Math.exp(e.deltaY * 0.001), 10, 115);
-        moving = true;
-      }
+      e.preventDefault();
+      gsap.killTweensOf(rig);
+      rig.r = T.MathUtils.clamp(rig.r * Math.exp(e.deltaY * 0.001), 10, 115);
+      moving = true;
     };
     raf = requestAnimationFrame(frame);
     return () => {

@@ -12,7 +12,6 @@
     "build": "npm run check && vite build && vite build --mode share",
     "preview": "vite preview",
     "verify": "node scripts/bundle-check.mjs && node scripts/smoke.mjs && node scripts/verify.mjs && node scripts/interaction.mjs",
-    "film": "node scripts/film.mjs",
     "format": "prettier --write src sim tests scripts",
     "lint": "prettier --check src sim tests scripts vite.config.ts"
   },

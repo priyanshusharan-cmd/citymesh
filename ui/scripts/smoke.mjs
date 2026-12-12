@@ -33,9 +33,7 @@ try {
   const click = async (name) =>
     page.getByRole("button", { name, exact: true }).first().click();
   await open("dist");
-  await screen("start");
-  if (await page.getByText("Enter control room", { exact: true }).count())
-    await click("Enter control room");
+  await page.getByRole("heading", { name: "Control Room" }).waitFor();
   await screen("room");
   await click("Failure Studio");
   await click("Isolate + leak");

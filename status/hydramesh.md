@@ -2,6 +2,14 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-13 01:07 IST: HydraMesh opens directly in Control Room
+Done:        removed the opening story, narration, and story-only tools. The live build and offline replay start in Control Room with the simulation timeline available.
+In progress: none.
+Next:        rehearse starting from Control Room.
+Blockers:    none.
+Requests to the other side: none.
+Contract:    no change.
+
 ## 2026-12-13 01:00 IST: removed Presenter mode from the opening
 Done:        the HydraMesh opening shows Play story. Manual chapter navigation is still available through the story controls.
 In progress: none.

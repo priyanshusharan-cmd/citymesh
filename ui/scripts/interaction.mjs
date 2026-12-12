@@ -20,7 +20,7 @@ try {
   await page.goto(pathToFileURL(resolve("dist/index.html")).href);
   const click = async (name) =>
     page.getByRole("button", { name, exact: true }).first().click();
-  await click("Enter control room");
+  await page.getByRole("heading", { name: "Control Room" }).waitFor();
   await page.waitForTimeout(1850);
   const target = async () => {
     await page.mouse.move(557, 362);

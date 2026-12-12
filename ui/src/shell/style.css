@@ -149,15 +149,15 @@ header {
   z-index: 4;
 }
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font: 600 22px Space;
   letter-spacing: -1.2px;
   padding: 0 8px 0 0;
 }
 .brand svg {
   color: var(--ice);
-}
-.brand:hover {
-  background: transparent;
 }
 .place,
 .status {

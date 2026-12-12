@@ -5,10 +5,10 @@ for (const dir of ["dist", "share"]) {
   assert.equal(html.includes("new Worker("), dir === "dist");
   assert.equal(html.includes("self.onmessage="), dir === "dist");
   assert.ok(!/<script[^>]*\ssrc=|<link[^>]+stylesheet/i.test(html));
-  assert.equal((html.match(/data:audio\/mpeg/g) || []).length, 9);
+  assert.equal((html.match(/data:audio\/mpeg/g) || []).length, 0);
   console.log(
     dir,
     html.length,
-    "characters, embedded audio and correct worker boundary",
+    "characters, self-contained with correct worker boundary",
   );
 }

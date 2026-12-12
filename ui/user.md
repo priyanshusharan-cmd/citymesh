@@ -8,14 +8,12 @@ Imagine a crew digging up a Bengaluru street. They crack a water main and disabl
 
 ## Start here
 
-Open `dist/index.html` in desktop Chrome or use `Start HydraMesh.cmd`. No server or internet connection is required after packaging. The opening plays for 1 minute 52 seconds. Turn on Voice for bundled English narration. Sound effects have a separate switch. Leave Voice off for a silent walkthrough. Arrows, chapter marks, scrolling and touch swipes navigate the story. The book opens a clickable transcript. Escape leaves the story. The logo reopens it.
-
-The separate `share/index.html` contains the recorded judge run, charts, transcript, camera and comparisons. It has no simulation worker. The MP4 is a narrated backup. There is no live website deployment in the repository.
+Open `dist/index.html` in desktop Chrome or use `Start HydraMesh.cmd`. HydraMesh opens in Control Room. The offline replay at `share/index.html` provides the recorded judge run and comparisons.
 
 ## Five minutes with the judges
 
-1. **Show the street.** Jump to The trench and Shared risk using the chapter marks. The red hatch marks the five relay sites along Garden corridor. Both ordinary routes from S036 cross the damaged area.
-2. **Prove a route can recover.** Enter the Control Room. Click Trench on the bottom timeline and open Algorithm Arena. Switch from Disjoint to HydraMesh. In the fixed seed 42 model the ordinary route took 6.208 s. The reserved detour took 1.218 s. Five seconds is the scenario target. Neither timing is a measured city response.
+1. **Show the street.** Select Trench on the timeline and switch to the Risk lens to see the failed relays along Garden corridor.
+2. **Prove a route can recover.** Click Trench on the bottom timeline and open Algorithm Arena. Switch from Disjoint to HydraMesh. In the fixed seed 42 model the ordinary route took 6.208 s. The reserved detour took 1.218 s. Five seconds is the scenario target. Neither timing is a measured city response.
 3. **Prove a route cannot always recover.** Click Isolation. With HydraMesh selected, open Investigation. S036 is alive but has no route. Nearby readings still reach gateways. The best candidate is S036 at 1.885 s. Open the simulation truth disclosure after explaining the inference. At Repair the queued report arrives late. It cannot change a missed deadline.
 4. **Give the judge control.** Return to Healthy. Use Break on a glowing relay. The camera follows the change and the caption reports the resulting events. Use Leak on a sensor, Repair on a failed relay, or Undo to move back. Inspect returns to ordinary selection. The compass resets the camera. Drag to orbit and use the wheel to zoom. Changing an earlier frame replaces the later branch.
 5. **Try a hard case.** In Failure Studio click Cut gateways. Coverage falls to zero. Trigger a leak and observe the lack of evidence. Restoration evaluates each failed device. Restore one gateway and check the coverage change. Use the circular reset at the timeline's right end to recover the recorded scenario.
@@ -30,7 +28,7 @@ The separate `share/index.html` contains the recorded judge run, charts, transcr
 
 ## Explain the implementation
 
-**One source of truth.** Each action runs through the same deterministic TypeScript simulation in four modes. A Web Worker does the calculations away from the interface. A run holds a seed, strategy and ordered frames. Frames contain actions, state, events and cumulative trials. The browser can scrub them instantly. The introductory story always uses a checked recording, so opening it does not overwrite a live experiment.
+**One source of truth.** Each action runs through the same deterministic TypeScript simulation in four modes. A Web Worker does the calculations away from the interface. A run holds a seed, strategy and ordered frames. Frames contain actions, state, events and cumulative trials. The browser can scrub them instantly. Use the timeline reset to reload the checked recording.
 
 **Two graphs.** The 120 sensors occupy five synthetic corridors of 24 sites. Internal ID 35 is shown as S036 because display IDs start at one. The two extra radio nodes are gateways. Wireless links include longer and diagonal edges. Pipe links follow corridors with selected cross-connections. Breadth-first search from each pipe site gives distances used by the pressure model. The geometry is an illustrative district, not a GIS survey.
 
@@ -64,7 +62,7 @@ The separate `share/index.html` contains the recorded judge run, charts, transcr
 | `sim/pressure.ts` | Forward pressure model and separate candidate estimator. |
 | `sim/engine.ts` | Applies each action, prioritizes traffic, buffers and replays reports, records events and scores trials. |
 | `sim/research.ts` | Builds the matched experiment matrix. |
-| `recordings/judge.json` | Generated traces and benchmark rows for the story and lab. Never hand-edit results. |
+| `recordings/judge.json` | Generated traces and benchmark rows for the timeline and lab. Never hand-edit results. |
 | `src/main.tsx` | Application state, panel controls, branching timeline and worker requests. |
 | `src/worker.ts` | Background simulation, restoration and sweeping in the judging build. |
 | `src/replay-only.ts` | Build-time replacement for the worker in the companion. |
@@ -75,15 +73,9 @@ The separate `share/index.html` contains the recorded judge run, charts, transcr
 | `src/effects.ts` | Shader effects for the work zone and pressure evidence. |
 | `src/Live.tsx` | Direct map tools and interruptible event callouts. |
 | `src/Lab.tsx` | Interactive SVG curves, summaries, seed controls and exports. |
-| `src/Story.tsx` | Chapter playback, captions, transcript and presenter navigation. |
-| `src/chapters.json` | Nine chapter titles, narration lines and timings. |
-| `src/sound.ts` | Narration playback and synthesized cue envelopes. |
-| `src/narration/0.mp3` through `8.mp3` | Local English voice files in chapter order. |
-| `src/style.css`, `src/live.css`, `src/story.css` | Base workspace, map interactions and cinematic layouts respectively. |
+| `src/shell/style.css`, `src/shell/live.css` | Workspace and map interaction styles. |
 | `scripts/run.ts` | Headless demonstration for a chosen seed. |
 | `scripts/record.ts` | Generates the judge archive from the engine. |
-| `scripts/narrate.ps1` | Recreates MP3s from the script with Microsoft Zira Desktop and FFmpeg on Windows. |
-| `scripts/film.mjs` | Captures the built story in Chrome and aligns the narration with FFmpeg. |
 | `scripts/bundle-check.mjs` | Checks embedded audio and simulator exclusion. |
 | `scripts/smoke.mjs` | Opens both HTML files offline, exercises the worker and saves screenshots. |
 | `scripts/verify.mjs` | Tests chapter controls, a sweep, experiment replay, repair and mobile restrictions. |
@@ -93,6 +85,6 @@ The separate `share/index.html` contains the recorded judge run, charts, transcr
 
 ## Make a change during judging
 
-For a small, explainable experiment, change the shared-corridor penalty in `sim/core/routing.ts`. Run `npm run sim -- 42` and observe the backup paths. Use `npm run record` to regenerate results if keeping the change, then run `npm test`, `npm run build` and `npm run verify`. The archive regression test intentionally detects stale recordings. If a change affects the story, review its wording and regenerate the audio before presenting.
+For a small, explainable experiment, change the shared-corridor penalty in `sim/core/routing.ts`. Run `npm run sim -- 42` and observe the backup paths. Use `npm run record` to regenerate results if keeping the change, then run `npm test`, `npm run build` and `npm run verify`. The archive regression test intentionally detects stale recordings.
 
 The team should explain that Codex assisted with implementation, testing, visuals and documentation. Both members should rehearse changing the route weights and explaining the measured trade-off. Check the onsite Round 2 problem and rules before using prepared material.

@@ -45,7 +45,7 @@ export function effects(scene: T.Scene) {
   };
   const trench = create(0),
     wave = create(1);
-  return (c: City, f: Frame, time: number, chapter: number) => {
+  return (c: City, f: Frame, time: number) => {
     uniforms.clock.value = time;
     const sites = f.action.ids.map((i) => c.sites[i]);
     const work =
@@ -59,7 +59,7 @@ export function effects(scene: T.Scene) {
       trench.scale.set(right - left + 2.2, 1.75, 1);
       trench.position.set((left + right) / 2, 0.13, sites[0].z);
     }
-    wave.visible = f.alarm?.type === "Inferred" && chapter !== 5;
+    wave.visible = f.alarm?.type === "Inferred";
     if (wave.visible) {
       const site = c.sites[f.alarm!.location!];
       wave.scale.set(17, 17, 1);

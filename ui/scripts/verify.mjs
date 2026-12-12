@@ -32,25 +32,7 @@ try {
   const click = async (name) =>
     page.getByRole("button", { name, exact: true }).first().click();
   await open("dist");
-  await page.getByTitle("English voiceover").click();
-  await page.getByText("Play story", { exact: false }).first().click();
-  await page.getByTitle("Pause story").waitFor();
-  await page.waitForTimeout(700);
-  await page.getByTitle("Pause story").click();
-  await page.getByTitle("Transcript", { exact: true }).click();
-  await page.getByTitle("Close transcript").click();
-  for (const s of [
-    "The trench",
-    "Shared risk",
-    "The detour",
-    "Isolation",
-    "Pressure traces",
-    "The evidence",
-  ]) {
-    await click(s);
-    await shot(s.replace(" ", "-"));
-  }
-  await click("Enter control room");
+  await page.getByRole("heading", { name: "Control Room" }).waitFor();
   await click("Research Lab");
   await shot("lab");
   await page.getByLabel("Seed count").fill("2");
@@ -73,16 +55,14 @@ try {
   await shot("twin");
   await open("share");
   await page.setViewportSize({ width: 390, height: 844 });
-  await click("The evidence");
-  await shot("evidence-mobile");
-  await click("Explore replay");
+  await page.getByRole("heading", { name: "Control Room" }).waitFor();
   assert.equal(await page.getByTitle("Failure Studio").count(), 0);
   assert.equal(await page.getByTitle("Restoration").count(), 0);
   await click("Research Lab");
   await shot("mobile-lab");
   assert.equal(errors.length, 0);
   console.log(
-    "Story transport, sweep, counterfactual, restore and share restrictions passed",
+    "Control Room startup, sweep, counterfactual, restore and share restrictions passed",
   );
 } finally {
   await browser.close();

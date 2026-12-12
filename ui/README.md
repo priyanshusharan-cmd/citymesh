@@ -23,7 +23,6 @@ npm run verify
 
 - `npm run sim -- 42` prints the judge scenario using all four strategies.
 - `npm run record` regenerates the four traces and 1,440 experiment rows. Review the change and rebuild both editions after engine edits.
-- `npm run film` records the built story using Chrome and FFmpeg. The optional MP4, HTML builds, test captures and dependencies stay local.
 - Serve the contents of `share/` at the root of a static host for the public companion. The live simulator worker is excluded.
 
 [HydraMesh presenter guide](user.md) · [HydraMesh status](../status/hydramesh.md) · [Shared handoff](../docs/HANDOFF.md)
