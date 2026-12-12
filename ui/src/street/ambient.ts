@@ -22,6 +22,7 @@ import {
   junctions,
   DRIVES,
   DRIVE_Z,
+  cityBays,
   RING_HALF,
 } from "./roads";
 
@@ -47,7 +48,7 @@ type Drive = {
   until: number; // sim time the phase may end
   dx: number; // driveway x
 };
-const DRIVE_LANE = DRIVE_Z + RING_HALF / 2; // westbound lane, nearest the bungalows
+const DRIVE_LANE = DRIVE_Z + ringHalf(DRIVE_Z) / 2; // westbound lane, nearest the bungalows
 
 function bezier(
   a: [number, number],
@@ -135,8 +136,32 @@ export class Ambient {
       });
       this.cars.push(car);
     }
+    // Parked cars in the city's other bays (roads.ts cityBays): they stay put.
+    for (const b of cityBays) {
+      if (!b.taken) continue;
+      const car = this.make(id--);
+      car.mode = "parked";
+      car.v = 0;
+      car.x = car.px = b.x;
+      car.z = car.pz = b.z;
+      car.heading = car.ph = b.heading;
+      this.cars.push(car);
+    }
   }
   private drives: Drive[] = [];
+  private rbLock = new Map<
+    string,
+    { id: number; ex: number; ez: number } | null
+  >(); // roundabout -> the car joining it now
+
+  private onCircle(o: Car, cx: number, cz: number) {
+    return Math.abs(Math.hypot(o.x - cx, o.z - cz) - RB.lane) < 1.8;
+  }
+  private roundAt(c: Car): [number, number] | null {
+    for (const j of junctions)
+      if (j.round && this.onCircle(c, j.x, j.z)) return [j.x, j.z];
+    return null;
+  }
 
   /**
    * Build one lane. Work in local coordinates: u along the direction of travel,
@@ -188,7 +213,8 @@ export class Ambient {
       .filter((j) => j.round)
       .map((j) => {
         const [ex, ez] = world(centreU(j) - edge, RB.lane * Math.cos(ARC));
-        return { s: sAt(centreU(j) - edge) - 1, x: j.x, z: j.z, ex, ez };
+        // Wait well outside the circle, so circling cars never meet a waiting nose.
+        return { s: sAt(centreU(j) - 13), x: j.x, z: j.z, ex, ez };
       });
     const round = rounds.map(
       (r) => [sAt(r - edge), sAt(r + edge)] as [number, number],
@@ -273,18 +299,41 @@ export class Ambient {
         }
         for (const e of lane.entries) {
           const d = e.s - front;
-          if (d < -0.5 || d > 14) continue;
-          // Give way to anyone already on the circle and coming towards the entry.
-          const busy = this.cars.some(
-            (o) =>
-              o !== c &&
-              Math.abs(Math.hypot(o.x - e.x, o.z - e.z) - RB.lane) < 2.4 &&
-              Math.hypot(o.x - e.ex, o.z - e.ez) < 11,
-          );
-          if (busy) target = Math.min(target, stopIn(d));
+          if (d < -0.5 || d > 30) continue;
+          // One car at a time merges through each entry, and only into a gap:
+          // nobody on the circle coming towards it, and room on the circle.
+          const key = `${e.x},${e.z}`; // one car joins each roundabout at a time
+          const held = this.rbLock.get(key)?.id;
+          if (held === c.id) continue;
+          const circling = this.cars.filter((o) => this.onCircle(o, e.x, e.z));
+          const coming = circling.some((o) => {
+            const at = Math.atan2(o.z - e.z, o.x - e.x);
+            const to = Math.atan2(e.ez - e.z, e.ex - e.x);
+            // Which way round o is going, from its heading.
+            const sgn =
+              Math.sign(
+                -Math.sin(at) * Math.cos(o.heading) +
+                  Math.cos(at) * Math.sin(o.heading),
+              ) || 1;
+            let gap = sgn * (to - at);
+            gap = ((gap % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+            return (
+              gap < 2.0 ||
+              gap > 2 * Math.PI - 0.5 ||
+              Math.hypot(o.x - e.ex, o.z - e.ez) < 7 // leaving right where we join
+            );
+          });
+          const free = held === undefined || held === null;
+          if (free && !coming && circling.length < 5 && d < 3)
+            this.rbLock.set(key, { id: c.id, ex: e.ex, ez: e.ez });
+          else target = Math.min(target, stopIn(d));
         }
+        // On a roundabout, a driver follows only the cars on the circle:
+        // circling traffic has priority over everyone waiting to join.
+        const circle = this.roundAt(c);
         for (const o of others) {
           if (o === c) continue;
+          if (circle && !this.onCircle(o, circle[0], circle[1])) continue;
           const a = ahead(c, o.x, o.z, 15, 2);
           if (a < 0) continue;
           // Two through cars that each see the other: the lower id goes first.
@@ -323,6 +372,18 @@ export class Ambient {
         dh = Math.atan2(Math.sin(dh), Math.cos(dh));
         c.heading += dh * Math.min(1, dt * 8);
       });
+    }
+    for (const [key, lock] of this.rbLock) {
+      if (!lock) continue;
+      const [cx, cz] = key.split(",").map(Number);
+      const car = this.cars.find((o) => o.id === lock.id);
+      if (
+        !car ||
+        Math.hypot(car.x - cx, car.z - cz) > 24 ||
+        (this.onCircle(car, cx, cz) &&
+          Math.hypot(car.x - lock.ex, car.z - lock.ez) > 5)
+      )
+        this.rbLock.set(key, null);
     }
     for (const d of this.drives)
       this.drive(d, dt, t, others, walkers, ahead, stopIn);
@@ -430,7 +491,7 @@ export class Ambient {
     let dh = h - c.heading;
     dh = Math.atan2(Math.sin(dh), Math.cos(dh));
     c.heading += dh * Math.min(1, dt * 8);
-    if (d.s < d.path.len - 0.05) return;
+    if (d.path.len - d.s > 0.25) return; // arrived (stopping leaves a few cm to go)
     if (d.phase === "in") {
       d.phase = "parked";
       d.until = t + 25 + noise(46, d.dx, Math.floor(t)) * 40;
