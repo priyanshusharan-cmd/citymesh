@@ -5,10 +5,10 @@ import {
   type Action,
   type Pattern,
   noise,
-} from "../sim/model";
-import { simulate } from "../sim/engine";
-import { sweep } from "../sim/research";
-import { recommend } from "../sim/routing";
+} from "../../sim/model";
+import { water } from "../../sim/water";
+
+import { recommend } from "../../sim/routing";
 type Job = {
   seed: number;
   actions: Action[];
@@ -20,7 +20,7 @@ self.onmessage = ({ data }: { data: Job }) => {
   try {
     const { seed, actions, study, trial, failed } = data;
     if (study) {
-      const samples = sweep(
+      const samples = water.sweep(
         seed,
         study.count,
         study.pattern ? [study.pattern] : undefined,
@@ -28,7 +28,7 @@ self.onmessage = ({ data }: { data: Job }) => {
       );
       self.postMessage({ samples });
     } else {
-      const c = city(seed);
+      const c = water.mesh(seed) as ReturnType<typeof city>;
       if (failed) {
         self.postMessage({ advice: recommend(c, failed) });
         return;
@@ -45,7 +45,7 @@ self.onmessage = ({ data }: { data: Job }) => {
         );
       }
       self.postMessage({
-        runs: modes.map((mode) => simulate(seed, mode, actions, c)),
+        runs: modes.map((mode) => water.simulate(seed, mode, actions, c)),
       });
     }
   } catch (err) {

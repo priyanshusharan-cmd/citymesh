@@ -643,3 +643,51 @@ footer {
     font-size: 11px;
   }
 }
+
+.scenario-switch {
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+  align-items: center;
+}
+.scenario-switch a {
+  color: var(--muted, #b4cad6);
+  text-decoration: none;
+  padding: 6px;
+}
+.scenario-switch a[aria-current] {
+  color: #42e8ff;
+  border-bottom: 1px solid #42e8ff;
+}
+.scenario-pending {
+  position: absolute;
+  left: 5%;
+  top: 28%;
+  max-width: 480px;
+  background: #050c15;
+  padding: 24px;
+}
+.scenario-pending h1 {
+  font-size: 24px;
+}
+.empty-metrics {
+  position: absolute;
+  bottom: 24px;
+  left: 5%;
+  right: 5%;
+  padding: 16px;
+  border-top: 1px solid #42e8ff;
+  color: #b4cad6;
+}
+@media (max-width: 740px) {
+  .scenario-switch {
+    gap: 2px;
+    font-size: 9px;
+  }
+  header .place {
+    display: none;
+  }
+  .scenario-pending {
+    right: 5%;
+  }
+}

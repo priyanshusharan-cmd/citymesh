@@ -1,4 +1,4 @@
-const voices = import.meta.glob("./narration/*.mp3", {
+const voices = import.meta.glob("../water/narration/*.mp3", {
   query: "?url",
   import: "default",
   eager: true,
@@ -14,7 +14,7 @@ export class Soundtrack {
   }
   cue(i: number, offset: number, voice: boolean, sound: boolean) {
     if (i !== this.track) {
-      this.voice.src = voices["./narration/" + i + ".mp3"];
+      this.voice.src = voices["../water/narration/" + i + ".mp3"];
       this.track = i;
     }
     this.voice.pause();

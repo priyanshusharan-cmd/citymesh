@@ -15,10 +15,10 @@ import {
   Mouse,
 } from "lucide-react";
 import { gsap } from "gsap";
-import { Soundtrack } from "./sound";
-import { archive, seconds } from "./data";
-import { Curve } from "./Lab";
-import { nameOf } from "../sim/model";
+import { Soundtrack } from "../shell/sound";
+import { archive, seconds } from "../shell/data";
+import { Curve } from "../shell/Lab";
+import { nameOf } from "../../sim/model";
 import script from "./chapters.json";
 import "./story.css";
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -243,7 +243,7 @@ export default function Story({
             <div className="readings">
               {incident.alarm!.evidence.slice(0, 3).map((o) => (
                 <div key={o.id}>
-                  {nameOf(o.id)} <b>−{(3.2 - o.bar).toFixed(2)} bar</b>
+                  {nameOf(o.id)} <b>−{(3.2 - o.value).toFixed(2)} bar</b>
                 </div>
               ))}
               <p>

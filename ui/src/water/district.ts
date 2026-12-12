@@ -1,5 +1,5 @@
 import * as T from "three";
-import { noise } from "../sim/model";
+import { noise } from "../../sim/model";
 // One instanced block model. Roof details, glowing setbacks, trees and
 // arterial lighting remain at the same coordinates across every camera.
 type Box = [number, number, number, number, number, number, number];
