@@ -12,7 +12,7 @@ import {
 import { StreetWorld, demand } from "../sim/street/world";
 import { SENSORS, GATEWAYS, bayOf, streetMesh } from "../sim/street/mesh";
 import { Belief, FREE_FRESH } from "../sim/street/estimate";
-import { lossLevels, patterns, strategies } from "../sim/street/types";
+import { lossLevels, patterns, strategies } from "../sim/core";
 
 const run = simulate(42, "Full", signature());
 

@@ -6,7 +6,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Car } from "../../sim/street/traffic";
 import { C, paints, scene } from "./palette";
 
-const MAX = 160;
+const MAX = 240;
 const WHEEL_R = 0.34;
 
 function profile(points: [number, number][], width: number, bevel: number) {
@@ -230,7 +230,7 @@ export class Cars {
     const blinkOn = Math.floor(now * 2.8) % 2 === 0;
     const seen = new Set<number>();
     for (const car of cars) {
-      if (car.mode === "loop" || n >= MAX) continue;
+      if (car.mode === "loop" || car.mode === "queued" || n >= MAX) continue;
       seen.add(car.id);
       const st = this.state.get(car.id) ?? {
         pitch: 0,

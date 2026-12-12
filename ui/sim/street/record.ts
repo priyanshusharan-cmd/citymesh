@@ -3,7 +3,7 @@
 // Run from ui/: npx tsx sim/street/record.ts
 import { writeFileSync, mkdirSync } from "node:fs";
 import { simulate, signature, stats } from "./index";
-import { strategies } from "./types";
+import { strategies } from "../core";
 
 const seed = 42;
 const runs = Object.fromEntries(

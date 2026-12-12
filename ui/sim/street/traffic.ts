@@ -1,8 +1,9 @@
 // Cars on the street: drive in the lane, parallel-park, wait, pull out, leave.
 // Pure kinematics with a fixed step, so the browser and the headless sweep
 // produce exactly the same arrivals and departures for a seed.
-import { noise } from "./core";
+import { noise } from "../core";
 import { bays, bayOf, LANE_OFFSET, STREET_Z, PER_SIDE, bayId } from "./mesh";
+import { SIGNAL_X, STOP_BACK, light } from "./signals";
 
 type Pt = [number, number];
 export type Path = { pts: Pt[]; cum: number[]; len: number };
@@ -14,7 +15,8 @@ export type CarMode =
   | "parked"
   | "waiting" // indicator on, waiting for a gap to pull out
   | "pullout" // leaving the bay
-  | "loop"; // off screen, driving round the block to try another street
+  | "loop" // off screen, driving round the block to try another street
+  | "queued"; // off screen at the entry, waiting for a green and a clear lane
 
 export type Car = {
   id: number;
@@ -48,9 +50,10 @@ const CRUISE = 8.3; // 30 km/h
 const REVERSE = 1.7;
 const ACCEL = 2.2;
 const DECEL = 4.5;
-const EDGE = 74; // cars appear and vanish here, off the end of the bays
+const EDGE = 120; // cars turn in from, and out to, the outer cross roads here
 const LOOP_TIME = 14; // seconds to go round the block
 const MAX_TRIES = 3;
+const JUNCTION_HALF = 6; // half the width of a cross road
 
 function poly(pts: Pt[]): Path {
   const cum = [0];
@@ -231,7 +234,8 @@ export class Traffic {
     car.x = car.px = -dir * EDGE;
     car.z = car.pz = car.lane;
     car.heading = car.ph = dir === 1 ? 0 : Math.PI;
-    car.mode = "drive";
+    // Turn in only on a green with room in the lane (step), never into a busy junction.
+    car.mode = "queued";
     car.s = 0;
     let target: number | null = null;
     if (wanted !== undefined && this.free(wanted)) target = wanted;
@@ -281,7 +285,10 @@ export class Traffic {
 
   private inLane(c: Car) {
     return (
-      c.mode !== "parked" && c.mode !== "loop" && Math.abs(c.z - c.lane) < 1.3
+      c.mode !== "parked" &&
+      c.mode !== "loop" &&
+      c.mode !== "queued" &&
+      Math.abs(c.z - c.lane) < 1.3
     );
   }
 
@@ -310,6 +317,31 @@ export class Traffic {
     return { gap, busy };
   }
 
+  // Fastest speed that lets the car stop at the next red (or an amber it can
+  // still stop for). Cars already over the stop line carry on and clear the junction.
+  // A car also waits at a green if the car ahead would leave it stuck inside the
+  // junction: nobody blocks the box.
+  private signal(car: Car, now: number, gap: number) {
+    let limit = Infinity;
+    const front = car.x * car.dir + LENGTH / 2;
+    for (const jx of SIGNAL_X) {
+      const d = jx * car.dir - (JUNCTION_HALF + STOP_BACK) - front;
+      // Up to 3 m over the line still counts as "at the line": a car that
+      // overshoots while braking waits there rather than running the red.
+      if (d < -3 || d > 45) continue;
+      const l = light("ew", jx, now);
+      // A slow car (pulling out, creeping in a queue) would not clear the box
+      // before the cross traffic's green, so it treats amber as red.
+      const canStop =
+        car.v < 5 || car.v * car.v <= 2 * DECEL * Math.max(0, d) + 1;
+      const exitRoom = 2 * (JUNCTION_HALF + STOP_BACK) + LENGTH + 1.5;
+      const blocked = gap - d < exitRoom;
+      if (l === "red" || ((l === "amber" || blocked) && canStop))
+        limit = Math.min(limit, Math.sqrt(2 * DECEL * Math.max(0, d)));
+    }
+    return limit;
+  }
+
   private clearToPullOut(car: Car) {
     const b = bays[car.target!];
     const p = b.x * b.dir;
@@ -325,6 +357,20 @@ export class Traffic {
       car.px = car.x;
       car.pz = car.z;
       car.ph = car.heading;
+      if (car.mode === "queued") {
+        const roomy = !this.cars.some(
+          (o) =>
+            o !== car &&
+            this.inLane(o) &&
+            o.lane === car.lane &&
+            Math.abs(o.x - car.x) < 16,
+        );
+        if (roomy && light("ew", car.x, now) === "green") {
+          car.mode = "drive";
+          car.v = CRUISE * 0.6;
+        }
+        continue;
+      }
       if (car.mode === "loop") {
         if (now >= car.loopUntil) {
           const pick = this.choose(car);
@@ -366,6 +412,7 @@ export class Traffic {
         const { gap, busy } = this.leader(car);
         const room = gap - (busy ? 7 : 1.6);
         target = Math.min(target, room <= 0 ? 0 : Math.sqrt(2 * DECEL * room));
+        target = Math.min(target, this.signal(car, now, gap));
       }
       const dv = Math.max(-DECEL * dt, Math.min(ACCEL * dt, target - car.v));
       car.v = Math.max(0, car.v + dv);

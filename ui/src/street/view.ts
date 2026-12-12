@@ -7,28 +7,26 @@ import type { StreetWorld } from "../../sim/street/world";
 import {
   BAY_DEPTH,
   BAY_LEN,
-  END_X,
   GATEWAYS,
-  PER_SIDE,
-  ROAD_HALF,
   SENSORS,
   STREET_Z,
   bays,
 } from "../../sim/street/mesh";
 import { Ambient } from "./ambient";
 import { Cars } from "./cars";
+import { People } from "./people";
+import { Props } from "./props";
 import { buildCity, type City } from "./city";
+import { REACH, roadGeometry } from "./roads";
 import { POLE, Radio, sitePos } from "./radio";
 import { C, mix, scene as S } from "./palette";
+
+const DUSK_SUN = new THREE.Color("#ffad6b");
+const DUSK_SKY = new THREE.Color("#f2a77c");
 
 export type Lens = "street" | "radio" | "signs";
 export type Pick =
   { kind: "bay"; id: number } | { kind: "car"; id: number } | null;
-
-const KERB = ROAD_HALF + BAY_DEPTH; // 6.4 m from the centre line to the kerb
-const WALK = 3; // pavement width
-const X0 = -86,
-  X1 = 86; // drawn street length
 
 // Night factor for an hour of the day: 0 in daylight, 1 at night.
 export function nightOf(hour: number) {
@@ -45,26 +43,17 @@ function flat(w: number, d: number, x: number, y: number, z: number) {
     .translate(x, y, z)
     .toNonIndexed();
 }
-function slab(
-  w: number,
-  h: number,
-  d: number,
-  x: number,
-  y: number,
-  z: number,
-) {
-  return new THREE.BoxGeometry(w, h, d)
-    .translate(x, y + h / 2, z)
-    .toNonIndexed();
-}
 
 export class StreetView {
   readonly renderer: THREE.WebGLRenderer;
-  readonly camera = new THREE.PerspectiveCamera(34, 1, 1, 700);
+  readonly camera = new THREE.PerspectiveCamera(34, 1, 1, 900);
   readonly controls: OrbitControls;
   private scene = new THREE.Scene();
   private hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1);
   private sun = new THREE.DirectionalLight(0xffffff, 1);
+  private moon = new THREE.DirectionalLight("#9fb6ff", 0);
+  private props = new Props();
+  private people = new People();
   readonly cars: Cars;
   readonly radio: Radio;
   private city!: City;
@@ -117,21 +106,28 @@ export class StreetView {
     host.appendChild(this.renderer.domElement);
 
     this.scene.background = S.sky.clone();
-    this.scene.fog = new THREE.Fog(S.sky.clone(), 170, 360);
+    this.scene.fog = new THREE.Fog(S.sky.clone(), 190, 420);
     this.hemi.color = mix("#ffffff", "#b9d3e6", 0.6);
     this.hemi.groundColor = S.grassDark.clone();
     this.sun.position.set(-50, 95, 60);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.mapSize.set(3072, 3072);
     const sc = this.sun.shadow.camera;
-    sc.left = -95;
-    sc.right = 95;
-    sc.top = 70;
-    sc.bottom = -70;
+    sc.left = -150;
+    sc.right = 150;
+    sc.top = 120;
+    sc.bottom = -120;
     sc.far = 260;
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.04;
-    this.scene.add(this.hemi, this.sun);
+    this.moon.position.set(-80, 150, -60);
+    this.scene.add(
+      this.hemi,
+      this.sun,
+      this.moon,
+      this.props.group,
+      this.people.group,
+    );
 
     this.buildStatic();
 
@@ -236,14 +232,14 @@ export class StreetView {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.minDistance = 22;
-    this.controls.maxDistance = 230;
+    this.controls.maxDistance = 320;
     this.controls.maxPolarAngle = 1.22;
     this.controls.screenSpacePanning = false;
     this.controls.addEventListener("change", () => {
       // Keep the target over the district so the street can't be lost off screen.
       const t = this.controls.target;
-      t.x = THREE.MathUtils.clamp(t.x, -70, 70);
-      t.z = THREE.MathUtils.clamp(t.z, -45, 45);
+      t.x = THREE.MathUtils.clamp(t.x, -140, 140);
+      t.z = THREE.MathUtils.clamp(t.z, -110, 110);
       t.y = 0;
     });
     this.home(false);
@@ -372,24 +368,34 @@ export class StreetView {
     }
     this.controls.update();
 
-    // ---- light follows the clock ----
-    const night = nightOf(w.hour);
-    // Night shifts colour and turns lights on; the street must stay readable.
+    // ---- light follows the clock: a sun that rises in the east (+x) at 06:00,
+    // passes a little to the south, and sets in the west at 19:00 ----
+    const arc = (Math.PI * (w.hour - 6)) / 13;
+    const el = Math.sin(arc); // the sun's height; below 0 at night
+    const day = THREE.MathUtils.smoothstep(el, -0.08, 0.22);
+    const warm = day * (1 - THREE.MathUtils.smoothstep(el, 0.05, 0.4)); // dawn, dusk
+    const night = 1 - day;
     // A data lens dims the world a little, so routes and signs carry the frame.
     const dimTo = this.lens === "street" ? 1 : 0.55;
     this.dim += (dimTo - this.dim) * (this.reduced ? 1 : 1 - Math.exp(-dt * 5));
-    this.hemi.intensity = (1.5 - 1.05 * night) * this.dim;
-    this.sun.intensity = (2.4 - 2.1 * night) * this.dim;
-    this.sun.color
-      .copy(mix("#ffffff", C.amber, 0.14))
-      .lerp(mix(C.night, C.blue, 0.7), night);
+    this.sun.position.set(
+      Math.cos(arc) * 170,
+      Math.max(el, 0.06) * 200 + 8,
+      70,
+    );
+    this.sun.intensity = 2.5 * day * this.dim;
+    this.sun.color.set("#fff4e6").lerp(DUSK_SUN, warm);
+    this.moon.intensity = 0.5 * night * this.dim;
+    this.hemi.intensity = (0.3 + 1.2 * day) * this.dim;
     const sky = this.scene.background as THREE.Color;
     sky
-      .copy(S.sky)
-      .lerp(S.skyNight, night)
+      .copy(S.skyNight)
+      .lerp(S.sky, day)
+      .lerp(DUSK_SKY, warm * 0.55)
       .multiplyScalar(0.45 + 0.55 * this.dim);
     (this.scene.fog as THREE.Fog).color.copy(sky);
     this.city.setNight(night);
+    this.props.update(w.t, night);
     for (const pool of this.lampPools)
       (pool.material as THREE.MeshBasicMaterial).opacity = 0.3 * night;
 
@@ -459,7 +465,8 @@ export class StreetView {
     const ghost = this.lens === "street" ? 1 : 0.28;
     const ease = this.reduced ? 1 : 1 - Math.exp(-dt * 6);
     this.cars.ghost += (ghost - this.cars.ghost) * ease;
-    this.ambient.update(simDt, w.traffic.cars);
+    this.people.update(simDt, w.t, this.reduced);
+    this.ambient.update(simDt, w.t, w.traffic.cars, this.people.walkers);
     this.cars.update(
       [...w.traffic.cars, ...this.ambient.cars],
       alpha,
@@ -514,65 +521,11 @@ export class StreetView {
       this.scene.add(mesh);
       return mesh;
     };
-    add([flat(420, 340, 0, -0.02, 0)], std(S.plaza));
+    add([flat(2 * REACH + 200, 2 * REACH + 200, 0, -0.02, 0)], std(S.plaza));
 
-    const asphalt: THREE.BufferGeometry[] = [],
-      lane: THREE.BufferGeometry[] = [],
-      walk: THREE.BufferGeometry[] = [],
-      kerb: THREE.BufferGeometry[] = [],
-      paint: THREE.BufferGeometry[] = [];
-    const crossX = [-54, 54];
-    for (const z0 of STREET_Z) {
-      asphalt.push(flat(X1 - X0, 2 * ROAD_HALF, 0, 0, z0));
-      for (const s of [-1, 1]) {
-        lane.push(
-          flat(
-            X1 - X0,
-            BAY_DEPTH,
-            0,
-            0.005,
-            z0 + s * (ROAD_HALF + BAY_DEPTH / 2),
-          ),
-        );
-        // Pavement and kerb, broken where the cross roads meet the street.
-        for (const [a, b] of [
-          [X0, -60],
-          [-48, 48],
-          [60, X1],
-        ]) {
-          walk.push(
-            slab(b - a, 0.14, WALK, (a + b) / 2, 0, z0 + s * (KERB + WALK / 2)),
-          );
-          kerb.push(
-            slab(b - a, 0.16, 0.22, (a + b) / 2, 0, z0 + s * (KERB + 0.11)),
-          );
-        }
-        // Parking lane edge and bay dividers.
-        paint.push(flat(2 * END_X, 0.12, 0, 0.012, z0 + s * ROAD_HALF));
-        for (let k = 0; k <= PER_SIDE; k++)
-          paint.push(
-            flat(
-              0.12,
-              BAY_DEPTH - 0.3,
-              -END_X + k * BAY_LEN,
-              0.012,
-              z0 + s * (ROAD_HALF + BAY_DEPTH / 2 + 0.15),
-            ),
-          );
-      }
-      // Centre line: dashes.
-      for (let x = X0; x < X1; x += 6)
-        paint.push(flat(3, 0.14, x + 1.5, 0.012, z0));
-      // Zebra crossings between the last bay and the cross road.
-      for (const cx of [-46, 46])
-        for (let k = -3; k <= 3; k++)
-          paint.push(flat(2.4, 0.55, cx, 0.013, z0 + k * 1.15));
-    }
-    for (const x of crossX) {
-      asphalt.push(flat(12, 240, x, 0.002, 0));
-      for (let z = -118; z < 118; z += 6)
-        paint.push(flat(0.14, 3, x, 0.013, z + 1.5));
-    }
+    const { asphalt, lane, walk, kerb, paint, hedge, grass } = roadGeometry();
+    add(hedge, std(S.leaf[2], 0.9), { cast: true, receive: true });
+    add(grass, std(S.grass));
     add(asphalt, std(S.asphalt, 0.9));
     add(lane, std(S.lane, 0.92));
     add(walk, std(S.sidewalk));
@@ -587,7 +540,7 @@ export class StreetView {
       }),
     );
 
-    this.city = buildCity(this.scene, X0, X1);
+    this.city = buildCity(this.scene);
 
     // Lamp posts that carry the two gateways.
     for (const g of GATEWAYS) {

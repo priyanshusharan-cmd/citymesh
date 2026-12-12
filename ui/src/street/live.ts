@@ -3,7 +3,7 @@
 // metric strip can compare them second by second.
 import { StreetWorld, STEP, DEADLINE } from "../../sim/street/world";
 import { bays, label, PER_SIDE, SENSORS, STREETS } from "../../sim/street/mesh";
-import type { Action, Strategy } from "../../sim/street/types";
+import type { Action, Strategy } from "../../sim/core";
 
 export const NAMES: Record<Strategy, string> = {
   Reactive: "Reactive",
@@ -66,7 +66,7 @@ export class Live {
   other: StreetWorld;
   speed = 1;
   playing = true;
-  dayRun = false;
+  dayRun = true; // the clock runs from the start, so the day-night cycle shows
   private acc = 0;
   private feedFrom = 0;
   private rowId = 0;

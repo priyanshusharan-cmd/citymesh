@@ -1,7 +1,7 @@
 // StreetMesh world: cars (traffic.ts), bay sensors, the radio mesh and the signs.
 // One fixed step drives everything, so the live view, the recordings and the
 // sweep all come from the same code and repeat exactly for a seed.
-import { advertise, noise, send, spare } from "./core";
+import { advertise, noise, send, spare } from "../core";
 import { Belief, type Report } from "./estimate";
 import {
   GATEWAYS,
@@ -13,7 +13,7 @@ import {
   zoneOf,
 } from "./mesh";
 import { Traffic, type Car } from "./traffic";
-import type { Action, BayView, EventRow, Mesh, Strategy, Trial } from "./types";
+import type { Action, BayView, EventRow, Mesh, Strategy, Trial } from "../core";
 
 export const STEP = 0.1; // seconds per simulation step
 export const DEADLINE = 30; // a bay change must reach the sign within 30 s

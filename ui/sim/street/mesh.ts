@@ -1,7 +1,7 @@
 // StreetMesh layout: three parallel streets, parking bays along both kerbs.
 // Scale: 1 scene unit = 1 metre. x runs east, z runs south, y is up.
 // The geometry is stylised (Commercial Street area, Bengaluru), not a survey.
-import type { Mesh, MeshSite } from "./types";
+import type { Mesh, MeshSite } from "../core";
 
 export const STREETS = ["Commercial St", "Dispensary Rd", "Kamaraj Rd"];
 export const STREET_Z = [-26, 0, 26]; // street centre lines
