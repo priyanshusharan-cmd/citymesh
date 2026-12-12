@@ -1,9 +1,16 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import App from "./App";
-import { ScenarioSwitch } from "./ScenarioSwitch";
-import District from "./District";
+
+// The parking scenario loads on first visit, so the water scenario starts as fast as before.
+const StreetScenario = lazy(() => import("../street/mount"));
+
+const TITLES = {
+  water: "HydraMesh — Basavanagudi, Bengaluru",
+  street: "StreetMesh — Commercial Street, Bengaluru",
+};
+
 export default function Shell() {
-  const [scenario, setScenario] = useState(
+  const [scenario, setScenario] = useState<"water" | "street">(
     location.hash === "#street" ? "street" : "water",
   );
   useEffect(() => {
@@ -12,25 +19,22 @@ export default function Shell() {
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
   }, []);
+  useEffect(() => {
+    document.title = TITLES[scenario];
+  }, [scenario]);
   if (scenario === "water") return <App />;
   return (
-    <main className="workspace street-stub">
-      <District />
-      <header>
-        <span className="brand">StreetMesh</span>
-        <ScenarioSwitch />
-      </header>
-      <section className="scenario-pending">
-        <h1>Parking · StreetMesh</h1>
-        <p>StreetMesh scenario loading from the streetmesh branch</p>
-        <p>
-          Synthetic teaching model. Parking metrics will appear when the view
-          module is connected.
-        </p>
-      </section>
-      <section className="empty-metrics" aria-label="Parking metrics">
-        No parking run loaded
-      </section>
-    </main>
+    <Suspense
+      fallback={
+        <main
+          aria-busy="true"
+          style={{ display: "grid", placeItems: "center", color: "#9fb4c4" }}
+        >
+          Loading the parking street
+        </main>
+      }
+    >
+      <StreetScenario />
+    </Suspense>
   );
 }
