@@ -1,292 +1,232 @@
-# HydraMesh contract, v1.0
+# Mesh contract, v2.0
 
-This file is the **only** thing that connects the `engine` branch and the `ui` branch.
-If it is written here, both sides can rely on it. If it isn't, neither side may assume it.
+This file is the **only** agreement between the two branches. If something is written here, both sides can rely on it.
+If it isn't written here, neither side may assume it.
 
-- **Engine** (Python, owner: Priyanshu): simulates the city and emits events.
-- **UI** (React, owner: Abdul): draws the events and sends commands.
-- **Shared Python interfaces** (section 7): where Abdul's Python modules (hydraulics, experiments) meet the engine.
+**v2.0 replaces v1.0.** v1.0 split the work into a Python engine and a React UI. Abdul has since built a complete,
+tested TypeScript simulation and app (`hydramesh` branch, commit `8b6f61d`). v2.0 makes that app the base and
+drops the Python server. There is now **one app with two city scenarios** on a shared self-healing core:
 
-Changing this file: see [section 9](#9-changing-the-contract).
+| Scenario | City service | What an "event" is | Deadline | Owner |
+|---|---|---|---|---|
+| **HydraMesh** (`water`) | Water-pipe pressure sensors, Basavanagudi | A leak | 5 s | Abdul |
+| **StreetMesh** (`street`) | In-ground parking sensors, Commercial Street area | A bay changing state (car arrives or leaves) | 30 s | Priyanshu |
 
----
+Both scenarios use the same mesh, the same healing ladder, the same strategies, the same metrics, the same
+failure sweep and the same screens. That is the pitch: **one healing core, two city services, measured the same way.**
 
-## 1. Units, IDs and time
-
-| Thing | Rule | Example |
-|---|---|---|
-| Sensor / relay node | `N` + 3 digits | `N007` |
-| Gateway | `GW` + digit | `GW1`, `GW2` |
-| Corridor (street, risk zone) | `C` + digit | `C3` |
-| Pipe junction | `J` + 2 digits | `J14` |
-| Pipe segment | `P` + 2 digits | `P07` |
-| Alert | `A` + 4 digits | `A0012` |
-| Packet | `K` + 6 digits | `K000431` |
-| Position | metres in a local frame, `x` → east, `y` → north, origin bottom-left | `{"x": 412.5, "y": 860}` |
-| Pressure | bar, float | `2.84` |
-| Time `t` | simulated seconds since start, float | `125.4` |
-| Percentages | floats 0–1 in data, never 0–100 | `0.94` |
-
-IDs are stable for a given `seed`. The UI never invents IDs.
+Changing this file: see [section 9](#9-changing-the-contract). TypeScript types: [`types.ts`](types.ts).
 
 ---
 
-## 2. The city: `city.json`
+## 1. Layout and ownership
 
-Sent once at start (`GET /city`, or the first line of a recording). The engine generates it from a seed.
+Everything lives in `ui/` (Vite, React 19, TypeScript, Three.js). No server, no Python and no network at runtime.
 
-```jsonc
-{
-  "v": "1.0",
-  "seed": 42,
-  "name": "Basavanagudi (stylised)",
-  "bounds": { "w": 3000, "h": 2000 },
-  "corridors": [ { "id": "C1", "name": "Bull Temple Road" } ],
-  "nodes": [
-    { "id": "N001", "kind": "sensor", "x": 120, "y": 340, "corridor": "C1", "segment": "P01" },
-    { "id": "GW1", "kind": "gateway", "x": 0, "y": 1000, "corridor": null, "segment": null }
-  ],
-  "radio_links": [ { "a": "N001", "b": "N002", "quality": 0.92 } ],
-  "junctions": [ { "id": "J01", "x": 100, "y": 340 } ],
-  "segments": [
-    { "id": "P01", "from": "J01", "to": "J02", "length_m": 240, "corridor": "C1", "sensors": ["N001", "N002"] }
-  ]
-}
+```
+ui/sim/core/     mesh types, routing, spare search, radio timing, advisor, metrics helpers   Abdul
+ui/sim/water/    HydraMesh: pipes, pressure model, inference, water engine, water sweep    Abdul
+ui/sim/street/   StreetMesh: bays, cars, link shadowing, street summaries, street engine   Priyanshu
+ui/src/shell/    header, scenario switch, timeline, metric strip, tools, panels, Lab, story player   Abdul
+ui/src/water/    water scene layers, water inspector, water chapters                       Abdul
+ui/src/street/   street scene layers, street inspector, street chapters                    Priyanshu
+ui/tests/        water and core tests (Abdul); street*.test.ts (Priyanshu)
+ui/recordings/   judge.json (water, Abdul); street.json (street, Priyanshu)
 ```
 
-- `kind` is `"sensor"` or `"gateway"`. Every sensor is also a relay.
-- `quality` is the link's delivery probability, 0–1.
-- `segment` on a node is the pipe segment it measures.
-- Corridor names are labels only; the grid is a stylised model, **not the real pipe network**.
+- Each side edits only its own folders. Shared folders (`ui/sim/core/`, `ui/src/shell/`) belong to Abdul. Priyanshu
+  asks for changes to them through his status file, or in a PR that Abdul approves.
+- `ui/package.json` and the build config belong to Abdul. Priyanshu adds no dependencies without asking.
 
 ---
 
-## 3. Events: engine → UI
+## 2. The mesh
 
-One JSON object per line (JSONL) in recordings; one JSON object per WebSocket message when live.
+The shared core never knows which scenario it is running.
 
-### Envelope (every event)
-
-```jsonc
-{ "v": "1.0", "seq": 1042, "t": 125.4, "type": "route_changed", ... }
+```ts
+type MeshSite = { id: number; x: number; z: number; zone: number; kind: "sensor" | "gateway" };
+type Mesh = { sites: MeshSite[]; radio: number[][]; sensors: number[]; gateways: number[] };
 ```
 
-`seq` increases by 1 with every event and never repeats in a run. The UI ignores types it doesn't know
-(so the engine can add event types in a minor version without breaking it).
-
-### Event types
-
-| `type` | Payload fields | When |
-|---|---|---|
-| `sim_started` | `seed`, `strategy`, `scenario` | First event of a run |
-| `node_failed` | `node`, `cause`: `random` \| `corridor` \| `targeted` \| `trench` \| `manual` \| `battery` | A node dies |
-| `node_restored` | `node`, `cause`: `manual` \| `advisor` \| `repair` | A node comes back |
-| `gateway_failed` / `gateway_restored` | `gateway` | Gateway state changes |
-| `link_changed` | `a`, `b`, `quality` | Link quality changes; `0` means down |
-| `permit` | `corridor`, `start_t`, `end_t` | A roadwork permit is published |
-| `route_changed` | `node`, `next_hop`, `path` (node IDs ending in a gateway, or `[]`), `rung`, `reason` | A node changes its route |
-| `packet` | `id`, `kind`: `routine` \| `alert` \| `control`, `origin`, `path`, `sent_t`, `outcome`: `delivered` \| `dropped` \| `buffered`, `latency_s` (null unless delivered), `dropped_at` (null unless dropped) | A packet finishes. The UI animates `path` |
-| `zone_isolated` | `zone_id`, `nodes` | A set of live nodes loses every path to every gateway |
-| `zone_reconnected` | `zone_id`, `nodes`, `replayed` (count of buffered packets sent) | That set gets a path back |
-| `alert` | `id`, `segment`, `state`, `evidence`, `latency_s`, `on_time` | The control room learns something about a leak |
-| `segment_state` | `segment`, `state` | A pipe segment's watch state changes |
-| `advisor` | `candidates`: `[{ "node", "predicted_gain" }]` sorted best first, `metric`: `"pipe_watched"` | Answer to `ask_advisor` |
-| `metrics` | see below | Every 1 s of simulated time |
-| `truth_leak` | `segment`, `magnitude`, `start_t` | **Ground truth.** See rule below |
-| `sim_ended` | `summary` (same fields as a results row, section 6) | Last event |
-
-**`rung`** (which step of the healing ladder): `0` normal · `1` pre-heal · `2` risk-aware spare ·
-`3` local repair · `4` pressure inference · `5` blind spot.
-
-**`reason`**: `startup` · `ack_timeout` · `pre_heal` · `rediscovery` · `restored` · `permit_ended`.
-
-### Alerts: the three states
-
-```jsonc
-{
-  "type": "alert", "id": "A0012", "segment": "P07",
-  "state": "suspected",            // "direct" | "suspected" | "insufficient"
-  "evidence": {
-    "sensors": [ { "node": "N041", "drop_bar": -0.31 }, { "node": "N052", "drop_bar": -0.27 } ],
-    "strength": "high"             // "low" | "medium" | "high"
-  },
-  "latency_s": 2.7, "on_time": true
-}
-```
-
-- `direct`: a sensor on that segment reported over radio. `evidence.sensors` holds that sensor.
-- `suspected`: inferred from pressure on neighbouring segments.
-- `insufficient`: the engine knows the segment is unwatched and has no usable evidence.
-- **No confidence percentage in v1.** Only `strength`. (A percentage is added only after validation.)
-
-### Segment watch states
-
-`segment_state.state` is one of `watched` · `direct_leak` · `suspected_leak` · `blind`.
-**`blind` is never drawn as healthy.**
-
-### Metrics event
-
-```jsonc
-{ "type": "metrics", "t": 300,
-  "awareness": 0.94, "awareness_direct": 0.71, "awareness_inferred": 0.23,
-  "pipe_watched": 0.88, "alive": 0.85, "reachable": 0.79,
-  "control_bytes_per_min": 3120, "false_alarms": 0, "recovery_s": 1.2 }
-```
-
-`recovery_s` is the mean over failures so far, or `null` if none yet.
-
-### The ground-truth rule
-
-`truth_leak` exists so the UI can draw "where the leak really was" **after** an incident, in replay and the
-Research Lab. Rules:
-1. The inference code in the engine **never reads** the leak schedule. Tests enforce this.
-2. The UI shows truth only when the "Reveal truth" toggle is on, or in replay.
+- IDs are dense integers `0..n-1`. Sensors come first and gateways last. `sites[i].id === i`.
+- `radio[i]` lists radio neighbours, and links are symmetric. Every sensor is also a relay.
+- `zone` is the shared-risk group: one street or corridor that a single trench, flood or resurfacing job can take out together.
+- `x` and `z` are scene units on the ground plane (`y` is up). Each scenario states its scale in its README.
+- Display names come from the scenario's `label(id)`, e.g. `S036` or `GW West` for water and `B-07` or `GW Lamp 2` for street. The core never formats names.
+- Same seed means the same mesh, every time.
 
 ---
 
-## 4. Commands: UI → engine
+## 3. Shared core API (Abdul owns, both call)
 
-Sent over the WebSocket as JSON. The engine answers with normal events (for example `node_failed`), plus an
-`ack` event `{ "type": "ack", "cmd_id": "...", "ok": true, "error": null }`.
+These are generalised from `sim/routing.ts` in `8b6f61d`. The behaviour stays the same and the hard-coded ids `120`/`121` go away.
 
-| `cmd` | Fields | Effect |
-|---|---|---|
-| `reset` | `seed`, `strategy` | Start a fresh run |
-| `pause` / `resume` | – | Pause the simulation clock |
-| `speed` | `x` (0.25–16) | Simulation speed |
-| `set_strategy` | `strategy` | Switch routing strategy (same seed) |
-| `kill_node` / `restore_node` | `node` | Kill or restore one node |
-| `kill_gateway` / `restore_gateway` | `gateway` | Same for a gateway |
-| `dig_trench` | `corridor`, `segment` (optional) | Kill the corridor's relays and crack a pipe |
-| `fail_region` | `polygon`: `[[x, y], ...]` | Kill every node inside the polygon |
-| `set_failure` | `pct` (0–0.5), `mode`: `random` \| `corridor` \| `targeted` | Apply a failure level |
-| `inject_leak` | `segment`, `magnitude` (bar drop at the leak, 0.1–1.0) | Start a leak |
-| `demand_spike` | `corridor`, `factor` | Normal demand surge (false-alarm test) |
-| `publish_permit` | `corridor`, `start_t`, `end_t` | Roadwork permit |
-| `ask_advisor` | – | Engine replies with an `advisor` event |
-
-Every command carries `cmd_id` (any unique string from the UI).
-
-**Strategy names:** `reactive` · `disjoint` · `risk_aware` · `hydramesh`.
-
----
-
-## 5. Transport
-
-| What | Where |
+| Function | Does |
 |---|---|
-| Live events + commands | WebSocket `ws://localhost:8000/ws` |
-| City | `GET http://localhost:8000/city` |
-| Experiment results | `GET http://localhost:8000/results` (CSV, section 6) |
-| Health | `GET http://localhost:8000/health` → `{ "ok": true, "contract": "1.0" }` |
-| Recordings (offline) | `contract/samples/*.jsonl`: line 1 is `{"type":"city", ...city.json}`, then events |
+| `advertise(mesh, blocked)` | Gateway flood → for every site, the shortest path to a gateway (`[]` if none). The path starts at the site and ends at a gateway. |
+| `spare(mesh, path, down, { diverse, groups })` | Pre-computed backup path that avoids the primary's relays. When `diverse` is set, it also charges for the same zone (+5) and for learned co-failure groups (+8). |
+| `send(path, seed, epoch, loss, onAir, start)` | Hop-by-hop delivery with 3 tries, a 74 ms hop and a 120 ms ACK penalty. `loss(u, v)` returns the loss probability of the link, so the scenario decides what makes a link bad: water uses trench fade, street uses parked cars. |
+| `coverage(mesh, paths, near)` | Sites that are watched: connected, or within `near(i)` of a connected sensor. |
+| `recommend(mesh, failed, near)` | Ranks failed sites by how much coverage restoring each one would add back. |
+| `noise(...keys)`, `range(n)` | Deterministic hash and range helpers. All randomness must come from `noise`, so runs repeat exactly. |
 
-The UI must work from a recording file alone (no engine running). That is how Abdul builds before the engine
-is ready, and our fallback on stage.
+### Strategies (both scenarios)
 
----
+`"Reactive" | "Disjoint" | "Diverse" | "Full"`. `Full` is the complete method. The UI shows it as the scenario's name
+(**HydraMesh** or **StreetMesh**); data and CSV files store `Full`.
 
-## 6. Experiment results: `results.csv`
+| Strategy | Spare routes | Zone-diverse | Learned co-failure | Pre-heal from permits | Silent-zone inference |
+|---|---|---|---|---|---|
+| Reactive | no (rediscover on failure) | – | – | – | – |
+| Disjoint | yes | no | no | no | no |
+| Diverse | yes | yes | no | no | no |
+| Full | yes | yes | yes | yes | yes |
 
-One row per run. Header exactly:
+### Healing ladder (the same rungs in both scenarios)
 
-```
-strategy,failure_mode,failure_pct,seed,awareness,awareness_direct,awareness_inferred,false_alarms,pipe_watched,recovery_s,control_bytes_per_min,precision,recall
-```
-
-- `failure_mode`: `random` | `corridor` | `targeted`. `failure_pct`: 0–0.5.
-- The Research Lab computes means and 95% intervals from these rows; the CSV holds raw runs only.
-
----
-
-## 7. Python interfaces (inside the engine)
-
-### 7a. Hydraulics: owned by Abdul, file `engine/hydramesh/hydraulics.py`
-
-```python
-from dataclasses import dataclass
-
-@dataclass(frozen=True)
-class Leak:
-    segment: str          # "P07"
-    magnitude: float      # bar drop at the leak point
-    start_t: float
-
-@dataclass(frozen=True)
-class DemandSpike:
-    corridor: str
-    factor: float         # 1.0 = normal
-    start_t: float
-    end_t: float
-
-class HydraulicModel:
-    def __init__(self, city: dict, seed: int) -> None: ...
-    def expected(self, t: float) -> dict[str, float]:
-        """Expected pressure (bar) per sensor node at time t from the daily demand curve. No leaks."""
-    def readings(self, t: float, leaks: list[Leak], spikes: list[DemandSpike]) -> dict[str, float]:
-        """Measured pressure per sensor node, including leaks, spikes and measurement noise."""
-```
-
-- Deterministic for a given `seed` and `t`.
-- Leak effect: largest drop at the leak's segment, decaying with pipe distance along the pipe graph.
-- **The inference module only ever calls `expected()` and reads the `readings` of live sensors.**
-  It never receives the `leaks` list.
-
-### 7b. Fast runs: owned by Priyanshu, file `engine/hydramesh/api.py`
-
-```python
-@dataclass(frozen=True)
-class ScenarioConfig:
-    seed: int
-    strategy: str         # "reactive" | "disjoint" | "risk_aware" | "hydramesh"
-    failure_mode: str     # "random" | "corridor" | "targeted"
-    failure_pct: float    # 0..0.5
-    leaks: int = 5
-    duration_s: float = 600
-    mode: str = "fast"    # "fast" (graph-level) | "packet" (SimPy)
-
-def run_scenario(cfg: ScenarioConfig) -> dict:
-    """Returns one results row: a dict with exactly the CSV columns of section 6."""
-```
-
-Abdul's sweep runner (`experiments/sweep.py`) only calls `run_scenario`. It must not import engine internals.
+`0` normal → `1` pre-heal (a permit is known) → `2` stored spare → `3` rediscovery flood → `4` inference from neighbours → `5` declared blind.
+A scenario may skip a rung, but it may not add one or renumber them.
 
 ---
 
-## 8. Repository layout and ownership
+## 4. Scenario module (each side implements one)
+
+Each scenario exports one object that satisfies `Scenario` in `types.ts`. Shell code talks to a scenario only through this object.
+
+```ts
+interface Scenario<F extends BaseFrame> {
+  id: "water" | "street";
+  name: "HydraMesh" | "StreetMesh";
+  subject: string;            // "leak" | "bay change": used in copy, e.g. "leaks known on time"
+  deadline: number;           // seconds: water 5, street 30
+  label(id: number): string;
+  mesh(seed: number): Mesh;
+  signature(mesh: Mesh): Action[];                       // the scripted judge incident
+  simulate(seed: number, mode: Strategy, actions: Action[], mesh?: Mesh): Run<F>;
+  stats(frame: F): Stats;
+  losses(mesh: Mesh, seed: number, pattern: Pattern, pct: number): number[];
+  sweep(first: number, count: number, patterns?: readonly Pattern[], progress?: (p: number) => void): Sample[];
+}
+```
+
+### Actions
+
+Both scenarios support `cut`, `restore`, `permit`, `fade`, `trench`, `wait` and `reset`, with the meanings they have in
+`8b6f61d`. `trench` is an outage plus an event at `source`. Extra kinds:
+
+- **water:** `leak` (an event at `source` with no outage) and `dip` (a demand dip across the district, which must not raise an alarm).
+- **street:** `rush` (moves the clock to the evening peak, when more cars are parked and links fade) and `night` (moves it to 03:00), each a `seconds` jump;
+  `arrive` and `leave` (cars on the bays listed in `ids`; each car is one event).
+
+### Frames
+
+`simulate` returns `Run<F> = { seed, mode, frames: F[] }`. Frame 0 is the healthy state, and each action after that adds one frame.
+Every frame has the `BaseFrame` fields from `types.ts`: `t`, `action`, `down`, `permits`, `fading`, `learned`,
+`routes`, `backup`, `active`, `events`, `watched`, `bytes`, `tx`, `buffer`, `recovery`, `trials`.
+
+- **WaterFrame** adds `pressure: number[]` and `alarm`. These are the same as in `8b6f61d`.
+- **StreetFrame** adds `clock` (hour, 0–24) and `bays: BayView[]`, where `BayView = { id, shown: "free" | "taken" | "unknown", age }`.
+  `shown` is what the street sign displays. It is built only from reports that were actually delivered.
+
+### Trials and scoring
+
+`Trial = { source, t, real, verdict, ok }`. `real` replaces `leak` from `8b6f61d`: it says whether the event truly happened.
+`verdict.type` is `Direct | Inferred | Unknown | Clear`, the same as `Alarm` today. `ok` means the right location was known within `deadline`.
+
+### Stats (one row of metrics; both scenarios fill every field, `null` = not applicable)
+
+| Field | Meaning |
+|---|---|
+| `awareness` | % of real events known correctly within the deadline, **counting events at dead sensors**. This is the headline metric. |
+| `direct` / `inferred` | Split of `awareness` by how the event was known. |
+| `coverage` | % of sensor sites that are watched. |
+| `falseSafe` | Count of sites shown as safe that were not. Street: full bays shown as free. Water: blind sites drawn as watched. **Must be 0 for `Full`.** |
+| `falseAlarms` | Alerts at the wrong place, or when no event happened. |
+| `precision` / `recall` | Precision and recall of inference only. `null` if there was none. |
+| `recovery` | Seconds until the slowest broken route that recovered came back. |
+| `bytes` / `tx` | Control bytes and radio transmissions. |
+| `missed` | Real events not known in time. |
+
+`Sample = Stats & { scenario, seed, pattern, loss, mode }`. `Pattern` is `"Scattered" | "Corridor" | "Targeted"`. `loss` is `0, 10, 20, 30, 40, 50`.
+
+### Results CSV (Research Lab export; both scenarios in one file)
 
 ```
-engine/                      Priyanshu (branch: engine)
-  hydramesh/
-    city.py  graphs.py  faults.py  radio_sim.py
-    routing/  inference.py  advisor.py  api.py  server.py
-    hydraulics.py            ← Abdul (branch: ui), interface in 7a
-  tests/
-experiments/                 Abdul (branch: ui), uses only run_scenario
-ui/                          Abdul (branch: ui)
-contract/                    both; changes by the process below
-docs/                        both
+scenario,mode,pattern,loss,seed,awareness,direct,inferred,coverage,falseSafe,falseAlarms,precision,recall,recovery,bytes,tx,missed
 ```
+
+An empty cell means `null`. Percentages are 0–100 here, because that is what the 1,440-row sweep already stores.
+
+---
+
+## 5. Shell ↔ scenario view (Abdul publishes the exact API as v2.1)
+
+The shell owns the camera, the district base, the header, the timeline, the metric strip, the tools palette, the panel frame, the
+Research Lab and the story player. A scenario plugs in:
+
+1. **Scene layers:** Three.js objects added to a group the shell provides. A scenario builds them once per mesh and updates them per frame.
+2. **Lenses:** its own list of lens names. Water uses `Radio, Pipes, Twin, Risk, Blind`; street uses `Radio, Bays, Twin, Risk, Blind`.
+3. **Inspector:** a React component for the selected site, drawn inside the shell's panel frame.
+4. **Chapters:** the story chapters (same JSON shape as `src/chapters.json`) and its recording.
+
+Until v2.1 is merged, the street view lives behind the shell's scenario switch as a stub that shows only the mesh and the metric strip.
+
+---
+
+## 6. Honesty rules (both scenarios, enforced by tests)
+
+1. **Inference never reads ground truth.** Water `infer()` receives only the mesh and delivered readings. Street
+   estimation receives only delivered bay reports and the mesh. A test in each scenario fails if the estimator imports truth.
+2. **Unknown is never shown as safe.** A blind pipe is never drawn as watched. A bay the network cannot see shows
+   `unknown`, never `free`. `falseSafe` for `Full` must be 0, and a test asserts it.
+3. **Misses count.** Events at dead sensors are in the denominator of `awareness`.
+4. **Every number on screen comes from a run of this simulator,** or it is labelled `model assumption` or `sample`. No confidence percentages; use fit or residual.
+5. **This is a synthetic teaching model.** Say so on the first screen of each scenario.
+
+---
+
+## 7. UI quality bar ("no vibe-coded UI")
+
+Both sides hold every screen to this. A PR that breaks it is sent back.
+
+- **One system.** Colours `#050C15 #42E8FF #247BFF #3DE6AD #FFB454 #FF535F`; fonts Space Grotesk (display), Manrope (text),
+  IBM Plex Mono (numbers and ids, tabular). No new colours, fonts, shadows or radii without updating this list.
+- **The two scenarios look like one product.** The same shell, panels, metric strip, chart and controls. Only scene layers,
+  lens names, inspector content and copy differ.
+- **No template filler.** None of these: emoji in the UI; gradient text; glass cards stacked on glass cards; decorative glows that carry no state;
+  "AI-powered" or similar badges; stock icons used as decoration; placeholder or invented numbers; marketing adjectives ("seamless",
+  "revolutionary", "cutting-edge"); centred hero followed by three feature cards.
+- **Copy is plain and specific:** sentence case, units on every number, ids in mono. Say what happened ("S036 rerouted
+  via Market corridor in 1.2 s"), not how it feels.
+- **Motion has a job:** state change, cause and effect, or where something went. Use transform and opacity only, ease-out for entrances, no
+  motion on repeated controls, and respect `prefers-reduced-motion`.
+- **Nothing important hides under a panel.** With any panel open, the selected site, the active route and the alert label
+  stay visible: frame the camera into the free area. Check at 1280×720 and 1920×1080 before every PR.
+- **Every state is designed:** loading, empty (no events yet), error (worker failed) and blind are each shown on purpose.
+
+---
+
+## 8. Recordings and offline use
+
+- `ui/recordings/judge.json` (water) and `ui/recordings/street.json` (street) are checked-in runs of each scenario's
+  `signature` for all four strategies. The story and first paint use them, so the app opens instantly with no worker.
+- A test regenerates each recording and fails if it no longer matches the engine. After any engine change, run `npm run record`.
+- The built `dist/index.html` and `share/index.html` must run from `file://` with the network off.
 
 ---
 
 ## 9. Changing the contract
 
 1. Open a PR that changes **only** files in `contract/`, titled `contract: ...`.
-2. The other person (or their agent, then the person) approves it. Merge it to `main`.
-3. Both branches merge `main` in before continuing.
-4. Version: adding an optional field or a new event type is a **minor** bump (1.0 → 1.1). Renaming or removing
-   anything is a **major** bump and needs both people to agree in person.
-5. Never change the contract inside a feature commit. Never "just quickly" rename a field.
+2. The other person approves it. Merge it to `main`. Both branches merge `main` before continuing.
+3. Adding an optional field, an action kind or a lens is a **minor** bump (2.0 → 2.1). A rename or removal is **major** and
+   needs both people to agree.
+4. Never change the contract inside a feature commit.
 
 ---
 
-## 10. Samples
+## 10. What v2.0 removes from v1.0
 
-`contract/samples/` holds:
-- `city.json`: a 120-node sample city (seed 42).
-- `corridor_cut.jsonl`: a scripted 3-minute recording: normal traffic → trench on C3 → reroute → second trench
-  isolates a zone → suspected leak → metrics.
-
-Both are generated by `contract/samples/make_sample.py` (Python 3, no dependencies). They are **fake but
-contract-valid**, for building the UI before the engine exists. They are not results.
+The Python engine, FastAPI, WebSocket/JSONL protocol, `city.json`, string ids (`N001`, `P07`...), `hydraulics.py`
+interface and `contract/samples/`. Their ideas survive in the scenario module (section 4) and the recordings (section 8).
