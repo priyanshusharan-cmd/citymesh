@@ -3,6 +3,8 @@ import {
   Car as CarIcon,
   Construction,
   LocateFixed,
+  RotateCcw,
+  RotateCw,
   MousePointer2,
   Pause,
   Play,
@@ -379,6 +381,22 @@ export function App() {
           <LocateFixed size={18} strokeWidth={1.75} />
           <span>Recentre</span>
         </button>
+        <div className="turn" role="group" aria-label="Turn the view">
+          <button
+            onClick={() => viewRef.current?.turnBy(Math.PI / 4)}
+            title="Turn left (Q)"
+            aria-label="Turn left"
+          >
+            <RotateCcw size={16} strokeWidth={1.75} />
+          </button>
+          <button
+            onClick={() => viewRef.current?.turnBy(-Math.PI / 4)}
+            title="Turn right (E)"
+            aria-label="Turn right"
+          >
+            <RotateCw size={16} strokeWidth={1.75} />
+          </button>
+        </div>
       </nav>
 
       {tool !== "inspect" && !live.caption && (
@@ -648,8 +666,8 @@ function Inspector({
           </li>
         </ul>
         <p className="note">
-          Drag or two-finger swipe to move, pinch to zoom, hold Option and drag
-          to turn. Click any bay or car for details.
+          Drag to move, swipe with two fingers to turn and tilt, pinch to zoom.
+          Click any bay or car for details.
         </p>
       </section>
     );

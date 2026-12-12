@@ -63,6 +63,7 @@ export class StreetView {
   private stars: THREE.Points;
   private keys = new Set<string>();
   private nav!: MapNav;
+  private spin = 0; // radians still to turn, eased in over a few frames
   private abort = new AbortController();
   private people = new People();
   readonly cars: Cars;
@@ -448,6 +449,11 @@ export class StreetView {
     }
     this.keyMove(dt);
     this.nav.step(dt);
+    if (Math.abs(this.spin) > 1e-4) {
+      const step = this.spin * Math.min(1, dt * 7);
+      this.nav.turn(step, 0);
+      this.spin -= step;
+    }
     this.controls.update();
 
     // ---- light follows the clock: a sun that rises in the east (+x) at 06:00,
@@ -725,6 +731,12 @@ export class StreetView {
     cam.z += nz - t.z;
     t.x = nx;
     t.z = nz;
+  }
+
+  /** Turn the view round its centre, smoothly (the toolbar's turn buttons). */
+  turnBy(rad: number) {
+    this.fly = null;
+    this.spin += rad;
   }
 
   dispose() {

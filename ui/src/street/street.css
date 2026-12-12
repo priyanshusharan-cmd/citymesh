@@ -804,3 +804,12 @@ input {
     opacity: 0;
   }
 }
+
+.rail .turn {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+}
+.rail .turn button {
+  padding: 8px 0;
+}
