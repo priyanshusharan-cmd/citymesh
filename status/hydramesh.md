@@ -2,6 +2,14 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-13 00:16 IST: unified scenario switch placement
+Done:        removed the StreetMesh header bar and Parking label. Both scenarios share the same centered pill with StreetMesh first and a fill only on the active scenario. Checked position and navigation at 1280×720, 1920×1080, and 800×700.
+In progress: none.
+Next:        rehearse scenario switching.
+Blockers:    none.
+Requests to the other side: none.
+Contract:    no change.
+
 ## 2026-12-13 00:10 IST: simpler StreetMesh controls
 Done:        Parking has centered scenario navigation, consolidated left controls and a time-of-day lock. City shows node lights only, and parking counts appear on bay hover or inspection. Network shows radio routes and Sign check shows all signs.
 In progress: none.

@@ -9,11 +9,11 @@ export function ScenarioSwitch({
       className="scenario-switch"
       aria-label="City scenario"
     >
-      <a href="#water" aria-current={active === "water" ? "page" : undefined}>
-        HydraMesh
-      </a>
       <a href="#street" aria-current={active === "street" ? "page" : undefined}>
         StreetMesh
+      </a>
+      <a href="#water" aria-current={active === "water" ? "page" : undefined}>
+        HydraMesh
       </a>
     </div>
   );

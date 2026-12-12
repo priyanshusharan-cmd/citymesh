@@ -141,6 +141,7 @@ export function App() {
     const insets = { left: 206, right: 352, top: 64, bottom: 100 };
     const layout = () => {
       insets.right = innerWidth < 1100 ? 300 : 352;
+      insets.top = innerWidth <= 900 ? 112 : 64;
       view.setInsets(insets);
     };
     layout();
@@ -347,12 +348,7 @@ export function App() {
         <div className="tip" ref={tipRef} />
       </div>
 
-      <header className="bar">
-        <div className="brand">
-          <strong>Parking</strong>
-        </div>
-        <ScenarioSwitch active="street" />
-      </header>
+      <ScenarioSwitch active="street" />
 
       <nav className="rail" aria-label="Map controls">
         <h2>Map controls</h2>

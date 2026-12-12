@@ -1,3 +1,5 @@
+@import "../shell/scenario-switch.css";
+
 @font-face {
   font-family: Manrope;
   src: url("@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2");
@@ -72,38 +74,6 @@ input {
   }
 }
 
-/* Same look as the water scenario's switch, so the two read as one product. */
-.scenario-switch {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  display: inline-flex;
-  padding: 3px;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  background: var(--night);
-}
-.scenario-switch a {
-  padding: 6px 12px;
-  border-radius: inherit;
-  color: var(--dim);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.scenario-switch a[aria-current] {
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.18);
-}
-@media (max-width: 460px) {
-  .bar .brand {
-    display: none;
-  }
-}
-@media (hover: hover) and (pointer: fine) {
-  .scenario-switch a:not([aria-current]):hover {
-    color: var(--text);
-  }
-}
 .stage,
 .overlay {
   position: absolute;
@@ -122,7 +92,6 @@ input {
 }
 
 /* ---------- panels ---------- */
-.bar,
 .rail,
 .side,
 .dock,
@@ -132,39 +101,6 @@ input {
   border: 1px solid var(--rule);
   border-radius: var(--radius);
 }
-.bar {
-  top: 10px;
-  left: 10px;
-  right: 10px;
-  height: 46px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 0 8px 0 16px;
-}
-.bar .seg {
-  flex: none;
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex: none;
-}
-.brand strong {
-  font:
-    600 17px Space,
-    sans-serif;
-  letter-spacing: -0.01em;
-}
-.brand span {
-  color: var(--dim);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .seg {
   display: flex;
   padding: 3px;
@@ -254,9 +190,6 @@ input {
   }
   .dock {
     right: 302px !important;
-  }
-  .brand span {
-    display: none;
   }
 }
 .side h2 {
@@ -955,4 +888,12 @@ input {
   margin: 4px 0;
   font-size: 11px;
   color: var(--dim);
+}
+
+@media (max-width: 900px) {
+  .rail,
+  .side {
+    top: 112px;
+    max-height: calc(100% - 122px);
+  }
 }

@@ -1,3 +1,5 @@
+@import "./scenario-switch.css";
+
 @font-face {
   font-family: Manrope;
   src: url("@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2");
@@ -644,32 +646,6 @@ footer {
   }
 }
 
-.scenario-switch {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 999px;
-  background: #050c15;
-  font-size: 13px;
-}
-.scenario-switch a {
-  padding: 6px 12px;
-  border-radius: inherit;
-  color: var(--muted);
-  text-decoration: none;
-}
-.scenario-switch a[aria-current] {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.18);
-}
-@media (min-width: 960px) {
-  .scenario-switch {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-  }
-}
 .scenario-pending {
   position: absolute;
   left: 5%;
@@ -691,10 +667,6 @@ footer {
   color: #b4cad6;
 }
 @media (max-width: 740px) {
-  .scenario-switch {
-    gap: 2px;
-    font-size: 9px;
-  }
   header .place {
     display: none;
   }
