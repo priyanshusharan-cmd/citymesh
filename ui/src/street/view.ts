@@ -733,6 +733,27 @@ export class StreetView {
     t.z = nz;
   }
 
+  /** The city-wide mesh, for the panel's failure test. */
+  get mesh() {
+    return this.backbone;
+  }
+
+  /** Break or repair the city mesh node under a screen point. */
+  cityToggle(x: number, y: number, repair: boolean) {
+    this.ray.setFromCamera(
+      new THREE.Vector2((x / this.size.w) * 2 - 1, -(y / this.size.h) * 2 + 1),
+      this.camera,
+    );
+    const p = new THREE.Vector3();
+    if (
+      this.ray.ray.intersectPlane(
+        new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
+        p,
+      )
+    )
+      this.backbone.toggleNear(p, repair);
+  }
+
   /** Turn the view round its centre, smoothly (the toolbar's turn buttons). */
   turnBy(rad: number) {
     this.fly = null;

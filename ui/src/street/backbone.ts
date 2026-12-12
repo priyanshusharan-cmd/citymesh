@@ -1,13 +1,22 @@
-// The city-wide mesh around the parking district:
-//   - an in-ground sensor in every parking bay across the city (roads.ts cityBays),
-//     each hopping kerb-to-kerb to the nearest radio unit;
-//   - radio units on poles along every road, relaying to
-//   - three fibre uplink masts.
-// The district's two lamp-post gateways hand their reports to it too.
+// The city-wide mesh, and the problem statement on a city scale:
+// nodes fail, the mesh heals, and we measure how much of the city is still heard.
 //
-// Illustrative only. The simulation and every number on screen cover the 96
-// bays and two gateways of the parking district; nothing here is measured.
-// It shows where the district sits in a city-wide network.
+//   - a sensor in every parking bay across the city (roads.ts cityBays);
+//   - radio units on poles along every road;
+//   - three fibre uplink masts, plus the district's two lamp-post gateways.
+//
+// Healing: every report follows the shortest working path (fewest hops) to an
+// uplink. When nodes fail the paths are recomputed over what is left, so a
+// sensor whose route broke is re-routed through its neighbours if any path
+// survives. A re-routed link flashes green; a sensor with no path left is
+// amber (cut off), a failed node red.
+//
+// Measuring: "sensors still heard" = working sensors with a path to an uplink,
+// out of all sensors (a failed sensor counts as not heard). The curve compares
+// this healing mesh with the same mesh frozen on its day-one routes, from 0 to
+// 50% of nodes failed, averaged over 8 random failure orders. It is computed
+// from this graph when the page loads; it is a connectivity model, separate
+// from the district simulation that produces the numbers in the bottom panel.
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { noise } from "../../sim/core";
@@ -23,11 +32,12 @@ import {
 } from "./roads";
 
 const SPAN = 216;
-const CYAN = new THREE.Color("#42e8ff");
 const STEP = 36;
-const HOP = 44; // radio range between pole units
-const Y = 5.6; // pole unit height
-const SY = 0.06; // in-ground sensor height
+const HOP = 62; // pole to pole radio range: enough to bridge a junction
+const KERB_HOP = 12.5; // sensor to sensor: two bays along the kerb, or across the road
+const UP_HOP = 22; // sensor to a pole unit
+const Y = 5.6;
+const SY = 0.06;
 const UPLINKS: [number, number][] = [
   [0, -126],
   [-176, 80],
@@ -37,18 +47,43 @@ const GATEWAYS: [number, number][] = [
   [-46.6, -8.4],
   [46.6, -8.4],
 ];
+const OK = new THREE.Color("#42e8ff");
+const CUT = new THREE.Color("#ffb454");
+const DEAD = new THREE.Color("#ff535f");
+const HEAL = new THREE.Color("#3de6ad");
+const WHITE = new THREE.Color("#ffffff");
+const DAY_LINE = new THREE.Color("#1450c8");
+
+export type MeshStats = {
+  heard: number;
+  sensors: number;
+  down: number;
+  rerouted: number;
+};
+export type CurvePoint = { failed: number; healing: number; frozen: number };
 
 export class Backbone {
   readonly group = new THREE.Group();
-  private pos: THREE.Vector3[] = []; // pole units, gateways, uplinks, then sensors
-  private parent: number[] = [];
+  readonly curve: CurvePoint[];
+  stats: MeshStats = { heard: 1, sensors: 0, down: 0, rerouted: 0 };
+  private pos: THREE.Vector3[] = [];
+  private adj: number[][] = [];
+  private failable: number[] = []; // poles and sensors; uplinks and gateways stay up
   private firstSensor = 0;
-  private links: THREE.LineSegments;
+  private firstUplink = 0;
+  private parent: number[] = [];
+  private dayOne: number[] = [];
+  private dead = new Set<number>();
+  private flash = new Map<number, number>(); // node -> time its new link flashes until
+  private lines: THREE.LineSegments;
   private units: THREE.InstancedMesh;
+  private discs: THREE.InstancedMesh;
   private packets: THREE.InstancedMesh;
   private trips: { path: number[]; k: number; f: number }[] = [];
   private m = new THREE.Matrix4();
   private weight = 0.35;
+  private clock = 0;
+  private dirty = true;
 
   constructor() {
     const near = (v: number, list: number[], r: number) =>
@@ -65,86 +100,58 @@ export class Backbone {
         if (!near(z, [...STREET_Z, ...RING], 14))
           poles.push([x + CROSS_HALF + SIDE - 0.6, z]);
     const firstGateway = poles.length;
-    const firstUplink = firstGateway + GATEWAYS.length;
+    this.firstUplink = firstGateway + GATEWAYS.length;
     for (const [x, z] of [...poles, ...GATEWAYS, ...UPLINKS])
       this.pos.push(new THREE.Vector3(x, Y, z));
     this.firstSensor = this.pos.length;
     for (const b of cityBays) this.pos.push(new THREE.Vector3(b.x, SY, b.z));
     const n = this.pos.length;
+    this.failable = [
+      ...Array(firstGateway).keys(),
+      ...Array.from(
+        { length: n - this.firstSensor },
+        (_, k) => this.firstSensor + k,
+      ),
+    ];
+
+    // Radio links: pole-pole, sensor-sensor along the kerb, sensor-pole.
+    this.adj = this.pos.map(() => []);
     const flat = (i: number, j: number) =>
       Math.hypot(this.pos[i].x - this.pos[j].x, this.pos[i].z - this.pos[j].z);
+    for (let i = 0; i < n; i++)
+      for (let j = i + 1; j < n; j++) {
+        const si = i >= this.firstSensor,
+          sj = j >= this.firstSensor;
+        const range = si && sj ? KERB_HOP : si || sj ? UP_HOP : HOP;
+        if (flat(i, j) <= range) {
+          this.adj[i].push(j);
+          this.adj[j].push(i);
+        }
+      }
+    this.parent = this.route(new Set());
+    this.dayOne = [...this.parent];
+    this.curve = this.measure();
 
-    // Pole network: every pair in range; routes breadth-first from the uplinks.
-    const adj: number[][] = this.pos.map(() => []);
-    for (let i = 0; i < this.firstSensor; i++)
-      for (let j = i + 1; j < this.firstSensor; j++)
-        if (flat(i, j) <= HOP) {
-          adj[i].push(j);
-          adj[j].push(i);
-        }
-    this.parent = this.pos.map(() => -1);
-    const queue = UPLINKS.map((_, k) => firstUplink + k);
-    const seen = new Set(queue);
-    while (queue.length) {
-      const i = queue.shift()!;
-      for (const j of adj[i])
-        if (!seen.has(j)) {
-          seen.add(j);
-          this.parent[j] = i;
-          queue.push(j);
-        }
-    }
-    // Sensors: straight to a pole unit when one is close, otherwise to the
-    // neighbouring sensor that is nearer one: a chain along the kerb.
-    const toPole = (i: number) => {
-      let best = -1,
-        d = Infinity;
-      for (let j = 0; j < firstGateway; j++) {
-        const dd = flat(i, j);
-        if (dd < d) [best, d] = [j, dd];
-      }
-      return { best, d };
-    };
-    const reach = Array.from({ length: n }, (_, i) =>
-      i >= this.firstSensor ? toPole(i) : { best: -1, d: 0 },
-    );
-    for (let i = this.firstSensor; i < n; i++) {
-      if (reach[i].d < 14) {
-        this.parent[i] = reach[i].best;
-        continue;
-      }
-      let next = -1;
-      for (let j = this.firstSensor; j < n; j++)
-        if (
-          j !== i &&
-          flat(i, j) < 7 &&
-          reach[j].d < reach[i].d &&
-          (next < 0 || reach[j].d < reach[next].d)
+    this.lines = new THREE.LineSegments(
+      new THREE.BufferGeometry()
+        .setAttribute(
+          "position",
+          new THREE.BufferAttribute(new Float32Array(n * 6), 3),
         )
-          next = j;
-      this.parent[i] = next >= 0 ? next : reach[i].best;
-    }
-
-    const pts: number[] = [];
-    for (let i = 0; i < this.firstSensor; i++)
-      for (const j of adj[i])
-        if (j > i) pts.push(...this.pos[i].toArray(), ...this.pos[j].toArray());
-    for (let i = this.firstSensor; i < n; i++)
-      pts.push(...this.pos[i].toArray(), ...this.pos[this.parent[i]].toArray());
-    const lineGeo = new THREE.BufferGeometry();
-    lineGeo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
-    this.links = new THREE.LineSegments(
-      lineGeo,
+        .setAttribute(
+          "color",
+          new THREE.BufferAttribute(new Float32Array(n * 6), 3),
+        ),
       new THREE.LineBasicMaterial({
-        color: "#42e8ff",
+        vertexColors: true,
         transparent: true,
-        opacity: 0.2,
+        opacity: 0.35,
         depthWrite: false,
         fog: false,
       }),
     );
+    this.lines.frustumCulled = false;
 
-    // Poles with a small radio box; uplinks are tall lattice masts.
     const geo: THREE.BufferGeometry[] = [];
     poles.forEach(([x, z]) =>
       geo.push(
@@ -177,15 +184,11 @@ export class Backbone {
     poleMesh.castShadow = true;
     this.units = new THREE.InstancedMesh(
       new THREE.BoxGeometry(0.34, 0.42, 0.22),
-      new THREE.MeshBasicMaterial({
-        color: "#42e8ff",
-        toneMapped: false,
-        fog: false,
-      }),
+      new THREE.MeshBasicMaterial({ toneMapped: false, fog: false }),
       this.firstSensor,
     );
     for (let i = 0; i < this.firstSensor; i++) {
-      const mast = i >= firstUplink;
+      const mast = i >= this.firstUplink;
       const p = this.pos[i];
       this.units.setMatrixAt(
         i,
@@ -195,18 +198,20 @@ export class Backbone {
           new THREE.Vector3(mast ? 2.2 : 1, mast ? 1.4 : 1, mast ? 2.2 : 1),
         ),
       );
+      this.units.setColorAt(i, OK);
     }
-    // Sensor discs set into each bay, like the district's.
-    const discs = new THREE.InstancedMesh(
+    this.discs = new THREE.InstancedMesh(
       new THREE.CylinderGeometry(0.32, 0.32, 0.05, 16),
-      new THREE.MeshBasicMaterial({ color: "#42e8ff", toneMapped: false }),
+      new THREE.MeshBasicMaterial({ toneMapped: false }),
       n - this.firstSensor,
     );
-    for (let i = this.firstSensor; i < n; i++)
-      discs.setMatrixAt(
+    for (let i = this.firstSensor; i < n; i++) {
+      this.discs.setMatrixAt(
         i - this.firstSensor,
         this.m.makeTranslation(this.pos[i].x, 0.04, this.pos[i].z),
       );
+      this.discs.setColorAt(i - this.firstSensor, OK);
+    }
     this.packets = new THREE.InstancedMesh(
       new THREE.SphereGeometry(0.45, 8, 6),
       new THREE.MeshBasicMaterial({
@@ -221,39 +226,188 @@ export class Backbone {
     );
     this.packets.frustumCulled = false;
     for (let k = 0; k < 120; k++) this.trips.push(this.trip(k));
-    this.group.add(this.links, poleMesh, this.units, discs, this.packets);
+    this.group.add(this.lines, poleMesh, this.units, this.discs, this.packets);
+    this.heal();
   }
 
-  /** A report's journey: most start at a bay sensor, the rest at a pole unit. */
+  private isUplink(j: number) {
+    return j >= this.firstUplink && j < this.firstSensor;
+  }
+
+  /** Fewest-hop routes to the nearest uplink, over the nodes still up. */
+  private route(dead: Set<number>) {
+    const parent = this.pos.map(() => -1);
+    const queue: number[] = [];
+    for (let j = this.firstUplink; j < this.firstSensor; j++) queue.push(j);
+    const seen = new Set(queue);
+    for (let h = 0; h < queue.length; h++)
+      for (const j of this.adj[queue[h]])
+        if (!seen.has(j) && !dead.has(j)) {
+          seen.add(j);
+          parent[j] = queue[h];
+          queue.push(j);
+        }
+    return parent;
+  }
+
+  /** Share of all sensors that are up and have a working path to an uplink. */
+  private heardShare(dead: Set<number>, parent: number[]) {
+    let heard = 0;
+    for (let i = this.firstSensor; i < this.pos.length; i++) {
+      if (dead.has(i)) continue;
+      let j = i,
+        ok = true;
+      for (let steps = 0; !this.isUplink(j); steps++) {
+        j = parent[j];
+        // A frozen route breaks at its first failed hop.
+        if (j < 0 || dead.has(j) || steps > 500) {
+          ok = false;
+          break;
+        }
+      }
+      if (ok) heard++;
+    }
+    return heard / (this.pos.length - this.firstSensor);
+  }
+
+  /** The order nodes fail in, for one random seed. */
+  private order(seed: number) {
+    return [...this.failable].sort(
+      (a, b) => noise(140 + seed, a) - noise(140 + seed, b),
+    );
+  }
+
+  private measure(): CurvePoint[] {
+    const out: CurvePoint[] = [];
+    const SEEDS = 8;
+    for (let f = 0; f <= 50; f += 5) {
+      let healing = 0,
+        frozen = 0;
+      for (let s = 0; s < SEEDS; s++) {
+        const dead = new Set(
+          this.order(s).slice(0, Math.round((f / 100) * this.failable.length)),
+        );
+        healing += this.heardShare(dead, this.route(dead));
+        frozen += this.heardShare(dead, this.dayOne);
+      }
+      out.push({
+        failed: f,
+        healing: (100 * healing) / SEEDS,
+        frozen: (100 * frozen) / SEEDS,
+      });
+    }
+    return out;
+  }
+
+  /** Fail this share (0..0.5) of the city's nodes, in seed 0's random order. */
+  setFailure(share: number) {
+    this.dead = new Set(
+      this.order(0).slice(0, Math.round(share * this.failable.length)),
+    );
+    this.heal();
+  }
+
+  /** Break or repair the node nearest a ground point; false if none is close. */
+  toggleNear(p: THREE.Vector3, repair: boolean) {
+    let best = -1,
+      d = 3.5;
+    for (const i of this.failable) {
+      const dd = Math.hypot(this.pos[i].x - p.x, this.pos[i].z - p.z);
+      if (dd < d) [best, d] = [i, dd];
+    }
+    if (best < 0) return false;
+    if (repair) this.dead.delete(best);
+    else this.dead.add(best);
+    this.heal();
+    return true;
+  }
+
+  private heal() {
+    const before = this.parent;
+    this.parent = this.route(this.dead);
+    let rerouted = 0;
+    this.parent.forEach((p, i) => {
+      if (p >= 0 && before[i] >= 0 && p !== before[i]) {
+        this.flash.set(i, this.clock + 2.5);
+        rerouted++;
+      }
+    });
+    this.stats = {
+      heard: this.heardShare(this.dead, this.parent),
+      sensors: this.pos.length - this.firstSensor,
+      down: this.dead.size,
+      rerouted,
+    };
+    this.dirty = true;
+  }
+
   private trip(k: number) {
     const sensors = this.pos.length - this.firstSensor;
-    const r = noise(91, k);
     const start =
-      r < 0.75
+      noise(91, k) < 0.75
         ? this.firstSensor + Math.floor(noise(92, k) * sensors)
-        : Math.floor(noise(93, k) * (this.firstSensor - 5));
+        : Math.floor(noise(93, k) * (this.firstUplink - 2));
     const path = [start];
-    while (this.parent[path[path.length - 1]] >= 0 && path.length < 60)
+    if (this.dead.has(start)) return { path, k: 0, f: 0 };
+    while (this.parent[path[path.length - 1]] >= 0 && path.length < 80)
       path.push(this.parent[path[path.length - 1]]);
     return { path, k: 0, f: noise(94, k) };
   }
 
-  /** lensWeight: how much the network matters in this lens (0 hidden .. 1 the subject). */
+  /** lensWeight: how much the mesh matters in this lens (0 faint .. 1 the subject). */
   update(dt: number, lensWeight: number, night: number) {
+    this.clock += dt;
     this.weight += (lensWeight - this.weight) * Math.min(1, dt * 5);
     const w = this.weight;
-    (this.links.material as THREE.LineBasicMaterial).opacity =
-      (0.1 + 0.8 * w) * (0.75 + 0.25 * night);
-    // Deep blue reads against the pale daytime city; cyan glows at night.
-    (this.links.material as THREE.LineBasicMaterial).color
-      .set("#1450c8")
-      .lerp(CYAN, night);
+    const mat = this.lines.material as THREE.LineBasicMaterial;
+    mat.opacity = Math.min(1, 0.3 + 0.65 * w);
+    // White reads on the night city, deep blue on the pale day city.
+    mat.color.copy(DAY_LINE).lerp(WHITE, night);
     this.units.visible = w > 0.05;
     this.packets.visible = w > 0.15;
     (this.packets.material as THREE.MeshBasicMaterial).opacity = w;
+
+    // Route links: one per node with a route, flashing green just after a re-route.
+    let flashing = false;
+    for (const t of this.flash.values())
+      if (t > this.clock - 0.1) flashing = true;
+    if (this.dirty || flashing) {
+      const P = this.lines.geometry.getAttribute(
+        "position",
+      ) as THREE.BufferAttribute;
+      const C = this.lines.geometry.getAttribute(
+        "color",
+      ) as THREE.BufferAttribute;
+      let k = 0;
+      this.parent.forEach((p, i) => {
+        if (p < 0 || this.dead.has(i)) return;
+        const a = this.pos[i],
+          b = this.pos[p];
+        const c = (this.flash.get(i) ?? 0) > this.clock ? HEAL : WHITE;
+        P.setXYZ(k, a.x, a.y, a.z);
+        P.setXYZ(k + 1, b.x, b.y, b.z);
+        C.setXYZ(k, c.r, c.g, c.b);
+        C.setXYZ(k + 1, c.r, c.g, c.b);
+        k += 2;
+      });
+      this.lines.geometry.setDrawRange(0, k);
+      P.needsUpdate = C.needsUpdate = true;
+      for (let i = 0; i < this.firstSensor; i++)
+        this.units.setColorAt(i, this.dead.has(i) ? DEAD : OK);
+      for (let i = this.firstSensor; i < this.pos.length; i++)
+        this.discs.setColorAt(
+          i - this.firstSensor,
+          this.dead.has(i) ? DEAD : this.parent[i] < 0 ? CUT : OK,
+        );
+      this.units.instanceColor!.needsUpdate = true;
+      this.discs.instanceColor!.needsUpdate = true;
+      this.dirty = false;
+    }
+
     this.trips.forEach((t, i) => {
       if (t.path.length < 2 || t.k >= t.path.length - 1) {
-        this.trips[i] = this.trip(i * 7919 + Math.floor(performance.now()));
+        this.trips[i] = this.trip(i * 7919 + Math.floor(this.clock * 10));
+        this.packets.setMatrixAt(i, this.m.makeScale(0, 0, 0));
         return;
       }
       const a = this.pos[t.path[t.k]],

@@ -30,32 +30,26 @@ const TOOLS: { id: Tool; name: string; hint: string; icon: typeof Zap }[] = [
   {
     id: "inspect",
     name: "Look",
-    hint: "Click a parking bay or a car to see what the network knows about it",
+    hint: "Click a bay or a car to see what the network knows",
     icon: MousePointer2,
   },
   {
-    id: "park",
-    name: "Park a car",
-    hint: "Click an empty bay: a car drives in and parks there",
-    icon: CarIcon,
+    id: "break",
+    name: "Break",
+    hint: "Click any sensor or pole to knock it out, and watch the mesh reroute",
+    icon: Zap,
   },
   {
-    id: "break",
-    name: "Break sensor",
-    hint: "Click a bay: its sensor goes silent. Watch the network route round it",
-    icon: Zap,
+    id: "repair",
+    name: "Fix",
+    hint: "Click a red sensor or pole to bring it back",
+    icon: Wrench,
   },
   {
     id: "roadwork",
     name: "Dig road",
-    hint: "Click a bay: roadwork is announced now, and six bays are dug up 20 s later",
+    hint: "Click a district bay: roadwork cuts six sensors 20 s later",
     icon: Construction,
-  },
-  {
-    id: "repair",
-    name: "Fix sensor",
-    hint: "Click a broken bay to bring its sensor back",
-    icon: Wrench,
   },
 ];
 const LENSES: { id: Lens; name: string; hint: string }[] = [
@@ -232,7 +226,12 @@ export function App() {
       const moved = Math.hypot(p.x - down.x, p.y - down.y);
       down = null;
       if (moved > 5) return;
-      act(view.pick(p.x, p.y));
+      const hit = view.pick(p.x, p.y);
+      const t = toolRef.current;
+      // Break and Fix also work on the city mesh outside the district.
+      if (!hit && (t === "break" || t === "repair"))
+        view.cityToggle(p.x, p.y, t === "repair");
+      else act(hit);
     };
     canvas.addEventListener("pointerdown", onDown);
     canvas.addEventListener("pointermove", onMove);
@@ -433,22 +432,22 @@ export function App() {
       )}
 
       <aside className="side">
-        <Inspector
-          live={live}
-          selected={selected}
-          onIncident={playIncident}
-          onTool={setTool}
-          onRush={() => live.setHour(19.3)}
-        />
+        {selected ? (
+          <Inspector live={live} selected={selected} />
+        ) : (
+          <CityPanel
+            view={viewRef.current}
+            onIncident={playIncident}
+            onBreak={() => setTool("break")}
+          />
+        )}
         <section className="feed">
-          <h2>What the network just did</h2>
+          <h2>Latest</h2>
           {live.feed.length === 0 ? (
-            <p className="empty">
-              Quiet so far. Try breaking a sensor and watch this list.
-            </p>
+            <p className="empty">Nothing yet.</p>
           ) : (
             <ol>
-              {live.feed.slice(0, 30).map((e) => (
+              {live.feed.slice(0, 6).map((e) => (
                 <li key={e.id} className={`tone-${e.tone}`}>
                   <i aria-hidden="true" />
                   <b>{KIND[e.kind] ?? e.kind}</b>
@@ -471,33 +470,19 @@ export function App() {
           >
             {live.playing ? <Pause size={16} /> : <Play size={16} />}
           </button>
-          <div className="seg small" role="radiogroup" aria-label="Speed">
-            {[1, 2, 4, 8].map((s) => (
-              <button
-                key={s}
-                role="radio"
-                aria-checked={live.speed === s}
-                className={live.speed === s ? "on" : ""}
-                onClick={() => (live.speed = s)}
-              >
-                {s}×
-              </button>
-            ))}
-          </div>
+          <button
+            className="speed"
+            onClick={() => (live.speed = live.speed >= 8 ? 1 : live.speed * 2)}
+            title="Speed"
+          >
+            {live.speed}×
+          </button>
           <Clock hour={w.hour} onHour={(h) => live.setHour(h)} />
-          <label className="check" title="Let the hours pass, day into night">
-            <input
-              type="checkbox"
-              checked={live.dayRun}
-              onChange={(e) => (live.dayRun = e.target.checked)}
-            />
-            Day passes
-          </label>
           <label
             className="pick"
             title="Which healing strategy runs this street"
           >
-            <span>Network</span>
+            <span>Healing</span>
             <select
               value={live.mode}
               onChange={(e) => live.setMode(e.target.value as Strategy)}
@@ -513,7 +498,6 @@ export function App() {
         <div className="metrics">
           <Metric
             name="Signs correct"
-            unit="of 96 bays"
             v={pct(m.right)}
             vs={pct(r.right)}
             rival={NAMES[live.rivalMode]}
@@ -521,7 +505,6 @@ export function App() {
           />
           <Metric
             name="Full bays shown free"
-            unit="should be 0"
             v={String(m.falseFree)}
             vs={String(r.falseFree)}
             rival={NAMES[live.rivalMode]}
@@ -529,26 +512,11 @@ export function App() {
             good={m.falseFree === 0}
           />
           <Metric
-            name="Updates on time"
-            unit="within 30 s"
+            name="Updates in 30 s"
             v={pct(m.onTime)}
             vs={pct(r.onTime)}
             rival={NAMES[live.rivalMode]}
             good={(m.onTime ?? 0) >= (r.onTime ?? 0)}
-          />
-          <Metric
-            name="Drivers circling"
-            unit="searching now"
-            v={String(m.circling)}
-            vs={String(r.circling)}
-            rival={NAMES[live.rivalMode]}
-          />
-          <Metric
-            name="Radio traffic"
-            unit="kB per minute"
-            v={(m.load / 1000).toFixed(1)}
-            vs={(r.load / 1000).toFixed(1)}
-            rival={NAMES[live.rivalMode]}
           />
         </div>
       </footer>
@@ -558,7 +526,6 @@ export function App() {
 
 function Metric(p: {
   name: string;
-  unit: string;
   v: string;
   vs: string;
   rival: string;
@@ -571,9 +538,8 @@ function Metric(p: {
       <div className="metric-v">
         <Roll value={p.v} />
       </div>
-      <div className="metric-unit">{p.unit}</div>
       <div className="metric-vs">
-        vs {p.rival} <b>{p.vs}</b>
+        {p.rival}: <b>{p.vs}</b>
       </div>
     </div>
   );
@@ -615,62 +581,9 @@ function Clock({
   );
 }
 
-function Inspector({
-  live,
-  selected,
-  onIncident,
-  onTool,
-  onRush,
-}: {
-  live: Live;
-  selected: Pick;
-  onIncident: () => void;
-  onTool: (t: Tool) => void;
-  onRush: () => void;
-}) {
+function Inspector({ live, selected }: { live: Live; selected: Pick }) {
   const w = live.main;
-  if (!selected)
-    return (
-      <section className="inspector">
-        <h2>Parking sensors that heal themselves</h2>
-        <p className="lead">
-          96 bays report to two lamp-post gateways, and the kerb signs show
-          drivers where to park. Break things and watch the network keep the
-          signs honest.
-        </p>
-        <div className="try">
-          <button className="primary" onClick={onIncident}>
-            <Play size={14} /> Play the 1-minute incident
-          </button>
-          <button onClick={() => onTool("break")}>
-            <Zap size={14} /> Break a sensor
-          </button>
-          <button onClick={onRush}>Jump to evening rush</button>
-        </div>
-        <ul className="legend">
-          <li>
-            <i style={{ background: "var(--cyan)" }} />
-            Sensor OK
-          </li>
-          <li>
-            <i style={{ background: "var(--amber)" }} />
-            Waiting to send
-          </li>
-          <li>
-            <i style={{ background: "var(--red)" }} />
-            Broken
-          </li>
-          <li>
-            <i className="ring" />
-            Driver circling
-          </li>
-        </ul>
-        <p className="note">
-          Drag to move, swipe with two fingers to turn and tilt, pinch to zoom.
-          Click any bay or car for details.
-        </p>
-      </section>
-    );
+  if (!selected) return null;
   if (selected.kind === "car") {
     const car = w.traffic.cars.find((c) => c.id === selected.id);
     if (!car)
@@ -811,6 +724,107 @@ function Inspector({
         <button onClick={() => live.roadwork(id)}>Roadwork here</button>
       </div>
       <p className="dim small">Kerb {Math.floor(id / PER_SIDE) + 1} of 6</p>
+    </section>
+  );
+}
+
+// The panel when nothing is selected: how the mesh heals, in three lines, and
+// the city-wide test of the problem statement: fail nodes, see what is still heard.
+function CityPanel({
+  view,
+  onIncident,
+  onBreak,
+}: {
+  view: StreetView | null;
+  onIncident: () => void;
+  onBreak: () => void;
+}) {
+  const [fail, setFail] = useState(0);
+  if (!view) return null;
+  const city = view.mesh;
+  const s = city.stats;
+  const X = (f: number) => (f / 50) * 280 + 30;
+  const Y = (v: number) => 110 - v;
+  const line = (k: "healing" | "frozen") =>
+    city.curve.map((p) => `${X(p.failed)},${Y(p[k])}`).join(" ");
+  return (
+    <section className="inspector city">
+      <h2>How it heals</h2>
+      <ol className="how">
+        <li>
+          <b>1</b>A sensor under every bay reports, hop by hop, to an uplink.
+        </li>
+        <li>
+          <b>2</b>When a node fails, its neighbours find another path.
+        </li>
+        <li>
+          <b>3</b>If a bay can&apos;t be heard, its sign says unknown, never
+          free.
+        </li>
+      </ol>
+      <div className="fail">
+        <label htmlFor="fail">
+          Knock out <b>{fail}%</b> of the city mesh
+        </label>
+        <input
+          id="fail"
+          type="range"
+          min={0}
+          max={50}
+          step={5}
+          value={fail}
+          onChange={(e) => {
+            setFail(+e.target.value);
+            city.setFailure(+e.target.value / 100);
+          }}
+        />
+        <div className="result">
+          <span className="big">{Math.round(s.heard * 100)}%</span> of{" "}
+          {s.sensors} sensors still heard
+        </div>
+      </div>
+      <svg
+        className="curve"
+        viewBox="0 0 320 130"
+        role="img"
+        aria-label="Sensors heard as nodes fail, with and without healing"
+      >
+        {[0, 50, 100].map((v) => (
+          <g key={v}>
+            <line x1={30} x2={310} y1={Y(v)} y2={Y(v)} className="grid" />
+            <text x={24} y={Y(v) + 3} className="tick" textAnchor="end">
+              {v}
+            </text>
+          </g>
+        ))}
+        {[0, 25, 50].map((f) => (
+          <text
+            key={f}
+            x={X(f)}
+            y={126}
+            className="tick"
+            textAnchor={f === 50 ? "end" : f === 0 ? "start" : "middle"}
+          >
+            {f === 50 ? "50% of nodes failed" : `${f}%`}
+          </text>
+        ))}
+        <polyline points={line("frozen")} className="frozen" />
+        <polyline points={line("healing")} className="healing" />
+        <line x1={X(fail)} x2={X(fail)} y1={8} y2={110} className="now" />
+        <circle cx={X(fail)} cy={Y(s.heard * 100)} r={4} className="dot" />
+      </svg>
+      <div className="keys">
+        <span className="k-heal">With healing</span>
+        <span className="k-frozen">Fixed routes</span>
+      </div>
+      <div className="try">
+        <button className="primary" onClick={onIncident}>
+          <Play size={14} /> Play the district incident
+        </button>
+        <button onClick={onBreak}>
+          <Zap size={14} /> Break nodes by hand
+        </button>
+      </div>
     </section>
   );
 }
