@@ -93,7 +93,7 @@ input {
 
 /* ---------- panels ---------- */
 .rail,
-.chaos-panel {
+.controls-popover {
   position: absolute;
   background: var(--panel);
   border: 1px solid var(--rule);
@@ -267,12 +267,9 @@ input {
   white-space: nowrap;
 }
 
-.feed {
-  padding: 0 16px;
-}
 .feed ol {
   list-style: none;
-  margin: 0 -16px;
+  margin: 0;
   padding: 0;
   overflow-y: auto;
   flex: 1;
@@ -284,7 +281,7 @@ input {
   align-items: center;
   column-gap: 8px;
   row-gap: 2px;
-  padding: 6px 16px;
+  padding: 6px 0;
   border-top: 1px solid color-mix(in srgb, var(--cyan) 7%, transparent);
   font-size: 12px;
 }
@@ -830,15 +827,10 @@ input {
 .rail .pick select {
   max-width: 100%;
 }
-.kerb-summary,
-.feed summary {
+.kerb-summary {
   margin: 0;
   padding: 10px 16px;
   color: var(--text);
-}
-.feed summary {
-  padding-inline: 0;
-  cursor: pointer;
 }
 .rail input {
   accent-color: var(--dim);
@@ -889,7 +881,7 @@ input {
   color: var(--text);
   font-weight: 700;
 }
-.chaos-panel {
+.controls-popover {
   left: min(260px, calc(52vw + 20px));
   width: min(290px, calc(48vw - 30px));
   max-height: min(520px, calc(100% - 122px));
@@ -898,11 +890,11 @@ input {
   display: grid;
   gap: 6px;
 }
-.chaos-panel h2 {
+.controls-popover h2 {
   margin: 0 0 4px;
   font-size: 14px;
 }
-.chaos-panel > button {
+.controls-popover > button {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -913,7 +905,7 @@ input {
   background: var(--night);
   cursor: pointer;
 }
-.chaos-panel > button[aria-pressed="true"] {
+.controls-popover > button[aria-pressed="true"] {
   border-color: var(--red);
   background: var(--raise);
 }
@@ -927,11 +919,11 @@ input {
 .roadwork-size select {
   padding: 3px 6px;
 }
-.chaos-panel summary {
+.controls-popover summary {
   cursor: pointer;
   margin-top: 6px;
 }
-.chaos-panel .city {
+.controls-popover .city {
   padding: 8px 0 0;
   border: 0;
 }
@@ -971,4 +963,13 @@ input {
 }
 .incident-status p {
   margin: 0;
+}
+
+.rail .events-trigger {
+  justify-content: center;
+  border: 1px solid var(--rule);
+}
+.rail .events-trigger[aria-expanded="true"] {
+  background: var(--raise);
+  color: var(--text);
 }

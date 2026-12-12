@@ -2,6 +2,14 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-13 00:34 IST: recent events popover
+Done:        Recent events opens beside StreetMesh controls. Chaos and Recent events share the same space. The strategy selector is labeled Routing strategy.
+In progress: none.
+Next:        rehearse the parking failure demo.
+Blockers:    none.
+Requests to the other side: none.
+Contract:    no change.
+
 ## 2026-12-13 00:30 IST: single StreetMesh controls panel
 Done:        centered Controls above the view switch. The left panel contains daylight pause, a cycling speed button, Chaos, stats, and click-to-inspect details. Chaos can break or repair an occupied bay sensor and schedule roadwork across a chosen number of adjacent bays. The camera buttons are gone.
 In progress: none.

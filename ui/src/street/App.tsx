@@ -113,8 +113,12 @@ export function App() {
   const selectionRef = useRef<HTMLDivElement>(null);
   const [, setTick] = useState(0);
   const [tool, setTool] = useState<Tool>("inspect");
-  const [chaosTop, setChaosTop] = useState<number | null>(null);
-  const chaosOpen = chaosTop !== null;
+  const [popover, setPopover] = useState<{
+    kind: "chaos" | "events";
+    top: number;
+  } | null>(null);
+  const chaosOpen = popover?.kind === "chaos";
+  const eventsOpen = popover?.kind === "events";
   const [roadworkSize, setRoadworkSize] = useState(6);
   const [districtFailures, setDistrictFailures] = useState(0);
   const roadworkSizeRef = useRef(roadworkSize);
@@ -251,7 +255,7 @@ export function App() {
     canvas.addEventListener("pointerleave", onLeave);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setChaosTop(null);
+        setPopover(null);
         setTool("inspect");
         select(null);
         return;
@@ -280,9 +284,9 @@ export function App() {
   }, [lens]);
 
   useEffect(() => {
-    if (selected && tool === "inspect")
+    if (selected && toolRef.current === "inspect")
       selectionRef.current?.scrollIntoView({ block: "nearest" });
-  }, [selected, tool]);
+  }, [selected]);
 
   function select(p: Pick) {
     setSelected(p);
@@ -410,10 +414,13 @@ export function App() {
           aria-controls="street-chaos"
           onClick={(event) => {
             if (chaosOpen) setTool("inspect");
-            setChaosTop(
+            setPopover(
               chaosOpen
                 ? null
-                : event.currentTarget.getBoundingClientRect().top,
+                : {
+                    kind: "chaos",
+                    top: event.currentTarget.getBoundingClientRect().top,
+                  },
             );
           }}
         >
@@ -436,7 +443,7 @@ export function App() {
             className="pick"
             title="Which healing strategy runs this street"
           >
-            <span>Healing</span>
+            <span>Routing strategy</span>
             <select
               value={live.mode}
               onChange={(e) => live.setMode(e.target.value as Strategy)}
@@ -473,6 +480,24 @@ export function App() {
             />
           </div>
         </div>
+        <button
+          className="events-trigger"
+          aria-expanded={eventsOpen}
+          aria-controls="street-events"
+          onClick={(event) => {
+            setTool("inspect");
+            setPopover(
+              eventsOpen
+                ? null
+                : {
+                    kind: "events",
+                    top: event.currentTarget.getBoundingClientRect().top,
+                  },
+            );
+          }}
+        >
+          Recent events
+        </button>
         {selected && (
           <div className="selection" ref={selectionRef}>
             <button onClick={() => select(null)}>Close details</button>
@@ -490,8 +515,16 @@ export function App() {
             <Inspector live={live} selected={selected} />
           </div>
         )}
-        <details className="feed">
-          <summary>Recent events</summary>
+      </section>
+
+      {eventsOpen && (
+        <section
+          className="controls-popover feed"
+          id="street-events"
+          aria-label="Recent events"
+          style={{ top: `min(${popover.top}px, calc(100% - 260px))` }}
+        >
+          <h2>Recent events</h2>
           {live.feed.length === 0 ? (
             <p className="empty">Nothing yet.</p>
           ) : (
@@ -506,15 +539,15 @@ export function App() {
               ))}
             </ol>
           )}
-        </details>
-      </section>
+        </section>
+      )}
 
       {chaosOpen && (
         <section
-          className="chaos-panel"
+          className="controls-popover"
           id="street-chaos"
           aria-label="Chaos tools"
-          style={{ top: `min(${chaosTop}px, calc(100% - 260px))` }}
+          style={{ top: `min(${popover.top}px, calc(100% - 260px))` }}
         >
           <h2>Chaos tools</h2>
           {TOOLS.map((item) => (
