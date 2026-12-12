@@ -14,6 +14,8 @@ import {
   REACH,
   RING,
   RING_HALF,
+  ringHalf,
+  BOULEVARD,
   SIDE,
   roundabouts,
   signalled,
@@ -102,7 +104,11 @@ export class Props {
         if (clear(x)) lampAt.push([x, z0 + KERB + 0.5, -1]);
     for (const z0 of RING)
       for (let x = -REACH + 20; x <= REACH - 20; x += 26)
-        if (clear(x)) lampAt.push([x, z0 + RING_HALF + 0.4, -1]);
+        if (!clear(x)) continue;
+        else if (BOULEVARD.includes(z0))
+          // Boulevard: double-armed lamps on the median, lighting both carriageways.
+          lampAt.push([x, z0, -1], [x, z0, 1]);
+        else lampAt.push([x, z0 + ringHalf(z0) + 0.4, -1]);
     const lampHeads: THREE.BufferGeometry[] = [];
     for (const [x, z, s] of lampAt) {
       poles.push(
@@ -185,7 +191,7 @@ export class Props {
       ] as const) {
         // Left of each entry lane, facing the car about to enter.
         const lx = dz ? -dz * (CROSS_HALF + 0.9) : 0;
-        const lz = dx ? dx * (RING_HALF + 0.9) : 0;
+        const lz = dx ? dx * (ringHalf(j.z) + 0.9) : 0;
         sign(
           "yield",
           j.x + dx * (RB.out + 3) + lx,
@@ -199,7 +205,7 @@ export class Props {
     const glass: THREE.BufferGeometry[] = [];
     for (const z0 of [-72, 72])
       for (const x of [-30, 30]) {
-        const z = z0 + Math.sign(z0) * (RING_HALF + SIDE - 0.7);
+        const z = z0 + Math.sign(z0) * (ringHalf(z0) + SIDE - 0.7);
         shelters.push(
           new THREE.BoxGeometry(4.2, 0.12, 1.6)
             .translate(x, 2.6, z)

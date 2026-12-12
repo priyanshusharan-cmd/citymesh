@@ -26,7 +26,18 @@ export const CROSS = SIGNAL_X;
 export const CROSS_HALF = 6;
 export const RING = [-118, -72, 72, 118];
 export const RING_HALF = 5;
+// The inner ring roads are four-lane boulevards: two lanes each way either side
+// of a planted median that carries the street lights.
+export const BOULEVARD = [-72, 72];
+export const MEDIAN = 0.8; // half width of the median
+export const LANE_W = 3.8; // one boulevard lane
+export const ringHalf = (z: number) =>
+  BOULEVARD.includes(z) ? MEDIAN + 2 * LANE_W - 0.1 : RING_HALF;
 export const SIDE = 2.5; // pavement width along cross and ring roads
+// Bungalows with driveways face the outer south ring road; a resident's car
+// pulls in and backs out at each (ambient.ts, city.ts).
+export const DRIVES = [-160, -87, -25, 25, 87, 160];
+export const DRIVE_Z = 118;
 export const REACH = 260; // roads run this far out, well into the fog
 export const RB = { out: 11, island: 6, lane: 8.5, clear: 12.5 }; // roundabout radii
 export { STOP_BACK };
@@ -45,7 +56,7 @@ export const junctions: Junction[] = CROSS.flatMap((x) => [
     x,
     z,
     hx: CROSS_HALF,
-    hz: RING_HALF,
+    hz: ringHalf(z),
     round: Math.abs(x) === 120 && Math.abs(z) === 72,
   })),
 ]);
@@ -99,9 +110,9 @@ export function roadGeometry() {
   // ---- east-west: parking streets and ring roads ----
   for (const z0 of [...STREET_Z, ...RING]) {
     const street = STREET_Z.includes(z0);
-    const half = street ? ROAD_HALF : RING_HALF;
+    const half = street ? ROAD_HALF : ringHalf(z0);
     const walkW = street ? WALK : SIDE;
-    const edge = street ? KERB : RING_HALF;
+    const edge = street ? KERB : ringHalf(z0);
     const gaps = ewGapsAt(z0);
     asphalt.push(flat(2 * REACH, 2 * half, 0, 0, z0));
     for (const s of [-1, 1]) {
@@ -145,7 +156,20 @@ export function roadGeometry() {
         // Dashed centre line: the lane divider of a street you may cross to park.
         for (let x = a + 1.5; x < b - 3; x += 6)
           paint.push(flat(3, 0.14, x + 1.5, 0.012, z0));
-      else
+      else if (BOULEVARD.includes(z0)) {
+        // Raised, planted median; dashed line between the two lanes each way.
+        if (b - a > 4) {
+          kerb.push(slab(b - a - 1, 0.2, 2 * MEDIAN, (a + b) / 2, z0));
+          grass.push(
+            flat(b - a - 1.4, 2 * MEDIAN - 0.3, (a + b) / 2, 0.21, z0),
+          );
+        }
+        for (const s of [-1, 1])
+          for (let x = a + 1.5; x < b - 3; x += 6)
+            paint.push(
+              flat(3, 0.14, x + 1.5, 0.012, z0 + s * (MEDIAN + LANE_W)),
+            );
+      } else
         // Double solid centre line: no overtaking on the ring roads.
         for (const dz of [-0.16, 0.16])
           paint.push(flat(b - a, 0.1, (a + b) / 2, 0.012, z0 + dz));
@@ -182,7 +206,7 @@ export function roadGeometry() {
 
   // ---- signalled junctions: zebras and stop lines on every approach ----
   for (const j of signalled) {
-    const ewHalf = STREET_Z.includes(j.z) ? ROAD_HALF : RING_HALF;
+    const ewHalf = STREET_Z.includes(j.z) ? ROAD_HALF : ringHalf(j.z);
     for (const side of [-1, 1]) {
       // Zebra across the east-west road, just outside the junction box.
       for (let k = -5; k <= 5; k++)

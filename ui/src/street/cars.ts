@@ -297,6 +297,67 @@ function detailOf(s: Spec, kind: Kind) {
         box(0.16, 0.03, 0.02, x, belt - 0.12, z * (W / 2 - 0.04), TRIM),
       ); // handles
   }
+  // Wheel arches, door shut-lines, a chrome strip, headlight housings and the
+  // lower air intake: the details that make a box read as a car up close.
+  const CHROME = new THREE.Color("#c9ced3");
+  for (const [wx] of s.wheels)
+    for (const z of [-1, 1])
+      parts.push(
+        colour(
+          new THREE.CylinderGeometry(
+            s.wheelR + 0.07,
+            s.wheelR + 0.07,
+            0.06,
+            14,
+            1,
+            false,
+            0,
+            Math.PI,
+          )
+            .rotateX(Math.PI / 2)
+            .rotateZ(Math.PI / 2)
+            .translate(wx, s.wheelR, z * (W / 2 - 0.01)),
+          BLACK,
+        ),
+      );
+  for (const z of [-1, 1]) {
+    for (const x of [
+      hood - 0.15,
+      (s.roofF + s.roofR) / 2 + 0.15,
+      s.rear + 0.15,
+    ])
+      parts.push(
+        box(
+          0.025,
+          belt - ride - 0.18,
+          0.012,
+          x,
+          (belt + ride + 0.1) / 2,
+          z * (W / 2 - 0.035),
+          BLACK,
+        ),
+      );
+    parts.push(
+      box(
+        hood - s.rear,
+        0.03,
+        0.012,
+        (hood + s.rear) / 2,
+        belt - 0.02,
+        z * (W / 2 - 0.035),
+        CHROME,
+      ),
+    );
+    parts.push(
+      box(0.04, 0.2, 0.36, L / 2 - 0.01, headY, z * (W / 2 - 0.3), CHROME),
+    ); // headlight housing
+    parts.push(
+      box(0.04, 0.2, 0.34, -L / 2 + 0.01, tailY, z * (W / 2 - 0.27), BLACK),
+    ); // tail-light housing
+  }
+  parts.push(box(0.04, 0.1, W * 0.55, L / 2 + 0.02, ride + 0.3, 0, BLACK)); // lower intake
+  if (kind === "sedan")
+    parts.push(box(0.03, 0.35, 0.03, s.roofR + 0.1, s.H + 0.17, 0.3, BLACK)); // antenna
   if (kind === "suv")
     for (const z of [-1, 1])
       parts.push(
@@ -524,7 +585,7 @@ export class Cars {
       ]),
     );
     this.beam = new THREE.InstancedMesh(
-      new THREE.PlaneGeometry(8, 3.6).rotateX(-Math.PI / 2),
+      new THREE.PlaneGeometry(11, 5).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({
         map: beamTexture(),
         transparent: true,
@@ -698,7 +759,7 @@ export class Cars {
           this.s.set(s.L * 1.12, 1, s.W * 1.35),
         ),
       );
-      const ahead = new THREE.Vector3(s.L / 2 + 4.2, 0, 0).applyQuaternion(
+      const ahead = new THREE.Vector3(s.L / 2 + 5.3, 0, 0).applyQuaternion(
         flatQ,
       );
       this.beam.setMatrixAt(
@@ -744,7 +805,9 @@ export class Cars {
       );
       this.beam.setColorAt(
         n,
-        this.col.set("#ffe9c2").multiplyScalar(parked ? 0 : 0.5 * night),
+        this.col
+          .set("#ffe7c0")
+          .multiplyScalar(parked || backwards ? 0 : 0.42 * night),
       );
       this.tail.setColorAt(
         n,
@@ -824,17 +887,28 @@ function blobTexture() {
 }
 
 function beamTexture() {
-  // Two overlapping pools, brightest near the car, fading down the road.
+  // The light a pair of headlights throws on the road: a cone that starts at
+  // the bumper, widens and fades with distance, and is zero at every edge of
+  // the plane, so no rectangle ever shows.
+  const W = 128,
+    H = 64;
   const c = document.createElement("canvas");
-  c.width = 128;
-  c.height = 64;
+  c.width = W;
+  c.height = H;
   const g = c.getContext("2d")!;
-  for (const y of [20, 44]) {
-    const grad = g.createRadialGradient(20, y, 2, 40, y, 70);
-    grad.addColorStop(0, "rgba(255,255,255,0.75)");
-    grad.addColorStop(1, "rgba(255,255,255,0)");
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 128, 64);
-  }
+  const img = g.createImageData(W, H);
+  for (let x = 0; x < W; x++)
+    for (let y = 0; y < H; y++) {
+      const u = x / (W - 1); // 0 at the bumper, 1 far down the road
+      const v = (y / (H - 1)) * 2 - 1; // -1..1 across
+      const spread = 0.28 + 0.62 * u; // the cone widens
+      const across = Math.max(0, 1 - (v / spread) ** 2);
+      const along = Math.min(1, u * 9) * (1 - u) ** 1.6; // soft start, long fade
+      const a = Math.max(0, Math.min(1, across * along * 1.6));
+      const i = (y * W + x) * 4;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+      img.data[i + 3] = Math.round(a * 255);
+    }
+  g.putImageData(img, 0, 0);
   return new THREE.CanvasTexture(c);
 }
