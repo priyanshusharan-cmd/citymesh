@@ -2,6 +2,17 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-13 04:00: city-wide self-healing mesh with a live resilience curve; simpler UI
+Done:        backbone.ts is now a real graph: 527 bay sensors, pole units, 3 uplinks. Fewest-hop routes
+             are recomputed when nodes fail (healing); re-routed links flash green, cut-off sensors go
+             amber, failed nodes red. Side panel: "Knock out X% of the city mesh" slider plus a curve of
+             sensors still heard vs nodes failed, healing vs fixed day-one routes (8 seeds, computed from
+             the graph at load: 79% vs 50% heard at 20% failed). Break / Fix work on city nodes too.
+             UI cut down: 4 tools, 3-step "How it heals", 3 metrics, one speed button.
+             Roundabouts fixed (one car joins at a time; 0 overlaps in 10 min headless).
+Next:        plug into the shell (contract 2.1); put the city curve into the Research Lab
+Contract:    no change
+
 ## 2026-12-13 03:00: simpler UI, citywide network, boulevards, pets, driveways
 Done:        UI in plain words: top bar is just Water / Parking and City / Network / Sign check; tools
              renamed (Look, Park a car, Break sensor, Dig road, Fix sensor) with a hint pill for the active

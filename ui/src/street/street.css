@@ -813,3 +813,113 @@ input {
 .rail .turn button {
   padding: 8px 0;
 }
+
+/* ---------- city panel ---------- */
+.how {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.how li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 8px;
+  color: var(--dim);
+  line-height: 1.4;
+}
+.how b {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--cyan) 18%, var(--night));
+  color: var(--cyan);
+  font: 600 11px var(--mono);
+}
+.fail label {
+  display: block;
+  color: var(--dim);
+  margin-bottom: 6px;
+}
+.fail label b {
+  color: var(--text);
+  font-family: var(--mono);
+}
+.fail input {
+  width: 100%;
+  accent-color: var(--cyan);
+}
+.result {
+  margin-top: 6px;
+  color: var(--dim);
+}
+.result .big {
+  font: 22px var(--mono);
+  color: var(--green);
+  margin-right: 2px;
+}
+.curve {
+  width: 100%;
+  margin-top: 8px;
+}
+.curve .grid {
+  stroke: var(--rule);
+}
+.curve .tick {
+  fill: var(--dim);
+  font: 9px var(--mono);
+}
+.curve polyline {
+  fill: none;
+  stroke-width: 2;
+}
+.curve .healing {
+  stroke: var(--green);
+}
+.curve .frozen {
+  stroke: var(--red);
+  stroke-dasharray: 4 3;
+}
+.curve .now {
+  stroke: var(--dim);
+  stroke-dasharray: 2 3;
+}
+.curve .dot {
+  fill: var(--green);
+}
+.keys {
+  display: flex;
+  gap: 14px;
+  font-size: 11.5px;
+  color: var(--dim);
+}
+.keys span::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 2px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.k-heal::before {
+  background: var(--green);
+}
+.k-frozen::before {
+  background: var(--red);
+}
+.speed {
+  min-width: 40px;
+  padding: 5px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--night);
+  color: var(--text);
+  font-family: var(--mono);
+  cursor: pointer;
+}
+.metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
