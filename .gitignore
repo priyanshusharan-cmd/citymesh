@@ -1,0 +1,12 @@
+.DS_Store
+*.zip
+6b1832b7b734e_hacker_town_round_1_kit/
+/HydraMesh_Semantic_Error_Round1.pdf
+docs/kerbmesh/
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
