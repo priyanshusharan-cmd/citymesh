@@ -47,4 +47,11 @@ export const label = (f: Frame) =>
           fade: "Link loss",
           wait: "Advance",
           reset: "Reset",
+          rush: "Rush",
+          night: "Night",
+          arrive: "Arrival",
+          leave: "Departure",
         }[f.action.kind];
+
+export const strategyLabel = (mode: string) =>
+  mode === "Full" ? "HydraMesh" : mode;

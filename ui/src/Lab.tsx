@@ -7,8 +7,9 @@ import {
   patterns,
   type Pattern,
 } from "../sim/model";
-import { csv, fmt, save } from "./data";
+import { strategyLabel, csv, fmt, save } from "./data";
 const metrics: Record<keyof Stats, string> = {
+  falseSafe: "False safe sites per run",
   awareness: "On-time leak awareness (%)",
   direct: "Direct within 5 s (%)",
   inferred: "Inferred within 5 s (%)",
@@ -131,7 +132,7 @@ export function Curve({
           const val = points[loss / 10];
           return (
             <div key={k} style={{ color: colors[k] }}>
-              {modes[k]}{" "}
+              {strategyLabel(modes[k])}{" "}
               <b>
                 {fmt(val?.mean ?? null, max < 10 ? 2 : 1)}
                 {max === 100 && val ? "%" : ""}
@@ -164,7 +165,7 @@ export default function Lab({
   const filtered =
     pattern === "All" ? rows : rows.filter((r) => r.pattern === pattern);
   const recent = filtered.filter((r) => r.loss === loss);
-  const group = recent.filter((s) => s.mode === "HydraMesh");
+  const group = recent.filter((s) => s.mode === "Full");
   const stats = summary(group, metric);
   const unique = [...new Set(group.map((s) => s.seed))];
   // Average within each seed before estimating uncertainty across seeds.

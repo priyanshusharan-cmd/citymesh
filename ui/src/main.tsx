@@ -34,8 +34,18 @@ import {
   type Sample,
   type Run,
 } from "../sim/model";
-import { stats } from "../sim/engine";
-import { archive, fmt, pct, seconds, save, csv, label } from "./data";
+import { water } from "../sim/water";
+const stats = water.stats;
+import {
+  strategyLabel,
+  archive,
+  fmt,
+  pct,
+  seconds,
+  save,
+  csv,
+  label,
+} from "./data";
 import CityView, { type Lens } from "./City";
 import Spawn from "./worker?worker&inline";
 import "./style.css";
@@ -120,7 +130,7 @@ function App() {
     frames = run.frames,
     frame = frames[index],
     metrics = stats(frame);
-  const c = useMemo(() => city(seed), [seed]);
+  const c = useMemo(() => water.mesh(seed) as ReturnType<typeof city>, [seed]);
   const isGateway = selected >= 120,
     offline = frame.down.includes(selected);
   const stop = () => setPlaying(false);
@@ -555,7 +565,7 @@ function App() {
                   <>
                     <div className="headline">
                       <span>
-                        {run.mode} · Seed {seed}
+                        {strategyLabel(run.mode)} · Seed {seed}
                       </span>
                       <h3>
                         {frame.down.length
@@ -861,11 +871,11 @@ function App() {
                         s = stats(f);
                       return (
                         <button
-                          key={r.mode}
+                          key={strategyLabel(r.mode)}
                           className={"comparison " + (i === mode ? "on" : "")}
                           onClick={() => setMode(i)}
                         >
-                          <b>{r.mode}</b>
+                          <b>{strategyLabel(r.mode)}</b>
                           <strong>{pct(s.awareness)}</strong>
                           <span>
                             {f.alarm?.type ?? "No incident"} ·{" "}
@@ -889,7 +899,7 @@ function App() {
                       }}
                     >
                       <Play size={16} />
-                      Replay with {run.mode}
+                      Replay with {strategyLabel(run.mode)}
                     </button>
                     {events}
                   </>
@@ -924,7 +934,7 @@ function App() {
                             }}
                           >
                             {nameOf(o.id)}
-                            <span>{o.bar.toFixed(3)} bar</span>
+                            <span>{o.value.toFixed(3)} bar</span>
                             <span>{seconds(o.arrival)}</span>
                           </button>
                         ))}

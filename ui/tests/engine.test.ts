@@ -6,10 +6,10 @@ import { sweep } from "../sim/research";
 import { recommend, advertise, coverage } from "../sim/routing";
 const c = city(42),
   seq = signature(c),
-  run = simulate(42, "HydraMesh", seq);
+  run = simulate(42, "Full", seq);
 test("bit reproducible twin topology and judge log", () => {
   assert.deepEqual(city(42), c);
-  assert.deepEqual(run, simulate(42, "HydraMesh", seq));
+  assert.deepEqual(run, simulate(42, "Full", seq));
   assert.notDeepEqual(city(2).radio, c.radio);
   assert.equal(c.pipes.length, 120);
   assert.equal(c.radio.length, 122);
@@ -51,7 +51,7 @@ test("every vector is loop-free, has physical edges and avoids failed relays", (
     }
 });
 test("total silence and dead detector counted, replay cannot change deadline", () => {
-  const r = simulate(42, "HydraMesh", [
+  const r = simulate(42, "Full", [
     { ...idle, kind: "trench", ids: [120, 121] },
     { ...idle, seconds: 600 },
     { ...idle, kind: "restore", ids: [120, 121] },
@@ -66,7 +66,7 @@ test("total silence and dead detector counted, replay cannot change deadline", (
   assert.equal(stats(dead.frames[1]).missed, 1);
 });
 test("pre-heal shifts routes, uniform drop suppressed, recurring cuts learned", () => {
-  const r = simulate(42, "HydraMesh", [
+  const r = simulate(42, "Full", [
     { ...seq[0], kind: "permit" },
     ...seq,
     ...seq,

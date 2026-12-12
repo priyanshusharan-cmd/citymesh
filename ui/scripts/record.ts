@@ -1,11 +1,13 @@
 import { writeFileSync, mkdirSync } from "node:fs";
 import { city, signature, modes } from "../sim/model";
-import { simulate } from "../sim/engine";
+import { water } from "../sim/water";
 import { sweep } from "../sim/research";
 const seed = 42,
   c = city(seed);
-const runs = modes.map((mode) => simulate(seed, mode, signature(c), c));
-const samples = sweep(1, 20, undefined, (n) =>
+const runs = modes.map((mode) =>
+  water.simulate(seed, mode, water.signature(c), c),
+);
+const samples = water.sweep(1, 20, undefined, (n) =>
   console.log(Math.round(n * 100) + "%"),
 );
 mkdirSync("recordings", { recursive: true });

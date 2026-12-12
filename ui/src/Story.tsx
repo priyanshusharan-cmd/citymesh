@@ -243,7 +243,7 @@ export default function Story({
             <div className="readings">
               {incident.alarm!.evidence.slice(0, 3).map((o) => (
                 <div key={o.id}>
-                  {nameOf(o.id)} <b>−{(3.2 - o.bar).toFixed(2)} bar</b>
+                  {nameOf(o.id)} <b>−{(3.2 - o.value).toFixed(2)} bar</b>
                 </div>
               ))}
               <p>

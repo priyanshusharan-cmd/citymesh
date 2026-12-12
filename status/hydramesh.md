@@ -2,6 +2,14 @@
 
 Newest entry first. Format: see AGENTS.md section 4.
 
+## 2026-12-12 19:43 IST: block B shared core verified
+Done:        core routing uses Mesh, LinkLoss and Near; water exports Scenario. Renamed v2 fields and regenerated recordings. All 1,440 water samples and all four full judge runs equal the saved baseline after renames. 23 tests, build, lint and offline verify pass. Seven panel screenshots checked at both target sizes.
+In progress: shell scenario switch next.
+Next:        complete C, publish checkpoint PR, then view API.
+Blockers:    none.
+Requests to the other side: use sim/core exports to replace the temporary street core after this checkpoint lands.
+Contract:    v2.0 unchanged. Shared Prettier setting accepts existing platform line endings.
+
 ## 2026-12-12 19:12 IST: desktop panel framing verified
 Done:        The map resizes beside each drawer and keeps the overview during automatic responses. Checked Direct S036 and both gateways across seven panels at 1280x720 and 1920x1080. Tests (including 1,440 results), builds, lint and offline verification passed.
 In progress: independent camera fix from E complete. B-D, remaining UI review and F pending.
