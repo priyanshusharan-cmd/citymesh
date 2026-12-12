@@ -15,8 +15,9 @@ import {
   STREET_Z,
   bays,
 } from "../../sim/street/mesh";
-import { noise } from "../../sim/street/core";
+import { Ambient } from "./ambient";
 import { Cars } from "./cars";
+import { buildCity, type City } from "./city";
 import { POLE, Radio, sitePos } from "./radio";
 import { C, mix, scene as S } from "./palette";
 
@@ -66,6 +67,9 @@ export class StreetView {
   private sun = new THREE.DirectionalLight(0xffffff, 1);
   readonly cars: Cars;
   readonly radio: Radio;
+  private city!: City;
+  private ambient = new Ambient();
+  private dim = 1; // eases towards 0.55 when a data lens is on, so the marks stand out
   private sensors: THREE.InstancedMesh;
   private tiles: THREE.InstancedMesh;
   private permits: THREE.InstancedMesh;
@@ -109,13 +113,13 @@ export class StreetView {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.2;
+    this.renderer.toneMappingExposure = 1.0;
     host.appendChild(this.renderer.domElement);
 
-    this.scene.background = new THREE.Color(C.night);
-    this.scene.fog = new THREE.Fog(C.night, 150, 320);
-    this.hemi.color = mix(C.night, C.cyan, 0.55);
-    this.hemi.groundColor = new THREE.Color(C.night);
+    this.scene.background = S.sky.clone();
+    this.scene.fog = new THREE.Fog(S.sky.clone(), 170, 360);
+    this.hemi.color = mix("#ffffff", "#b9d3e6", 0.6);
+    this.hemi.groundColor = S.grassDark.clone();
     this.sun.position.set(-50, 95, 60);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
@@ -254,7 +258,7 @@ export class StreetView {
   }
 
   home(animate = true) {
-    const pos = new THREE.Vector3(0, 142, 86),
+    const pos = new THREE.Vector3(0, 108, 96),
       target = new THREE.Vector3(0, 0, -2);
     if (animate) this.flyTo(pos, target, 1);
     else {
@@ -330,6 +334,7 @@ export class StreetView {
     let best: Pick = null,
       d = 2.6;
     for (const c of this.cars.drawn) {
+      if (c.id < 0) continue; // through traffic is scenery, not part of the model
       const dd = Math.hypot(c.x - p.x, c.z - p.z);
       if (dd < d) {
         d = dd;
@@ -356,7 +361,8 @@ export class StreetView {
     };
   }
 
-  frame(w: StreetWorld, alpha: number, dt: number, now: number) {
+  /** dt: real seconds since the last frame; simDt: simulated seconds (0 when paused). */
+  frame(w: StreetWorld, alpha: number, dt: number, now: number, simDt = dt) {
     if (this.fly) {
       const k = Math.min(1, (now - this.fly.start) / this.fly.dur);
       const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; // ease-in-out: on-screen movement
@@ -369,11 +375,21 @@ export class StreetView {
     // ---- light follows the clock ----
     const night = nightOf(w.hour);
     // Night shifts colour and turns lights on; the street must stay readable.
-    this.hemi.intensity = 1.9 - 0.7 * night;
-    this.sun.intensity = 2.6 - 1.5 * night;
+    // A data lens dims the world a little, so routes and signs carry the frame.
+    const dimTo = this.lens === "street" ? 1 : 0.55;
+    this.dim += (dimTo - this.dim) * (this.reduced ? 1 : 1 - Math.exp(-dt * 5));
+    this.hemi.intensity = (1.5 - 1.05 * night) * this.dim;
+    this.sun.intensity = (2.4 - 2.1 * night) * this.dim;
     this.sun.color
-      .copy(mix("#ffffff", C.amber, 0.12))
+      .copy(mix("#ffffff", C.amber, 0.14))
       .lerp(mix(C.night, C.blue, 0.7), night);
+    const sky = this.scene.background as THREE.Color;
+    sky
+      .copy(S.sky)
+      .lerp(S.skyNight, night)
+      .multiplyScalar(0.45 + 0.55 * this.dim);
+    (this.scene.fog as THREE.Fog).color.copy(sky);
+    this.city.setNight(night);
     for (const pool of this.lampPools)
       (pool.material as THREE.MeshBasicMaterial).opacity = 0.3 * night;
 
@@ -443,7 +459,14 @@ export class StreetView {
     const ghost = this.lens === "street" ? 1 : 0.28;
     const ease = this.reduced ? 1 : 1 - Math.exp(-dt * 6);
     this.cars.ghost += (ghost - this.cars.ghost) * ease;
-    this.cars.update(w.traffic.cars, alpha, dt, now, night);
+    this.ambient.update(simDt, w.traffic.cars);
+    this.cars.update(
+      [...w.traffic.cars, ...this.ambient.cars],
+      alpha,
+      dt,
+      now,
+      night,
+    );
     const sel = this.selected;
     this.radio.update(w, {
       now,
@@ -491,7 +514,7 @@ export class StreetView {
       this.scene.add(mesh);
       return mesh;
     };
-    add([flat(420, 320, 0, -0.02, 0)], std(S.ground));
+    add([flat(420, 340, 0, -0.02, 0)], std(S.plaza));
 
     const asphalt: THREE.BufferGeometry[] = [],
       lane: THREE.BufferGeometry[] = [],
@@ -546,8 +569,8 @@ export class StreetView {
           paint.push(flat(2.4, 0.55, cx, 0.013, z0 + k * 1.15));
     }
     for (const x of crossX) {
-      asphalt.push(flat(12, 120, x, 0.002, 0));
-      for (let z = -58; z < 58; z += 6)
+      asphalt.push(flat(12, 240, x, 0.002, 0));
+      for (let z = -118; z < 118; z += 6)
         paint.push(flat(0.14, 3, x, 0.013, z + 1.5));
     }
     add(asphalt, std(S.asphalt, 0.9));
@@ -564,133 +587,7 @@ export class StreetView {
       }),
     );
 
-    // Buildings. Between streets they stand only where the radio model says a
-    // wall blocks the signal: open at both ends and at the mid-block lane.
-    const rows: { z0: number; z1: number; open: boolean }[] = [
-      { z0: -62, z1: STREET_Z[0] - KERB - WALK, open: false },
-      {
-        z0: STREET_Z[0] + KERB + WALK,
-        z1: STREET_Z[1] - KERB - WALK,
-        open: true,
-      },
-      {
-        z0: STREET_Z[1] + KERB + WALK,
-        z1: STREET_Z[2] - KERB - WALK,
-        open: true,
-      },
-      { z0: STREET_Z[2] + KERB + WALK, z1: 62, open: false },
-    ];
-    const blocks: [number, number][] = [
-      [X0 - 20, -60.5],
-      [-47.5, 47.5],
-      [60.5, X1 + 20],
-    ];
-    const buildings: {
-      x: number;
-      z: number;
-      w: number;
-      d: number;
-      h: number;
-      c: number;
-    }[] = [];
-    const trees: THREE.Vector3[] = [];
-    let seed = 1;
-    for (const row of rows)
-      for (const [a, b] of blocks) {
-        let x = a;
-        while (x < b - 2) {
-          const w = Math.min(b - x, 5 + noise(11, seed++) * 7);
-          const mid = x + w / 2;
-          const inner = row.open && a === -47.5;
-          const gap = inner && (Math.abs(mid) < 4 || Math.abs(mid) > 33);
-          if (gap) {
-            if (noise(12, seed) > 0.3)
-              trees.push(new THREE.Vector3(mid, 0, (row.z0 + row.z1) / 2));
-          } else {
-            const deep = row.z1 - row.z0;
-            // Outer rows: shop fronts along the street, deeper blocks behind.
-            const towardStreet = row.z0 === -62 ? row.z1 : row.z0;
-            const d = row.open ? deep : Math.min(deep, 9 + noise(13, seed) * 9);
-            const z = row.open
-              ? (row.z0 + row.z1) / 2
-              : towardStreet === row.z1
-                ? row.z1 - d / 2
-                : row.z0 + d / 2;
-            buildings.push({
-              x: mid,
-              z,
-              w: w - 0.5,
-              d: d - 0.4,
-              h: 4 + noise(14, seed) * (row.open ? 5 : 11),
-              c: seed % S.building.length,
-            });
-          }
-          x += w;
-        }
-      }
-    const bm = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
-      new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.05 }),
-      buildings.length,
-    );
-    buildings.forEach((b, i) => {
-      bm.setMatrixAt(
-        i,
-        this.m.compose(
-          this.v.set(b.x, 0, b.z),
-          new THREE.Quaternion(),
-          new THREE.Vector3(b.w, b.h, b.d),
-        ),
-      );
-      bm.setColorAt(i, S.building[b.c]);
-    });
-    bm.castShadow = bm.receiveShadow = true;
-    // Rooflines: a thin lighter cap makes the block edges readable from above.
-    const cap = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(1, 0.12, 1),
-      new THREE.MeshStandardMaterial({ color: S.roofline, roughness: 0.8 }),
-      buildings.length,
-    );
-    buildings.forEach((b, i) =>
-      cap.setMatrixAt(
-        i,
-        this.m.compose(
-          this.v.set(b.x, b.h + 0.06, b.z),
-          new THREE.Quaternion(),
-          new THREE.Vector3(b.w + 0.2, 1, b.d + 0.2),
-        ),
-      ),
-    );
-    this.scene.add(bm, cap);
-
-    const tm = new THREE.InstancedMesh(
-      mergeGeometries([
-        new THREE.CylinderGeometry(0.18, 0.24, 2.2, 6)
-          .translate(0, 1.1, 0)
-          .toNonIndexed(),
-        new THREE.IcosahedronGeometry(1.9, 0)
-          .translate(0, 3.6, 0)
-          .toNonIndexed(),
-      ]),
-      new THREE.MeshStandardMaterial({
-        color: mix(C.night, C.green, 0.3),
-        roughness: 0.9,
-        flatShading: true,
-      }),
-      trees.length,
-    );
-    trees.forEach((p, i) =>
-      tm.setMatrixAt(
-        i,
-        this.m.compose(
-          p,
-          new THREE.Quaternion(),
-          new THREE.Vector3(1, 1, 1).multiplyScalar(0.8 + 0.4 * noise(15, i)),
-        ),
-      ),
-    );
-    tm.castShadow = true;
-    this.scene.add(tm);
+    this.city = buildCity(this.scene, X0, X1);
 
     // Lamp posts that carry the two gateways.
     for (const g of GATEWAYS) {
