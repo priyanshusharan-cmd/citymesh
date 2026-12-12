@@ -6,9 +6,9 @@ import { bays, label, PER_SIDE, SENSORS, STREETS } from "../../sim/street/mesh";
 import type { Action, Strategy } from "../../sim/core";
 
 export const NAMES: Record<Strategy, string> = {
-  Reactive: "Reactive",
-  Disjoint: "Disjoint spare",
-  Diverse: "Diverse spare",
+  Reactive: "Basic reroute",
+  Disjoint: "One spare route",
+  Diverse: "Spare on another street",
   Full: "StreetMesh",
 };
 const rival = (m: Strategy): Strategy => (m === "Full" ? "Reactive" : "Full");

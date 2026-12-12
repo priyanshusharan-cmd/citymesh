@@ -2,6 +2,24 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-13 03:00: simpler UI, citywide network, boulevards, pets, driveways
+Done:        UI in plain words: top bar is just Water / Parking and City / Network / Sign check; tools
+             renamed (Look, Park a car, Break sensor, Dig road, Fix sensor) with a hint pill for the active
+             tool; side panel opens with three "try this" buttons; event feed uses plain names; strategy is
+             a "Network" dropdown; dock fits on one row (fixed the brand and dock overlaps).
+             City: illustrative citywide radio backbone with uplink masts (Network view; labelled as not
+             measured), inner ring roads are 4-lane boulevards with a planted median and double-armed
+             lamps, bungalows with driveways and resident cars that pull in and back out, dogs on leads,
+             street dogs and cats, textured trees, palms, bushes, flower beds, playgrounds, AC units,
+             pilasters, solar panels and dishes on buildings, more car detail, cone-shaped headlight beams,
+             moonlit night with stars, zoom to cursor from 5 m to the whole city. Sim and numbers unchanged.
+             23 tests, lint, build, verify pass.
+In progress: nothing
+Next:        shared top bar and metric strip once contract 2.1 lands
+Blockers:    contract 2.1
+Requests to the other side: none new
+Contract:    no change
+
 ## 2026-12-13 02:00: realistic windows, six car models, people on every pavement
 Done:        Windows: recessed casements with frames, mullions, sills, reflective glass, curtains and blinds,
              bump and roughness maps. Cars: hatchback, sedan, SUV, taxi, van, auto-rickshaw (vans and autos in

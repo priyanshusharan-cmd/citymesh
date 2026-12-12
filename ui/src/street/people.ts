@@ -13,6 +13,7 @@
 // hair; some wear a kurta or saree. All of it is instanced: one draw call per
 // body part for everyone.
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { noise } from "../../sim/core";
 import { STREET_Z } from "../../sim/street/mesh";
 import { walk } from "../../sim/street/signals";
@@ -22,6 +23,7 @@ import {
   KERB,
   RING,
   RING_HALF,
+  ringHalf,
   SIDE,
   pieces,
   signalled,
@@ -185,12 +187,12 @@ export class People {
       for (const s of [-1, 1])
         lines.push({
           axis: "x",
-          at: z0 + s * (RING_HALF + 1.2),
+          at: z0 + s * (ringHalf(z0) + 1.2),
           gaps: crossGaps,
         });
     const ewGaps = [
       ...STREET_Z.map((z) => [z, KERB + 3.5] as [number, number]),
-      ...RING.map((z) => [z, RING_HALF + SIDE + 1] as [number, number]),
+      ...RING.map((z) => [z, ringHalf(z) + SIDE + 1] as [number, number]),
     ];
     for (const x0 of CROSS)
       for (const s of [-1, 1])
@@ -286,6 +288,229 @@ export class People {
         this.arms.setColorAt(i * 2 + side, L.sleeves ? L.shirt : L.skin);
       }
     });
+    this.makePets();
+  }
+
+  // ---------- cats and dogs ----------
+  // Dogs: about one stroller in eight walks one on a lead; a few street dogs
+  // doze on the pavement. Cats pad along the building side of the pavement,
+  // stopping often. Scenery only, like everyone here.
+  private pets: {
+    species: "dog" | "cat";
+    owner: number; // index in this.list, or -1
+    x: number;
+    z: number;
+    heading: number;
+    step: number;
+    lying: boolean;
+    track?: {
+      axis: "x" | "z";
+      at: number;
+      a: number;
+      b: number;
+      dir: 1 | -1;
+      pause: number;
+    };
+  }[] = [];
+  private dogMesh!: THREE.InstancedMesh;
+  private catMesh!: THREE.InstancedMesh;
+  private leads!: THREE.LineSegments;
+
+  private makePets() {
+    const strollers = this.list
+      .map((p, i) => ({ p, i }))
+      .filter((e) => e.p.kind === "stroll") as {
+      p: Person & Stroller;
+      i: number;
+    }[];
+    strollers.forEach(({ p, i }, k) => {
+      if (k % 8 === 3)
+        this.pets.push({
+          species: "dog",
+          owner: i,
+          x: p.x,
+          z: p.z,
+          heading: 0,
+          step: 0,
+          lying: false,
+        });
+      else if (k % 17 === 5)
+        this.pets.push({
+          species: "dog",
+          owner: -1,
+          x: p.x + 0.8,
+          z: p.z + 0.5,
+          heading: noise(110, k) * 6.28,
+          step: 0,
+          lying: true,
+        });
+      else if (k % 9 === 7)
+        this.pets.push({
+          species: "cat",
+          owner: -1,
+          x: p.x,
+          z: p.z,
+          heading: 0,
+          step: 0,
+          lying: false,
+          track: {
+            axis: p.axis,
+            at: p.at + (noise(111, k) > 0.5 ? 0.7 : -0.7),
+            a: p.a,
+            b: p.b,
+            dir: p.dir,
+            pause: noise(112, k) * 8,
+          },
+        });
+    });
+    const part = (g: THREE.BufferGeometry) => g.toNonIndexed();
+    const leg = (x: number, z: number, h: number, w: number) =>
+      part(new THREE.BoxGeometry(w, h, w).translate(x, h / 2, z));
+    const dog = mergeGeometries([
+      part(new THREE.BoxGeometry(0.62, 0.26, 0.25).translate(0, 0.46, 0)),
+      part(new THREE.BoxGeometry(0.25, 0.23, 0.21).translate(0.38, 0.62, 0)),
+      part(new THREE.BoxGeometry(0.14, 0.1, 0.13).translate(0.55, 0.57, 0)),
+      part(
+        new THREE.BoxGeometry(0.06, 0.12, 0.06).translate(0.33, 0.78, -0.08),
+      ),
+      part(new THREE.BoxGeometry(0.06, 0.12, 0.06).translate(0.33, 0.78, 0.08)),
+      part(
+        new THREE.BoxGeometry(0.28, 0.06, 0.06)
+          .rotateZ(0.7)
+          .translate(-0.4, 0.62, 0),
+      ),
+      leg(0.22, -0.08, 0.34, 0.08),
+      leg(0.22, 0.08, 0.34, 0.08),
+      leg(-0.22, -0.08, 0.34, 0.08),
+      leg(-0.22, 0.08, 0.34, 0.08),
+    ]);
+    const cat = mergeGeometries([
+      part(new THREE.BoxGeometry(0.42, 0.17, 0.15).translate(0, 0.27, 0)),
+      part(new THREE.SphereGeometry(0.1, 8, 6).translate(0.26, 0.38, 0)),
+      part(new THREE.ConeGeometry(0.035, 0.08, 4).translate(0.25, 0.49, -0.05)),
+      part(new THREE.ConeGeometry(0.035, 0.08, 4).translate(0.25, 0.49, 0.05)),
+      part(
+        new THREE.CylinderGeometry(0.022, 0.03, 0.36, 5)
+          .rotateZ(0.5)
+          .translate(-0.29, 0.42, 0),
+      ),
+      leg(0.14, -0.05, 0.2, 0.05),
+      leg(0.14, 0.05, 0.2, 0.05),
+      leg(-0.14, -0.05, 0.2, 0.05),
+      leg(-0.14, 0.05, 0.2, 0.05),
+    ]);
+    const coats = (list: string[]) => list.map((c) => new THREE.Color(c));
+    const DOGS = coats(["#8a5a35", "#c9a26b", "#1f1d1b", "#e8e2d6", "#6b4a2f"]);
+    const CATS = coats(["#d98a3a", "#7f8287", "#1d1c1b", "#efe9df", "#a0805a"]);
+    const nDog = this.pets.filter((p) => p.species === "dog").length;
+    const nCat = this.pets.length - nDog;
+    const mesh = (g: THREE.BufferGeometry, n: number) => {
+      const im = new THREE.InstancedMesh(
+        g,
+        new THREE.MeshStandardMaterial({ roughness: 0.9 }),
+        Math.max(1, n),
+      );
+      im.castShadow = true;
+      im.frustumCulled = false;
+      this.group.add(im);
+      return im;
+    };
+    this.dogMesh = mesh(dog, nDog);
+    this.catMesh = mesh(cat, nCat);
+    let di = 0,
+      ci = 0;
+    this.pets.forEach((p, k) => {
+      if (p.species === "dog")
+        this.dogMesh.setColorAt(di++, DOGS[k % DOGS.length]);
+      else this.catMesh.setColorAt(ci++, CATS[k % CATS.length]);
+    });
+    const leadGeo = new THREE.BufferGeometry();
+    leadGeo.setAttribute(
+      "position",
+      new THREE.BufferAttribute(new Float32Array(nDog * 6), 3),
+    );
+    this.leads = new THREE.LineSegments(
+      leadGeo,
+      new THREE.LineBasicMaterial({ color: "#2a2a2a" }),
+    );
+    this.leads.frustumCulled = false;
+    this.group.add(this.leads);
+  }
+
+  private updatePets(dt: number, reduced: boolean) {
+    const lead = this.leads.geometry.getAttribute(
+      "position",
+    ) as THREE.BufferAttribute;
+    let di = 0,
+      ci = 0;
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    for (const p of this.pets) {
+      let moving = false;
+      if (p.owner >= 0) {
+        // Trot at the owner's side, a little ahead, on a loose lead.
+        const o = this.list[p.owner];
+        const hx = Math.cos(o.heading),
+          hz = Math.sin(o.heading);
+        const tx = o.x + hx * 0.6 - hz * 0.75,
+          tz = o.z + hz * 0.6 + hx * 0.75;
+        const k = Math.min(1, dt * 5);
+        p.x += (tx - p.x) * k;
+        p.z += (tz - p.z) * k;
+        p.heading = o.heading;
+        moving = o.moving;
+        lead.setXYZ(di * 2, o.x - hz * 0.3, 0.9, o.z + hx * 0.3);
+        lead.setXYZ(di * 2 + 1, p.x + hx * 0.3, 0.6, p.z + hz * 0.3);
+      } else if (p.track && dt > 0) {
+        const tr = p.track;
+        if (tr.pause > 0) tr.pause -= dt;
+        else {
+          let s = (tr.axis === "x" ? p.x : p.z) + tr.dir * 0.55 * dt;
+          if (s > tr.b || s < tr.a) {
+            s = Math.min(tr.b, Math.max(tr.a, s));
+            tr.dir = tr.dir === 1 ? -1 : 1;
+          } else if (noise(113, Math.floor(s * 3)) < 0.01)
+            tr.pause = 3 + noise(114, Math.floor(s)) * 9;
+          if (tr.axis === "x") {
+            p.x = s;
+            p.z = tr.at;
+          } else {
+            p.z = s;
+            p.x = tr.at;
+          }
+          p.heading =
+            tr.axis === "x"
+              ? tr.dir === 1
+                ? 0
+                : Math.PI
+              : tr.dir === 1
+                ? Math.PI / 2
+                : -Math.PI / 2;
+          moving = true;
+        }
+      }
+      if (moving && !reduced) p.step += dt * 14;
+      const bob = moving && !reduced ? Math.abs(Math.sin(p.step)) * 0.04 : 0;
+      q.setFromAxisAngle(up, -p.heading);
+      m.compose(
+        new THREE.Vector3(p.x, bob, p.z),
+        q,
+        new THREE.Vector3(1, p.lying ? 0.55 : 1, p.lying ? 1.25 : 1),
+      );
+      if (p.species === "dog") {
+        if (p.owner < 0) {
+          lead.setXYZ(di * 2, 0, -50, 0);
+          lead.setXYZ(di * 2 + 1, 0, -50, 0);
+        }
+        this.dogMesh.setMatrixAt(di++, m);
+      } else this.catMesh.setMatrixAt(ci++, m);
+    }
+    this.dogMesh.count = di;
+    this.catMesh.count = ci;
+    this.dogMesh.instanceMatrix.needsUpdate = true;
+    this.catMesh.instanceMatrix.needsUpdate = true;
+    lead.needsUpdate = true;
   }
 
   /** dt: simulated seconds since the last frame (0 when paused); t: the sim clock. */
@@ -298,6 +523,7 @@ export class People {
       if (p.moving) p.step += dt * p.speed * 3.8;
       this.draw(p, i, reduced);
     });
+    this.updatePets(dt, reduced);
     for (const im of [this.legs, this.arms]) im.count = this.list.length * 2;
     for (const im of [this.torso, this.robe, this.head, this.hair])
       im.count = this.list.length;

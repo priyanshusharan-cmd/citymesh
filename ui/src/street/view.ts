@@ -16,12 +16,16 @@ import { Ambient } from "./ambient";
 import { Cars } from "./cars";
 import { People } from "./people";
 import { Props } from "./props";
+import { Backbone } from "./backbone";
 import { buildCity, type City } from "./city";
 import { REACH, roadGeometry } from "./roads";
 import { POLE, Radio, sitePos } from "./radio";
 import { C, mix, scene as S } from "./palette";
 
 const DUSK_SUN = new THREE.Color("#ffad6b");
+const DAY_HEMI = mix("#ffffff", "#b9d3e6", 0.6);
+const NIGHT_HEMI = new THREE.Color("#7f97c9");
+const NIGHT_GROUND = new THREE.Color("#2b3346");
 const DUSK_SKY = new THREE.Color("#f2a77c");
 
 export type Lens = "street" | "radio" | "signs";
@@ -46,13 +50,15 @@ function flat(w: number, d: number, x: number, y: number, z: number) {
 
 export class StreetView {
   readonly renderer: THREE.WebGLRenderer;
-  readonly camera = new THREE.PerspectiveCamera(34, 1, 1, 900);
+  readonly camera = new THREE.PerspectiveCamera(34, 1, 0.5, 1800);
   readonly controls: OrbitControls;
   private scene = new THREE.Scene();
   private hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1);
   private sun = new THREE.DirectionalLight(0xffffff, 1);
   private moon = new THREE.DirectionalLight("#9fb6ff", 0);
   private props = new Props();
+  private backbone = new Backbone();
+  private stars: THREE.Points;
   private people = new People();
   readonly cars: Cars;
   readonly radio: Radio;
@@ -127,7 +133,37 @@ export class StreetView {
       this.moon,
       this.props.group,
       this.people.group,
+      this.backbone.group,
     );
+    // Stars, faded in at night: a few hundred points on a dome beyond the fog.
+    const starPos: number[] = [];
+    for (let k = 0; k < 600; k++) {
+      const a = Math.random() * Math.PI * 2,
+        el = 0.12 + Math.random() * 1.3;
+      starPos.push(
+        Math.cos(a) * Math.cos(el) * 800,
+        Math.sin(el) * 800,
+        Math.sin(a) * Math.cos(el) * 800,
+      );
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(starPos, 3),
+    );
+    this.stars = new THREE.Points(
+      starGeo,
+      new THREE.PointsMaterial({
+        color: "#dfe8ff",
+        size: 1.6,
+        sizeAttenuation: false,
+        transparent: true,
+        opacity: 0,
+        fog: false,
+        depthWrite: false,
+      }),
+    );
+    this.scene.add(this.stars);
 
     this.buildStatic();
 
@@ -231,15 +267,17 @@ export class StreetView {
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
-    this.controls.minDistance = 22;
-    this.controls.maxDistance = 320;
-    this.controls.maxPolarAngle = 1.22;
+    // Zoom from a kerb-side close-up to the whole city, towards whatever is under the cursor.
+    this.controls.minDistance = 5;
+    this.controls.maxDistance = 520;
+    this.controls.maxPolarAngle = 1.42;
+    this.controls.zoomToCursor = true;
     this.controls.screenSpacePanning = false;
     this.controls.addEventListener("change", () => {
       // Keep the target over the district so the street can't be lost off screen.
       const t = this.controls.target;
-      t.x = THREE.MathUtils.clamp(t.x, -140, 140);
-      t.z = THREE.MathUtils.clamp(t.z, -110, 110);
+      t.x = THREE.MathUtils.clamp(t.x, -230, 230);
+      t.z = THREE.MathUtils.clamp(t.z, -230, 230);
       t.y = 0;
     });
     this.home(false);
@@ -385,8 +423,19 @@ export class StreetView {
     );
     this.sun.intensity = 2.5 * day * this.dim;
     this.sun.color.set("#fff4e6").lerp(DUSK_SUN, warm);
-    this.moon.intensity = 0.5 * night * this.dim;
-    this.hemi.intensity = (0.3 + 1.2 * day) * this.dim;
+    // Night is moonlit blue, never black: the street must stay readable.
+    this.moon.intensity = 0.9 * night * this.dim;
+    this.hemi.intensity = (0.62 + 0.88 * day) * this.dim;
+    this.hemi.color.copy(NIGHT_HEMI).lerp(DAY_HEMI, day);
+    this.hemi.groundColor.copy(NIGHT_GROUND).lerp(S.grassDark, day);
+    this.renderer.toneMappingExposure = 1 + 0.25 * night;
+    (this.stars.material as THREE.PointsMaterial).opacity =
+      THREE.MathUtils.smoothstep(night, 0.5, 1) * 0.9;
+    this.backbone.update(
+      dt,
+      this.lens === "radio" ? 1 : this.lens === "street" ? 0.3 : 0.1,
+      night,
+    );
     const sky = this.scene.background as THREE.Color;
     sky
       .copy(S.skyNight)

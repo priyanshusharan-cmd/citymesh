@@ -14,9 +14,15 @@ import {
   RB,
   REACH,
   RING,
-  RING_HALF,
+  LANE_W,
+  MEDIAN,
+  ringHalf,
+  BOULEVARD,
   STOP_BACK,
   junctions,
+  DRIVES,
+  DRIVE_Z,
+  RING_HALF,
 } from "./roads";
 
 const SPAN = REACH - 6; // lanes run from -SPAN to SPAN, out in the fog
@@ -29,6 +35,43 @@ const HALF = 2.2; // half a car length
 const ARC = Math.PI / 3; // a roundabout arc starts and ends 60° either side
 
 export type Walker = { x: number; z: number };
+
+// A resident's car at a bungalow: arrives along the westbound lane of the outer
+// south ring road, signals, turns into the driveway, parks, waits for a gap,
+// backs out and drives off; then, out of sight, it comes round again.
+type Drive = {
+  car: Car;
+  phase: "away" | "in" | "parked" | "out" | "leave";
+  path: Path;
+  s: number;
+  until: number; // sim time the phase may end
+  dx: number; // driveway x
+};
+const DRIVE_LANE = DRIVE_Z + RING_HALF / 2; // westbound lane, nearest the bungalows
+
+function bezier(
+  a: [number, number],
+  b: [number, number],
+  c: [number, number],
+  d: [number, number],
+): [number, number][] {
+  const out: [number, number][] = [];
+  for (let i = 1; i <= 10; i++) {
+    const t = i / 10,
+      u = 1 - t;
+    out.push([
+      u * u * u * a[0] +
+        3 * u * u * t * b[0] +
+        3 * u * t * t * c[0] +
+        t * t * t * d[0],
+      u * u * u * a[1] +
+        3 * u * u * t * b[1] +
+        3 * u * t * t * c[1] +
+        t * t * t * d[1],
+    ]);
+  }
+  return out;
+}
 
 type Path = { pts: [number, number][]; cum: number[]; len: number };
 type Lane = {
@@ -59,27 +102,48 @@ export class Ambient {
     let id = -1;
     const roads: { axis: "x" | "z"; at: number; half: number }[] = [
       ...CROSS.map((x) => ({ axis: "z" as const, at: x, half: CROSS_HALF })),
-      ...RING.map((z) => ({ axis: "x" as const, at: z, half: RING_HALF })),
+      ...RING.map((z) => ({ axis: "x" as const, at: z, half: ringHalf(z) })),
     ];
     for (const road of roads)
-      for (const dir of [1, -1] as const) {
-        const lane = this.lane(road.axis, road.at, road.half, dir);
-        for (let k = 0; k < perLane; k++) {
-          const s = ((k + 0.6 * noise(41, id)) / perLane) * lane.path.len;
-          const car = this.make(id--);
-          lane.cars.push({ s, i: 1, car });
-          this.cars.push(car);
+      for (const dir of [1, -1] as const)
+        for (const w of road.axis === "x" && BOULEVARD.includes(road.at)
+          ? [MEDIAN + LANE_W / 2, MEDIAN + 1.5 * LANE_W]
+          : [road.half / 2]) {
+          const lane = this.lane(road.axis, road.at, w, dir);
+          for (let k = 0; k < perLane; k++) {
+            const s = ((k + 0.6 * noise(41, id)) / perLane) * lane.path.len;
+            const car = this.make(id--);
+            lane.cars.push({ s, i: 1, car });
+            this.cars.push(car);
+          }
+          this.lanes.push(lane);
         }
-        this.lanes.push(lane);
-      }
+    for (const d of DRIVES) {
+      const car = this.make(id--);
+      car.paint = 60 + Math.floor(noise(44, d) * 30); // a sedan or SUV
+      car.mode = "queued";
+      this.drives.push({
+        car,
+        phase: "away",
+        path: poly([
+          [0, 0],
+          [1, 0],
+        ]),
+        s: 0,
+        until: noise(45, d) * 40,
+        dx: d + 3,
+      });
+      this.cars.push(car);
+    }
   }
+  private drives: Drive[] = [];
 
   /**
    * Build one lane. Work in local coordinates: u along the direction of travel,
    * w to the driver's left. India drives on the left, so the lane sits at
    * w = +half/2 and a roundabout is passed with the island on the right.
    */
-  private lane(axis: "x" | "z", at: number, half: number, dir: 1 | -1): Lane {
+  private lane(axis: "x" | "z", at: number, w0: number, dir: 1 | -1): Lane {
     const onRoad = junctions.filter((j) =>
       axis === "z" ? j.x === at : j.z === at,
     );
@@ -88,7 +152,6 @@ export class Ambient {
     // Local (u, w) to world (x, z). Facing +z your left is +x; facing +x it is -z.
     const world = (u: number, w: number): [number, number] =>
       axis === "z" ? [at + dir * w, dir * u] : [dir * u, at - dir * w];
-    const w0 = half / 2;
     const local: [number, number][] = [[-SPAN, w0]];
     const rounds = onRoad
       .filter((j) => j.round)
@@ -260,6 +323,125 @@ export class Ambient {
         dh = Math.atan2(Math.sin(dh), Math.cos(dh));
         c.heading += dh * Math.min(1, dt * 8);
       });
+    }
+    for (const d of this.drives)
+      this.drive(d, dt, t, others, walkers, ahead, stopIn);
+  }
+
+  private drive(
+    d: Drive,
+    dt: number,
+    t: number,
+    others: Car[],
+    walkers: Walker[],
+    ahead: (
+      c: Car,
+      x: number,
+      z: number,
+      reach: number,
+      width: number,
+    ) => number,
+    stopIn: (d: number) => number,
+  ) {
+    const c = d.car;
+    const L = DRIVE_LANE;
+    const start = (phase: Drive["phase"], pts: [number, number][]) => {
+      d.phase = phase;
+      d.path = poly(pts);
+      d.s = 0;
+    };
+    if (d.phase === "away") {
+      c.mode = "queued";
+      c.x = c.px = 9999; // out of everyone's way while hidden
+      if (t < d.until) return;
+      start("in", [
+        [SPAN, L],
+        [d.dx + 9, L],
+        ...bezier([d.dx + 9, L], [d.dx + 3, L], [d.dx, L + 1], [d.dx, L + 5]),
+        [d.dx, L + 12.5],
+      ]);
+      c.v = CRUISE;
+      c.heading = c.ph = Math.PI;
+    }
+    if (d.phase === "parked") {
+      c.mode = "parked";
+      c.v = 0;
+      if (t < d.until) return;
+      // Back out only into a clear lane and an empty pavement.
+      const clear =
+        !others.some(
+          (o) =>
+            o !== c &&
+            Math.abs(o.z - L) < 2.2 &&
+            o.x > d.dx - 5 &&
+            o.x < d.dx + 40,
+        ) &&
+        !walkers.some(
+          (w) => Math.abs(w.x - d.dx) < 3 && Math.abs(w.z - (L + 4)) < 3,
+        );
+      if (!clear) return;
+      start("out", [
+        [d.dx, L + 12.5],
+        [d.dx, L + 5],
+        ...bezier([d.dx, L + 5], [d.dx, L + 1.5], [d.dx + 2, L], [d.dx + 7, L]),
+      ]);
+    }
+    const reversing = d.phase === "out";
+    c.mode = reversing ? "reverse" : "drive";
+    const left = d.path.len - d.s;
+    const turning = d.phase === "in" && left < 22;
+    let target = reversing
+      ? 2.2
+      : turning
+        ? Math.min(CRUISE, 2.5 + left * 0.4)
+        : CRUISE;
+    if (d.phase === "in" || reversing)
+      target = Math.min(target, stopIn(left - 0.1));
+    if (!reversing) {
+      for (const o of others) {
+        if (o === c) continue;
+        const a = ahead(c, o.x, o.z, 14, 1.9);
+        if (a >= 0) target = Math.min(target, stopIn(a - 5.4));
+      }
+      for (const p of walkers) {
+        const a = ahead(c, p.x, p.z, 9, 1.6);
+        if (a >= 0) target = Math.min(target, stopIn(a - 3));
+      }
+    }
+    // Indicate left before turning in.
+    c.blinker = d.phase === "in" && left < 45 && left > 12 ? -1 : 0;
+    const v0 = c.v;
+    c.v =
+      target > v0
+        ? Math.min(target, v0 + ACCEL * dt)
+        : Math.max(target, v0 - DECEL * 1.4 * dt);
+    c.accel = (c.v - v0) / dt;
+    d.s = Math.min(d.path.len, d.s + c.v * dt);
+    const { pts, cum } = d.path;
+    let i = 1;
+    while (i < cum.length - 1 && cum[i] < d.s) i++;
+    const [ax, az] = pts[i - 1],
+      [bx, bz] = pts[i];
+    const f = (d.s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1);
+    c.ph = c.heading;
+    c.x = c.px = ax + (bx - ax) * f;
+    c.z = c.pz = az + (bz - az) * f;
+    const h = Math.atan2(bz - az, bx - ax) + (reversing ? Math.PI : 0);
+    let dh = h - c.heading;
+    dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+    c.heading += dh * Math.min(1, dt * 8);
+    if (d.s < d.path.len - 0.05) return;
+    if (d.phase === "in") {
+      d.phase = "parked";
+      d.until = t + 25 + noise(46, d.dx, Math.floor(t)) * 40;
+    } else if (d.phase === "out") {
+      start("leave", [
+        [d.dx + 7, L],
+        [-SPAN, L],
+      ]);
+    } else if (d.phase === "leave") {
+      d.phase = "away";
+      d.until = t + 10 + noise(47, d.dx, Math.floor(t)) * 25;
     }
   }
 }

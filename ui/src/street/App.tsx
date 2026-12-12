@@ -27,40 +27,64 @@ type Tool = "inspect" | "break" | "roadwork" | "park" | "repair";
 const TOOLS: { id: Tool; name: string; hint: string; icon: typeof Zap }[] = [
   {
     id: "inspect",
-    name: "Inspect",
-    hint: "Click a bay or a car to see what the network knows",
+    name: "Look",
+    hint: "Click a parking bay or a car to see what the network knows about it",
     icon: MousePointer2,
   },
   {
     id: "park",
-    name: "Send car",
-    hint: "Click a free bay: a car drives in and parks there",
+    name: "Park a car",
+    hint: "Click an empty bay: a car drives in and parks there",
     icon: CarIcon,
   },
   {
     id: "break",
-    name: "Break",
-    hint: "Click a bay to kill its sensor",
+    name: "Break sensor",
+    hint: "Click a bay: its sensor goes silent. Watch the network route round it",
     icon: Zap,
   },
   {
     id: "roadwork",
-    name: "Roadwork",
-    hint: "Click a bay: permit now, digging across six bays in 20 s",
+    name: "Dig road",
+    hint: "Click a bay: roadwork is announced now, and six bays are dug up 20 s later",
     icon: Construction,
   },
   {
     id: "repair",
-    name: "Repair",
-    hint: "Click a bay to bring its sensor back",
+    name: "Fix sensor",
+    hint: "Click a broken bay to bring its sensor back",
     icon: Wrench,
   },
 ];
-const LENSES: { id: Lens; name: string }[] = [
-  { id: "street", name: "Street" },
-  { id: "radio", name: "Radio" },
-  { id: "signs", name: "Signs vs street" },
+const LENSES: { id: Lens; name: string; hint: string }[] = [
+  { id: "street", name: "City", hint: "The street as a driver sees it" },
+  {
+    id: "radio",
+    name: "Network",
+    hint: "Every radio link and message, citywide",
+  },
+  {
+    id: "signs",
+    name: "Sign check",
+    hint: "Green: the sign is right. Red: it says free but the bay is taken. Amber: unknown",
+  },
 ];
+// Event names in plain words.
+const KIND: Record<string, string> = {
+  Spare: "Backup route",
+  Discovery: "Rerouted",
+  Buffered: "Waiting",
+  Lost: "Lost",
+  Outage: "Sensor down",
+  Roadwork: "Roadwork",
+  Permit: "Permit",
+  "Pre-heal": "Rerouted early",
+  Restore: "Fixed",
+  Fade: "Unknown",
+  Late: "Slow update",
+  You: "You",
+  Note: "Note",
+};
 const KERB_NAME = (z: number) =>
   `${STREETS[Math.floor(z / 2)]} · ${z % 2 ? "south" : "north"}`;
 const clock = (h: number) =>
@@ -237,6 +261,12 @@ export function App() {
     if (viewRef.current) viewRef.current.selected = p;
   }
 
+  function playIncident() {
+    live.playIncident();
+    viewRef.current?.focusStreet(0);
+    select({ kind: "bay", id: 7 });
+  }
+
   function act(p: Pick) {
     const t = toolRef.current;
     if (!p) return select(null);
@@ -306,27 +336,13 @@ export function App() {
         <div className="brand">
           <strong>StreetMesh</strong>
           <nav className="scenario-switch" aria-label="City scenario">
-            <a href="#water">Water · HydraMesh</a>
+            <a href="#water">Water</a>
             <a href="#street" aria-current="page">
-              Parking · StreetMesh
+              Parking
             </a>
           </nav>
-          <span>Commercial St, Bengaluru · synthetic model</span>
         </div>
-        <div className="seg" role="radiogroup" aria-label="Network strategy">
-          {strategies.map((s: Strategy) => (
-            <button
-              key={s}
-              role="radio"
-              aria-checked={live.mode === s}
-              className={live.mode === s ? "on" : ""}
-              onClick={() => live.setMode(s)}
-            >
-              {NAMES[s]}
-            </button>
-          ))}
-        </div>
-        <div className="seg" role="radiogroup" aria-label="Lens">
+        <div className="seg" role="radiogroup" aria-label="What to show">
           {LENSES.map((l) => (
             <button
               key={l.id}
@@ -334,6 +350,7 @@ export function App() {
               aria-checked={lens === l.id}
               className={lens === l.id ? "on" : ""}
               onClick={() => setLens(l.id)}
+              title={l.hint}
             >
               {l.name}
             </button>
@@ -360,9 +377,32 @@ export function App() {
           title="Back to the whole district"
         >
           <LocateFixed size={18} strokeWidth={1.75} />
-          <span>Reset view</span>
+          <span>Recentre</span>
         </button>
       </nav>
+
+      {tool !== "inspect" && !live.caption && (
+        <div className="hint" role="status">
+          {(() => {
+            const t = TOOLS.find((x) => x.id === tool)!;
+            return (
+              <>
+                <t.icon size={16} strokeWidth={1.75} />
+                <span>{t.hint}</span>
+                <button onClick={() => setTool("inspect")}>Done</button>
+              </>
+            );
+          })()}
+        </div>
+      )}
+      {lens !== "street" && (
+        <div className="lens-note" role="note">
+          {LENSES.find((l) => l.id === lens)!.hint}
+          {lens === "radio" && (
+            <span> · only the parking district is measured</span>
+          )}
+        </div>
+      )}
 
       {live.caption && (
         <div className="caption" role="status">
@@ -375,20 +415,26 @@ export function App() {
       )}
 
       <aside className="side">
-        <Inspector live={live} selected={selected} />
+        <Inspector
+          live={live}
+          selected={selected}
+          onIncident={playIncident}
+          onTool={setTool}
+          onRush={() => live.setHour(19.3)}
+        />
         <section className="feed">
-          <h2>Events</h2>
+          <h2>What the network just did</h2>
           {live.feed.length === 0 ? (
             <p className="empty">
-              Nothing yet. Break a sensor, post roadwork or play the incident to
-              see the network react.
+              Quiet so far. Try breaking a sensor and watch this list.
             </p>
           ) : (
             <ol>
-              {live.feed.slice(0, 40).map((e) => (
+              {live.feed.slice(0, 30).map((e) => (
                 <li key={e.id} className={`tone-${e.tone}`}>
+                  <i aria-hidden="true" />
+                  <b>{KIND[e.kind] ?? e.kind}</b>
                   <time>{mmss(e.t)}</time>
-                  <b>{e.kind}</b>
                   <span>{e.text}</span>
                 </li>
               ))}
@@ -403,6 +449,7 @@ export function App() {
             className="icon"
             onClick={() => (live.playing = !live.playing)}
             aria-label={live.playing ? "Pause" : "Play"}
+            title={live.playing ? "Pause" : "Play"}
           >
             {live.playing ? <Pause size={16} /> : <Play size={16} />}
           </button>
@@ -410,6 +457,8 @@ export function App() {
             {[1, 2, 4, 8].map((s) => (
               <button
                 key={s}
+                role="radio"
+                aria-checked={live.speed === s}
                 className={live.speed === s ? "on" : ""}
                 onClick={() => (live.speed = s)}
               >
@@ -418,28 +467,34 @@ export function App() {
             ))}
           </div>
           <Clock hour={w.hour} onHour={(h) => live.setHour(h)} />
-          <label className="check">
+          <label className="check" title="Let the hours pass, day into night">
             <input
               type="checkbox"
               checked={live.dayRun}
               onChange={(e) => (live.dayRun = e.target.checked)}
             />
-            Run the clock
+            Day passes
           </label>
-          <button
-            className="primary"
-            onClick={() => {
-              live.playIncident();
-              viewRef.current?.focusStreet(0);
-              select({ kind: "bay", id: 7 });
-            }}
+          <label
+            className="pick"
+            title="Which healing strategy runs this street"
           >
-            Play incident
-          </button>
+            <span>Network</span>
+            <select
+              value={live.mode}
+              onChange={(e) => live.setMode(e.target.value as Strategy)}
+            >
+              {strategies.map((s: Strategy) => (
+                <option key={s} value={s}>
+                  {NAMES[s]}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
         <div className="metrics">
           <Metric
-            name="Signs right"
+            name="Signs correct"
             unit="of 96 bays"
             v={pct(m.right)}
             vs={pct(r.right)}
@@ -448,7 +503,7 @@ export function App() {
           />
           <Metric
             name="Full bays shown free"
-            unit="taken over 30 s"
+            unit="should be 0"
             v={String(m.falseFree)}
             vs={String(r.falseFree)}
             rival={NAMES[live.rivalMode]}
@@ -456,8 +511,8 @@ export function App() {
             good={m.falseFree === 0}
           />
           <Metric
-            name="Changes on the sign"
-            unit="within 30 s, last 2 min"
+            name="Updates on time"
+            unit="within 30 s"
             v={pct(m.onTime)}
             vs={pct(r.onTime)}
             rival={NAMES[live.rivalMode]}
@@ -465,13 +520,13 @@ export function App() {
           />
           <Metric
             name="Drivers circling"
-            unit="looking for a bay now"
+            unit="searching now"
             v={String(m.circling)}
             vs={String(r.circling)}
             rival={NAMES[live.rivalMode]}
           />
           <Metric
-            name="Radio load"
+            name="Radio traffic"
             unit="kB per minute"
             v={(m.load / 1000).toFixed(1)}
             vs={(r.load / 1000).toFixed(1)}
@@ -500,7 +555,7 @@ function Metric(p: {
       </div>
       <div className="metric-unit">{p.unit}</div>
       <div className="metric-vs">
-        {p.rival} <b>{p.vs}</b>
+        vs {p.rival} <b>{p.vs}</b>
       </div>
     </div>
   );
@@ -542,37 +597,57 @@ function Clock({
   );
 }
 
-function Inspector({ live, selected }: { live: Live; selected: Pick }) {
+function Inspector({
+  live,
+  selected,
+  onIncident,
+  onTool,
+  onRush,
+}: {
+  live: Live;
+  selected: Pick;
+  onIncident: () => void;
+  onTool: (t: Tool) => void;
+  onRush: () => void;
+}) {
   const w = live.main;
   if (!selected)
     return (
       <section className="inspector">
-        <h2>Inspector</h2>
-        <p className="empty">
-          Click a bay or a car. The tools on the left change what a click does.
+        <h2>Parking sensors that heal themselves</h2>
+        <p className="lead">
+          96 bays report to two lamp-post gateways, and the kerb signs show
+          drivers where to park. Break things and watch the network keep the
+          signs honest.
         </p>
+        <div className="try">
+          <button className="primary" onClick={onIncident}>
+            <Play size={14} /> Play the 1-minute incident
+          </button>
+          <button onClick={() => onTool("break")}>
+            <Zap size={14} /> Break a sensor
+          </button>
+          <button onClick={onRush}>Jump to evening rush</button>
+        </div>
         <ul className="legend">
           <li>
             <i style={{ background: "var(--cyan)" }} />
-            Sensor online, route to a lamp-post gateway
+            Sensor OK
           </li>
           <li>
             <i style={{ background: "var(--amber)" }} />
-            Holding a report, or under a roadwork permit
+            Waiting to send
           </li>
           <li>
             <i style={{ background: "var(--red)" }} />
-            Sensor dead or cut off
+            Broken
           </li>
           <li>
             <i className="ring" />
-            Driver circling: a sign sent them to a full kerb
+            Driver circling
           </li>
         </ul>
-        <p className="note">
-          Radio hops are drawn at {Math.round(220)} ms or slower so the eye can
-          follow them; timing in the numbers is real.
-        </p>
+        <p className="note">Click any bay or car for details.</p>
       </section>
     );
   if (selected.kind === "car") {

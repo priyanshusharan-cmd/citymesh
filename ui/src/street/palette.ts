@@ -23,7 +23,7 @@ const hex = (h: string) => new Color(h);
 
 export const scene = {
   sky: hex("#b9d3e6"),
-  skyNight: hex("#0a1422"),
+  skyNight: hex("#16284a"),
   grass: hex("#86ad5f"),
   grassDark: hex("#6f9a4e"),
   plaza: hex("#cfc8bb"),
@@ -51,6 +51,16 @@ export const scene = {
   water: hex("#7fb6cf"),
   path: hex("#d9cfb8"),
   rail: hex("#3a3f45"),
+  ac: hex("#e4e6e3"),
+  solar: hex("#25375c"),
+  flowers: [
+    "#e8425a",
+    "#f5c542",
+    "#f2f2f2",
+    "#d96fb0",
+    "#f08a3c",
+    "#8f6fd9",
+  ].map(hex),
   wood: hex("#8a5a3a"),
   glassTint: [hex("#ffffff"), hex("#dfe9f2"), hex("#d6e6e0")],
   tank: hex("#24272b"), // the black rooftop water tank of every Bengaluru building
