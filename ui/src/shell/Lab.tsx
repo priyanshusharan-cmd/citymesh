@@ -6,7 +6,7 @@ import {
   modes,
   patterns,
   type Pattern,
-} from "../sim/model";
+} from "../../sim/model";
 import { strategyLabel, csv, fmt, save } from "./data";
 const metrics: Record<keyof Stats, string> = {
   falseSafe: "False safe sites per run",

@@ -5,10 +5,10 @@ import {
   type Action,
   type Pattern,
   noise,
-} from "../sim/model";
-import { water } from "../sim/water";
+} from "../../sim/model";
+import { water } from "../../sim/water";
 
-import { recommend } from "../sim/routing";
+import { recommend } from "../../sim/routing";
 type Job = {
   seed: number;
   actions: Action[];

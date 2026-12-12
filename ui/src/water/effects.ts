@@ -1,5 +1,5 @@
 import * as T from "three";
-import type { City, Frame } from "../sim/model";
+import type { City, Frame } from "../../sim/model";
 // World-space markers stay aligned with the affected street through an orbit.
 // UV distance fields draw the work-zone hatching and the evidence wavefront.
 export function effects(scene: T.Scene) {

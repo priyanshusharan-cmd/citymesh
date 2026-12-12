@@ -1,5 +1,5 @@
-import type { Frame, Sample, Run } from "../sim/model";
-import recording from "../recordings/judge.json";
+import type { Frame, Sample, Run } from "../../sim/model";
+import recording from "../../recordings/judge.json";
 export const archive = recording as unknown as {
   runs: Run[];
   samples: Sample[];

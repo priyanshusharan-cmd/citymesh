@@ -15,10 +15,10 @@ import {
   Mouse,
 } from "lucide-react";
 import { gsap } from "gsap";
-import { Soundtrack } from "./sound";
-import { archive, seconds } from "./data";
-import { Curve } from "./Lab";
-import { nameOf } from "../sim/model";
+import { Soundtrack } from "../shell/sound";
+import { archive, seconds } from "../shell/data";
+import { Curve } from "../shell/Lab";
+import { nameOf } from "../../sim/model";
 import script from "./chapters.json";
 import "./story.css";
 const pad = (n: number) => String(n).padStart(2, "0");

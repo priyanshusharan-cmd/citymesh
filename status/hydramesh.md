@@ -2,6 +2,14 @@
 
 Newest entry first. Format: see AGENTS.md section 4.
 
+## 2026-12-12 20:00 IST: block C shell and scenario switch ready
+Done:        src/shell owns the app frame, Lab, worker and transport; src/water owns scene, inspector, story and narration. Hash navigation and browser history pass offline in both builds. Shared district and empty parking metrics shown at #street as required by contract section 5. 23 tests, build, lint and offline verification pass; screens checked at 1280x720 and 1920x1080.
+In progress: checkpoint PR for B-C. D-F remain; prior camera fix is complete but the full section 7 audit remains.
+Next:        publish exact view API as contract-only 2.1 PR after checkpoint merges; then finish UI audit and two-scenario Lab.
+Blockers:    a contract-only PR from hydramesh to main requires the feature checkpoint to land first, because this branch already contains B-C.
+Requests to the other side: shared core exports are ready in sim/core/index.ts. Please review the checkpoint, then replace the temporary street core on your branch. Read latest StreetMesh requests: 2.1 needs view hooks, parking falseSafe after 30 s, and natural scene material colours. Those clarifications remain proposals pending contract review.
+Contract:    v2.0 unchanged. No files owned by StreetMesh edited.
+
 ## 2026-12-12 19:43 IST: block B shared core verified
 Done:        core routing uses Mesh, LinkLoss and Near; water exports Scenario. Renamed v2 fields and regenerated recordings. All 1,440 water samples and all four full judge runs equal the saved baseline after renames. 23 tests, build, lint and offline verify pass. Seven panel screenshots checked at both target sizes.
 In progress: shell scenario switch next.
