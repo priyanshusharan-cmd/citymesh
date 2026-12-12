@@ -19,6 +19,7 @@ import {
   STREET_Z,
 } from "../../sim/street/mesh";
 import { SIGNAL_X, STOP_BACK } from "../../sim/street/signals";
+import { noise } from "../../sim/core";
 
 export const KERB = ROAD_HALF + BAY_DEPTH; // 6.4 m from street centre to kerb
 export const WALK = 3; // pavement width along the parking streets
@@ -31,8 +32,14 @@ export const RING_HALF = 5;
 export const BOULEVARD = [-72, 72];
 export const MEDIAN = 0.8; // half width of the median
 export const LANE_W = 3.8; // one boulevard lane
+// The outer ring roads are ordinary streets with a parking lane each side.
+export const PARK_RINGS = [-118, 118];
 export const ringHalf = (z: number) =>
-  BOULEVARD.includes(z) ? MEDIAN + 2 * LANE_W - 0.1 : RING_HALF;
+  BOULEVARD.includes(z)
+    ? MEDIAN + 2 * LANE_W - 0.1
+    : PARK_RINGS.includes(z)
+      ? RING_HALF + BAY_DEPTH
+      : RING_HALF;
 export const SIDE = 2.5; // pavement width along cross and ring roads
 // Bungalows with driveways face the outer south ring road; a resident's car
 // pulls in and backs out at each (ambient.ts, city.ts).
@@ -116,6 +123,10 @@ export function roadGeometry() {
     const gaps = ewGapsAt(z0);
     asphalt.push(flat(2 * REACH, 2 * half, 0, 0, z0));
     for (const s of [-1, 1]) {
+      if (PARK_RINGS.includes(z0))
+        lane.push(
+          flat(2 * REACH, BAY_DEPTH, 0, 0.005, z0 + s * (half - BAY_DEPTH / 2)),
+        );
       if (street)
         lane.push(
           flat(
@@ -148,7 +159,14 @@ export function roadGeometry() {
       } else
         for (const [a, b] of pieces(-REACH, REACH, gaps))
           paint.push(
-            flat(b - a, 0.12, (a + b) / 2, 0.012, z0 + s * (half - 0.35)),
+            flat(
+              b - a,
+              0.12,
+              (a + b) / 2,
+              0.012,
+              z0 +
+                s * (PARK_RINGS.includes(z0) ? half - BAY_DEPTH : half - 0.35),
+            ),
           );
     }
     for (const [a, b] of pieces(-REACH, REACH, wide(gaps)))
@@ -272,5 +290,54 @@ export function roadGeometry() {
         paint.push(flat(dx ? 0.3 : 0.6, dx ? 0.6 : 0.3, ex, 0.014, ez));
       }
   }
+  // Bay lines for the city's parking outside the district.
+  for (const b of cityBays)
+    for (const dx of [-BAY_LEN / 2, BAY_LEN / 2])
+      paint.push(flat(0.12, BAY_DEPTH - 0.3, b.x + dx, 0.012, b.z));
   return { asphalt, lane, walk, kerb, paint, hedge, grass };
 }
+
+/**
+ * Parking bays with in-ground sensors across the rest of the city: both kerbs
+ * of the outer ring roads and of the parking streets outside the simulated
+ * district. Scenery: about 40% hold a parked car, and their sensors are drawn
+ * joined to the city backbone (backbone.ts). None of it enters a number.
+ */
+export type CityBay = { x: number; z: number; heading: number; taken: boolean };
+export const cityBays: CityBay[] = (() => {
+  const out: CityBay[] = [];
+  const crossGaps = CROSS.map(
+    (x) => [x, CROSS_HALF + SIDE + 4] as [number, number],
+  );
+  const rows: { z0: number; off: number; gaps: [number, number][] }[] = [
+    ...STREET_Z.map((z0) => ({
+      z0,
+      off: ROAD_HALF + BAY_DEPTH / 2,
+      gaps: [...crossGaps, [0, END_X + 14] as [number, number]],
+    })),
+    ...PARK_RINGS.map((z0) => ({
+      z0,
+      off: ringHalf(z0) - BAY_DEPTH / 2,
+      gaps: crossGaps,
+    })),
+  ];
+  for (const r of rows)
+    for (const s of [-1, 1]) {
+      const z = r.z0 + s * r.off;
+      // Keep driveways clear on the bungalow side of the south ring road.
+      const gaps: [number, number][] =
+        r.z0 === DRIVE_Z && s === 1
+          ? [...r.gaps, ...DRIVES.map((d) => [d + 3, 5] as [number, number])]
+          : r.gaps;
+      for (const [a, b] of pieces(-230, 230, gaps))
+        for (let x = a + BAY_LEN / 2; x + BAY_LEN / 2 <= b; x += BAY_LEN)
+          out.push({
+            x,
+            z,
+            // Traffic keeps left: north-kerb cars face east, south-kerb cars west.
+            heading: s < 0 ? 0 : Math.PI,
+            taken: noise(120, Math.round(x * 10), Math.round(z * 10)) < 0.4,
+          });
+    }
+  return out;
+})();

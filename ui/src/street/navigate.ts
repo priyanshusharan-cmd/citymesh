@@ -172,7 +172,7 @@ export class MapNav {
     if (wheel && !e.altKey) return this.zoom(dy * 0.0016, e.clientX, e.clientY);
     if (!e.altKey && !e.shiftKey) {
       // Trackpad swipe: sideways turns the city, up and down tilts it.
-      this.turn(-dx * 0.006, -dy * 0.004);
+      this.turn(dx * 0.006, -dy * 0.004); // the city turns with the fingers, like Google Maps
       return;
     }
     // Option or Shift + swipe (or Option + wheel): the map moves with the fingers.

@@ -18,7 +18,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Car } from "../../sim/street/traffic";
 import { C, paints, scene } from "./palette";
 
-const MAX = 240;
+const MAX = 640; // simulated cars, through traffic and the city's parked cars
 
 type Kind = "hatch" | "sedan" | "suv" | "taxi" | "van" | "auto";
 type Spec = {
