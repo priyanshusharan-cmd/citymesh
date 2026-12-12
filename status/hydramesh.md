@@ -2,6 +2,14 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-13 00:10 IST: simpler StreetMesh controls
+Done:        Parking has centered scenario navigation, consolidated left controls and a time-of-day lock. City shows node lights only, and parking counts appear on bay hover or inspection. Network shows radio routes and Sign check shows all signs.
+In progress: none.
+Next:        rehearse the district incident with the updated controls.
+Blockers:    none.
+Requests to the other side: none.
+Contract:    no change.
+
 ## 2026-12-13 00:05 IST: scenario navigation and parking controls
 Done:        styled the water header scenario links as a neutral pill centered on desktop.
 In progress: parking header and map controls need the StreetMesh owner.

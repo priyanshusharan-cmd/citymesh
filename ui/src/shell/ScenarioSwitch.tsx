@@ -1,20 +1,18 @@
-export function ScenarioSwitch() {
+export function ScenarioSwitch({
+  active = "water",
+}: {
+  active?: "water" | "street";
+}) {
   return (
     <div
       role="navigation"
       className="scenario-switch"
       aria-label="City scenario"
     >
-      <a
-        href="#water"
-        aria-current={location.hash !== "#street" ? "page" : undefined}
-      >
+      <a href="#water" aria-current={active === "water" ? "page" : undefined}>
         HydraMesh
       </a>
-      <a
-        href="#street"
-        aria-current={location.hash === "#street" ? "page" : undefined}
-      >
+      <a href="#street" aria-current={active === "street" ? "page" : undefined}>
         StreetMesh
       </a>
     </div>

@@ -254,9 +254,10 @@ export class Radio {
     this.linkStrength += (wantLinks - this.linkStrength) * ease;
     (this.links.material as THREE.LineBasicMaterial).opacity =
       this.linkStrength * 0.9;
+    const showLinks = opts.lens === "radio";
+    this.drops.visible = this.links.visible = this.tree.visible = showLinks;
     this.nodes.visible = this.lift > 0.3;
-    (this.tree.material as THREE.LineBasicMaterial).opacity =
-      opts.lens === "radio" ? 0.85 : opts.lens === "street" ? 0.28 : 0.12;
+    (this.tree.material as THREE.LineBasicMaterial).opacity = 0.85;
 
     // ---- link quality: a parked car over a sensor dims every link it has ----
     if (this.linkStrength > 0.01) {

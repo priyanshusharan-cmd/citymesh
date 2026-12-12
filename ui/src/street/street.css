@@ -22,15 +22,11 @@
   --green: #3de6ad;
   --amber: #ffb454;
   --red: #ff535f;
-  --text: color-mix(in srgb, var(--cyan) 8%, white);
-  --dim: color-mix(
-    in srgb,
-    var(--cyan) 30%,
-    color-mix(in srgb, white 45%, var(--night))
-  );
-  --panel: color-mix(in srgb, var(--night) 94%, var(--cyan));
-  --rule: color-mix(in srgb, var(--cyan) 16%, transparent);
-  --raise: color-mix(in srgb, var(--night) 86%, var(--cyan));
+  --text: #fff;
+  --dim: color-mix(in srgb, white 72%, var(--night));
+  --panel: color-mix(in srgb, var(--night) 94%, transparent);
+  --rule: color-mix(in srgb, white 20%, transparent);
+  --raise: color-mix(in srgb, white 13%, var(--night));
   --radius: 8px;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -78,20 +74,30 @@ input {
 
 /* Same look as the water scenario's switch, so the two read as one product. */
 .scenario-switch {
-  display: flex;
-  gap: 12px;
-  font-size: 11px;
-  align-items: center;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--night);
 }
 .scenario-switch a {
+  padding: 6px 12px;
+  border-radius: inherit;
   color: var(--dim);
   text-decoration: none;
-  padding: 6px;
   white-space: nowrap;
 }
 .scenario-switch a[aria-current] {
-  color: var(--cyan);
-  border-bottom: 1px solid var(--cyan);
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.18);
+}
+@media (max-width: 460px) {
+  .bar .brand {
+    display: none;
+  }
 }
 @media (hover: hover) and (pointer: fine) {
   .scenario-switch a:not([aria-current]):hover {
@@ -180,7 +186,7 @@ input {
     color 160ms var(--ease-out);
 }
 .seg button.on {
-  background: color-mix(in srgb, var(--cyan) 16%, var(--night));
+  background: var(--raise);
   color: var(--text);
 }
 .seg.small button {
@@ -197,21 +203,22 @@ input {
 .rail {
   top: 66px;
   left: 10px;
-  width: 72px;
-  padding: 6px;
+  width: 184px;
+  max-height: calc(100% - 76px);
+  overflow: auto;
+  padding: 10px;
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 .rail button {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 8px;
   border: 0;
   background: none;
   border-radius: 6px;
-  padding: 8px 2px 6px;
+  padding: 7px;
   color: var(--dim);
   font-size: 11px;
   line-height: 1.2;
@@ -222,8 +229,8 @@ input {
     color 160ms var(--ease-out);
 }
 .rail button.on {
-  background: color-mix(in srgb, var(--cyan) 16%, var(--night));
-  color: var(--cyan);
+  background: var(--raise);
+  color: var(--text);
 }
 .rail hr {
   width: 100%;
@@ -235,11 +242,11 @@ input {
 .side {
   top: 66px;
   right: 10px;
-  bottom: 10px;
+  max-height: calc(100% - 76px);
   width: 332px;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: auto;
 }
 @media (max-width: 1100px) {
   .side {
@@ -353,11 +360,7 @@ input {
 }
 
 .feed {
-  flex: 1;
-  min-height: 0;
-  padding: 14px 16px 0;
-  display: flex;
-  flex-direction: column;
+  padding: 0 16px;
 }
 .feed ol {
   list-style: none;
@@ -440,7 +443,7 @@ input {
 
 /* ---------- dock ---------- */
 .dock {
-  left: 92px;
+  left: 206px;
   right: 352px;
   bottom: 10px;
   padding: 10px 12px 12px;
@@ -478,13 +481,13 @@ input {
 .lens-note {
   position: absolute;
   /* Centred in the open stage between the tool rail and the side panel. */
-  left: calc(92px + (100% - 92px - 352px) / 2);
+  left: calc(206px + (100% - 206px - 352px) / 2);
   transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 10px;
   width: max-content;
-  max-width: calc(100% - 92px - 352px - 24px);
+  max-width: calc(100% - 206px - 352px - 24px);
   background: var(--panel);
   border-radius: var(--radius);
   font-size: 12.5px;
@@ -558,7 +561,7 @@ input {
   white-space: nowrap;
 }
 .check input {
-  accent-color: var(--cyan);
+  accent-color: var(--dim);
 }
 .clock {
   position: relative;
@@ -815,30 +818,6 @@ input {
 }
 
 /* ---------- city panel ---------- */
-.how {
-  list-style: none;
-  margin: 0 0 14px;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-.how li {
-  display: grid;
-  grid-template-columns: 22px 1fr;
-  gap: 8px;
-  color: var(--dim);
-  line-height: 1.4;
-}
-.how b {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--cyan) 18%, var(--night));
-  color: var(--cyan);
-  font: 600 11px var(--mono);
-}
 .fail label {
   display: block;
   color: var(--dim);
@@ -850,7 +829,7 @@ input {
 }
 .fail input {
   width: 100%;
-  accent-color: var(--cyan);
+  accent-color: var(--dim);
 }
 .result {
   margin-top: 6px;
@@ -922,4 +901,58 @@ input {
 }
 .metrics {
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+.rail h2 {
+  margin: 2px 0 4px;
+  font-size: 12px;
+}
+.rail .seg {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+}
+.rail .seg button {
+  justify-content: center;
+  padding: 6px 3px;
+}
+.rail .icon,
+.rail .speed {
+  background: var(--raise);
+  justify-content: center;
+}
+.rail .clock,
+.rail .check,
+.rail .pick {
+  width: 100%;
+}
+.rail .pick {
+  flex-wrap: wrap;
+}
+.rail .pick select {
+  max-width: 100%;
+}
+.kerb-summary,
+.feed summary {
+  margin: 0;
+  padding: 10px 16px;
+  color: var(--text);
+}
+.feed summary {
+  padding-inline: 0;
+  cursor: pointer;
+}
+.rail input {
+  accent-color: var(--dim);
+}
+.clock input::-webkit-slider-thumb {
+  background: var(--dim);
+}
+.clock input::-moz-range-thumb {
+  background: var(--dim);
+}
+
+.tool-guide {
+  margin: 4px 0;
+  font-size: 11px;
+  color: var(--dim);
 }

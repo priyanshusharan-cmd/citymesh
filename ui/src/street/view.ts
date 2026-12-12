@@ -483,11 +483,7 @@ export class StreetView {
     this.renderer.toneMappingExposure = 1 + 0.25 * night;
     (this.stars.material as THREE.PointsMaterial).opacity =
       THREE.MathUtils.smoothstep(night, 0.5, 1) * 0.9;
-    this.backbone.update(
-      dt,
-      this.lens === "radio" ? 1 : this.lens === "street" ? 0.3 : 0.1,
-      night,
-    );
+    this.backbone.update(dt, this.lens === "radio" ? 1 : 0.3, night);
     const sky = this.scene.background as THREE.Color;
     sky
       .copy(S.skyNight)

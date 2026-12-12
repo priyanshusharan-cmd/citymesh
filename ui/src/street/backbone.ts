@@ -359,6 +359,7 @@ export class Backbone {
     this.clock += dt;
     this.weight += (lensWeight - this.weight) * Math.min(1, dt * 5);
     const w = this.weight;
+    this.lines.visible = lensWeight === 1;
     const mat = this.lines.material as THREE.LineBasicMaterial;
     mat.opacity = Math.min(1, 0.3 + 0.65 * w);
     // White reads on the night city, deep blue on the pale day city.

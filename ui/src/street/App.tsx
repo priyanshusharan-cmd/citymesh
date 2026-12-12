@@ -21,6 +21,7 @@ import {
   label,
   PER_SIDE,
 } from "../../sim/street/mesh";
+import { ScenarioSwitch } from "../shell/ScenarioSwitch";
 import { demand } from "../../sim/street/world";
 import { FREE_FRESH } from "../../sim/street/estimate";
 import { strategies, type Strategy } from "../../sim/core";
@@ -29,25 +30,25 @@ type Tool = "inspect" | "break" | "roadwork" | "park" | "repair";
 const TOOLS: { id: Tool; name: string; hint: string; icon: typeof Zap }[] = [
   {
     id: "inspect",
-    name: "Look",
+    name: "Inspect",
     hint: "Click a bay or a car to see what the network knows",
     icon: MousePointer2,
   },
   {
     id: "break",
-    name: "Break",
+    name: "Break node",
     hint: "Click any sensor or pole to knock it out, and watch the mesh reroute",
     icon: Zap,
   },
   {
     id: "repair",
-    name: "Fix",
+    name: "Repair node",
     hint: "Click a red sensor or pole to bring it back",
     icon: Wrench,
   },
   {
     id: "roadwork",
-    name: "Dig road",
+    name: "Roadwork",
     hint: "Click a district bay: roadwork cuts six sensors 20 s later",
     icon: Construction,
   },
@@ -137,7 +138,7 @@ export function App() {
     }
     viewRef.current = view;
     live.onLens = (l) => setLens(l);
-    const insets = { left: 84, right: 352, top: 64, bottom: 168 };
+    const insets = { left: 206, right: 352, top: 64, bottom: 100 };
     const layout = () => {
       insets.right = innerWidth < 1100 ? 300 : 352;
       view.setInsets(insets);
@@ -212,13 +213,21 @@ export function App() {
         const h = view.hovered;
         tip.textContent =
           h?.kind === "bay"
-            ? label(h.id)
+            ? (() => {
+                const zone = Math.floor(h.id / PER_SIDE);
+                const { free, unknown } = live.kerbs(live.main)[zone];
+                return `${KERB_NAME(zone)} · ${free} free${unknown ? ` · ${unknown} unknown` : ""}`;
+              })()
             : h?.kind === "car"
               ? `Car ${h.id}`
               : "";
         tip.style.opacity = h ? "1" : "0";
         tip.style.transform = `translate(${p.x + 14}px, ${p.y + 12}px)`;
       }
+    };
+    const onLeave = () => {
+      view.hovered = null;
+      if (tipRef.current) tipRef.current.style.opacity = "0";
     };
     const onUp = (e: PointerEvent) => {
       if (!down) return;
@@ -236,8 +245,12 @@ export function App() {
     canvas.addEventListener("pointerdown", onDown);
     canvas.addEventListener("pointermove", onMove);
     canvas.addEventListener("pointerup", onUp);
+    canvas.addEventListener("pointerleave", onLeave);
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).tagName === "INPUT") return;
+      if (
+        (e.target as HTMLElement).closest("button, input, select, summary, a")
+      )
+        return;
       if (e.code === "Space") {
         e.preventDefault();
         live.playing = !live.playing;
@@ -306,43 +319,43 @@ export function App() {
 
       {/* Kerb signs: what a driver sees. */}
       <div className="overlay">
-        {kerbs.map((k, z) => (
-          <div
-            key={z}
-            ref={(el) => void (signRefs.current[z] = el)}
-            className={`sign ${lens === "signs" && k.wrong ? "is-wrong" : ""}`}
-          >
-            <div className="sign-name">{KERB_NAME(z)}</div>
-            <div className="sign-row">
-              <Roll value={k.free} className="sign-free" />
-              <span className="sign-unit">free</span>
-              {k.unknown > 0 && (
-                <span className="sign-unknown">
-                  <Roll value={k.unknown} /> unknown
-                </span>
+        {lens === "signs" &&
+          kerbs.map((k, z) => (
+            <div
+              key={z}
+              ref={(el) => void (signRefs.current[z] = el)}
+              className={`sign ${lens === "signs" && k.wrong ? "is-wrong" : ""}`}
+            >
+              <div className="sign-name">{KERB_NAME(z)}</div>
+              <div className="sign-row">
+                <Roll value={k.free} className="sign-free" />
+                <span className="sign-unit">free</span>
+                {k.unknown > 0 && (
+                  <span className="sign-unknown">
+                    <Roll value={k.unknown} /> unknown
+                  </span>
+                )}
+              </div>
+              {lens === "signs" && (
+                <div className="sign-truth">
+                  street: {k.truthFree} free
+                  {k.wrong ? ` · ${k.wrong} shown free are taken` : ""}
+                </div>
               )}
             </div>
-            {lens === "signs" && (
-              <div className="sign-truth">
-                street: {k.truthFree} free
-                {k.wrong ? ` · ${k.wrong} shown free are taken` : ""}
-              </div>
-            )}
-          </div>
-        ))}
+          ))}
         <div className="tip" ref={tipRef} />
       </div>
 
       <header className="bar">
         <div className="brand">
-          <strong>StreetMesh</strong>
-          <nav className="scenario-switch" aria-label="City scenario">
-            <a href="#water">Water</a>
-            <a href="#street" aria-current="page">
-              Parking
-            </a>
-          </nav>
+          <strong>Parking</strong>
         </div>
+        <ScenarioSwitch active="street" />
+      </header>
+
+      <nav className="rail" aria-label="Map controls">
+        <h2>Map controls</h2>
         <div className="seg" role="radiogroup" aria-label="What to show">
           {LENSES.map((l) => (
             <button
@@ -357,9 +370,7 @@ export function App() {
             </button>
           ))}
         </div>
-      </header>
-
-      <nav className="rail" aria-label="Tools">
+        <hr />
         {TOOLS.map((t) => (
           <button
             key={t.id}
@@ -396,22 +407,60 @@ export function App() {
             <RotateCw size={16} strokeWidth={1.75} />
           </button>
         </div>
+        {tool !== "inspect" && (
+          <p className="tool-guide" role="status">
+            {TOOLS.find((item) => item.id === tool)?.hint}
+          </p>
+        )}
+        <hr />
+        <h2>Simulation</h2>
+        <div className="transport">
+          <button
+            className="icon"
+            onClick={() => (live.playing = !live.playing)}
+            aria-label={live.playing ? "Pause" : "Play"}
+            title={live.playing ? "Pause" : "Play"}
+          >
+            {live.playing ? <Pause size={16} /> : <Play size={16} />}
+          </button>
+          <button
+            className="speed"
+            onClick={() => (live.speed = live.speed >= 8 ? 1 : live.speed * 2)}
+            title="Speed"
+          >
+            {live.speed}×
+          </button>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={!live.dayRun}
+              onChange={(e) => {
+                live.dayRun = !e.target.checked;
+                setTick((tick) => tick + 1);
+              }}
+            />
+            Lock time of day
+          </label>
+          <Clock hour={w.hour} onHour={(h) => live.setHour(h)} />
+          <label
+            className="pick"
+            title="Which healing strategy runs this street"
+          >
+            <span>Healing</span>
+            <select
+              value={live.mode}
+              onChange={(e) => live.setMode(e.target.value as Strategy)}
+            >
+              {strategies.map((s: Strategy) => (
+                <option key={s} value={s}>
+                  {NAMES[s]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </nav>
 
-      {tool !== "inspect" && !live.caption && (
-        <div className="hint" role="status">
-          {(() => {
-            const t = TOOLS.find((x) => x.id === tool)!;
-            return (
-              <>
-                <t.icon size={16} strokeWidth={1.75} />
-                <span>{t.hint}</span>
-                <button onClick={() => setTool("inspect")}>Done</button>
-              </>
-            );
-          })()}
-        </div>
-      )}
       {lens !== "street" && (
         <div className="lens-note" role="note">
           {LENSES.find((l) => l.id === lens)!.hint}
@@ -433,16 +482,25 @@ export function App() {
 
       <aside className="side">
         {selected ? (
-          <Inspector live={live} selected={selected} />
+          <>
+            {selected.kind === "bay" &&
+              (() => {
+                const zone = Math.floor(selected.id / PER_SIDE);
+                const { free, unknown } = kerbs[zone];
+                return (
+                  <p className="kerb-summary">
+                    {KERB_NAME(zone)} · {free} free
+                    {unknown ? ` · ${unknown} unknown` : ""}
+                  </p>
+                );
+              })()}
+            <Inspector live={live} selected={selected} />
+          </>
         ) : (
-          <CityPanel
-            view={viewRef.current}
-            onIncident={playIncident}
-            onBreak={() => setTool("break")}
-          />
+          <CityPanel view={viewRef.current} onIncident={playIncident} />
         )}
-        <section className="feed">
-          <h2>Latest</h2>
+        <details className="feed">
+          <summary>Recent events</summary>
           {live.feed.length === 0 ? (
             <p className="empty">Nothing yet.</p>
           ) : (
@@ -457,44 +515,10 @@ export function App() {
               ))}
             </ol>
           )}
-        </section>
+        </details>
       </aside>
 
       <footer className="dock">
-        <div className="transport">
-          <button
-            className="icon"
-            onClick={() => (live.playing = !live.playing)}
-            aria-label={live.playing ? "Pause" : "Play"}
-            title={live.playing ? "Pause" : "Play"}
-          >
-            {live.playing ? <Pause size={16} /> : <Play size={16} />}
-          </button>
-          <button
-            className="speed"
-            onClick={() => (live.speed = live.speed >= 8 ? 1 : live.speed * 2)}
-            title="Speed"
-          >
-            {live.speed}×
-          </button>
-          <Clock hour={w.hour} onHour={(h) => live.setHour(h)} />
-          <label
-            className="pick"
-            title="Which healing strategy runs this street"
-          >
-            <span>Healing</span>
-            <select
-              value={live.mode}
-              onChange={(e) => live.setMode(e.target.value as Strategy)}
-            >
-              {strategies.map((s: Strategy) => (
-                <option key={s} value={s}>
-                  {NAMES[s]}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
         <div className="metrics">
           <Metric
             name="Signs correct"
@@ -733,11 +757,9 @@ function Inspector({ live, selected }: { live: Live; selected: Pick }) {
 function CityPanel({
   view,
   onIncident,
-  onBreak,
 }: {
   view: StreetView | null;
   onIncident: () => void;
-  onBreak: () => void;
 }) {
   const [fail, setFail] = useState(0);
   if (!view) return null;
@@ -749,19 +771,7 @@ function CityPanel({
     city.curve.map((p) => `${X(p.failed)},${Y(p[k])}`).join(" ");
   return (
     <section className="inspector city">
-      <h2>How it heals</h2>
-      <ol className="how">
-        <li>
-          <b>1</b>A sensor under every bay reports, hop by hop, to an uplink.
-        </li>
-        <li>
-          <b>2</b>When a node fails, its neighbours find another path.
-        </li>
-        <li>
-          <b>3</b>If a bay can&apos;t be heard, its sign says unknown, never
-          free.
-        </li>
-      </ol>
+      <h2>District experiment</h2>
       <div className="fail">
         <label htmlFor="fail">
           Knock out <b>{fail}%</b> of the city mesh
@@ -820,9 +830,6 @@ function CityPanel({
       <div className="try">
         <button className="primary" onClick={onIncident}>
           <Play size={14} /> Play the district incident
-        </button>
-        <button onClick={onBreak}>
-          <Zap size={14} /> Break nodes by hand
         </button>
       </div>
     </section>
