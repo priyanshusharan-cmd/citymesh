@@ -1,4 +1,4 @@
-<img src="docs/assets/mesh.svg" width="100%" alt="CityMesh. Cars pass above a sensor network that reroutes around a failure.">
+<img src="docs/assets/hero.svg" width="100%" alt="CityMesh: self-healing sensor networks. A 3D city block in daylight where a parking sensor fails and its report switches to a backup route to the lamp-post gateway.">
 
 <p align="center">
   <a href="https://priyanshusharan-cmd.github.io/hackertown-2026/"><img alt="Live demo" src="https://img.shields.io/badge/live%20demo-open%20CityMesh-0a8fb0?style=for-the-badge"></a>
