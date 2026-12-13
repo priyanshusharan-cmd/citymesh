@@ -243,7 +243,7 @@ export function district(scene: T.Scene) {
   const rim = new T.DirectionalLight(0x72b6f8, 0.7);
   rim.position.set(10, 6, 7);
   scene.add(sun, rim, new T.HemisphereLight(0xb7ecff, 0x0a2136, 1.02));
-  scene.fog = new T.FogExp2(0x061624, 0.010);
+  scene.fog = new T.FogExp2(0x061624, 0.01);
 
   const lightColor = new T.Color();
   let lastSecond = -1;
