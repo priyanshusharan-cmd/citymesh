@@ -18,7 +18,7 @@
 <p align="center">
   <a href="#-demo">Demo</a> ·
   <a href="#-the-problem">Problem</a> ·
-  <a href="#️-streetmesh--parking">StreetMesh</a> ·
+  <a href="#🅿️-streetmesh--parking">StreetMesh</a> ·
   <a href="#-hydramesh--water">HydraMesh</a> ·
   <a href="#️-how-it-heals">How it heals</a> ·
   <a href="#-results">Results</a> ·
