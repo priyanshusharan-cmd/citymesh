@@ -31,9 +31,14 @@ try {
     page.goto(pathToFileURL(resolve(folder, "index.html")).href);
   const click = async (name) =>
     page.getByRole("button", { name, exact: true }).first().click();
+  // Extra panels now open from the "More tools" popover in the Controls panel.
+  const panel = async (name) => {
+    await click("More tools");
+    await click(name);
+  };
   await open("dist");
-  await page.getByRole("heading", { name: "Control Room" }).waitFor();
-  await click("Research Lab");
+  await page.getByRole("heading", { name: "Controls" }).waitFor();
+  await panel("Research Lab");
   await shot("lab");
   await page.getByLabel("Seed count").fill("2");
   await click("Run 144 trials");
@@ -44,25 +49,27 @@ try {
     .click();
   await page.getByText("Counterfactual replay").waitFor();
   await page.getByTitle("Restore judge timeline").click();
-  await click("Failure Studio");
+  await panel("Failure Studio");
   await click("Cut gateways");
   await page.getByText("0.0%", { exact: true }).first().waitFor();
-  await click("Restoration");
+  await panel("Restoration");
   await click("Rank 2 repairs");
   await click("Restore");
   await page.getByText("120 / 120 watched").waitFor();
-  await click("Twin Graph");
+  await panel("Twin Graph");
   await shot("twin");
   await open("share");
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("heading", { name: "Control Room" }).waitFor();
-  assert.equal(await page.getByTitle("Failure Studio").count(), 0);
-  assert.equal(await page.getByTitle("Restoration").count(), 0);
+  await page.getByRole("heading", { name: "Controls" }).waitFor();
+  await click("More tools");
+  const tool = (name) => page.getByRole("button", { name, exact: true });
+  assert.equal(await tool("Failure Studio").count(), 0);
+  assert.equal(await tool("Restoration").count(), 0);
   await click("Research Lab");
   await shot("mobile-lab");
   assert.equal(errors.length, 0);
   console.log(
-    "Control Room startup, sweep, counterfactual, restore and share restrictions passed",
+    "Controls startup, sweep, counterfactual, restore and share restrictions passed",
   );
 } finally {
   await browser.close();

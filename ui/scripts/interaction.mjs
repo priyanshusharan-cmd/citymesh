@@ -20,13 +20,21 @@ try {
   await page.goto(pathToFileURL(resolve("dist/index.html")).href);
   const click = async (name) =>
     page.getByRole("button", { name, exact: true }).first().click();
-  await page.getByRole("heading", { name: "Control Room" }).waitFor();
+  // Extra panels now open from the "More tools" popover in the Controls panel.
+  const panel = async (name) => {
+    await click("More tools");
+    await click(name);
+  };
+  await page.getByRole("heading", { name: "Controls" }).waitFor();
   await page.waitForTimeout(1850);
   const target = async () => {
-    await page.mouse.move(557, 362);
-    await page.mouse.click(557, 362);
+    // S036 in the opening view at 1440×900 (the map is full width now that
+    // the right-hand panel is closed by default).
+    await page.mouse.move(731, 335);
+    await page.mouse.click(731, 335);
   };
-  await click("Break");
+  await click("Chaos");
+  await click("Break node");
   await target();
   await page
     .getByText("1 nodes offline")
@@ -37,14 +45,14 @@ try {
   await click("Undo last event");
   await page.getByText("Network online").waitFor();
   await page.waitForTimeout(1700);
-  await click("Leak");
+  await click("Leak here");
   await target();
   await page
-    .locator("button.report")
+    .locator("button.hm-alarm")
     .filter({ hasText: /Direct.*S036/ })
     .waitFor();
   await click("Undo last event");
-  await click("Failure Studio");
+  await panel("Failure Studio");
   await page.getByText("Draw outage region").click();
   await page.waitForTimeout(1800);
   await page.mouse.move(460, 236);
@@ -52,7 +60,6 @@ try {
   await page.mouse.move(820, 520, { steps: 8 });
   await page.mouse.up();
   await page.getByText(/Restore all/).click();
-  await click("Control Room");
   await page.getByText("Network online").waitFor();
   assert.deepEqual(errors, []);
   console.log(

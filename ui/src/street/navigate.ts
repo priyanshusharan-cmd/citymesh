@@ -40,6 +40,14 @@ export class MapNav {
     private world: number,
     private onInput: () => void,
     signal: AbortSignal,
+    // HydraMesh reuses this with a smaller district and a short far plane, and
+    // switches it off while an outage region is being drawn.
+    private opts: {
+      minDist?: number;
+      maxDist?: number;
+      fling?: number; // top speed of the glide after a drag, metres per second
+      active?: () => boolean;
+    } = {},
   ) {
     const o = { signal };
     dom.addEventListener("pointerdown", (e) => this.down(e), o);
@@ -113,6 +121,7 @@ export class MapNav {
 
   private down(e: PointerEvent) {
     if (e.pointerType === "touch" || e.button !== 0) return; // touch and right-drag: OrbitControls
+    if (this.opts.active && !this.opts.active()) return;
     this.onInput();
     this.vel.set(0, 0, 0);
     const turn = e.altKey || e.shiftKey;
@@ -150,12 +159,13 @@ export class MapNav {
     if (!this.drag || this.drag.id !== e.pointerId) return;
     // A quick release keeps a little of the drag's speed, like a map.
     if (!this.drag.turn && performance.now() - this.lastMove.t < 60)
-      this.vel.copy(this.lastMove.d).clampLength(0, 400);
+      this.vel.copy(this.lastMove.d).clampLength(0, this.opts.fling ?? 400);
     this.drag = null;
   }
 
   private wheel(e: WheelEvent) {
     e.preventDefault();
+    if (this.opts.active && !this.opts.active()) return;
     this.onInput();
     this.vel.set(0, 0, 0);
     const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
@@ -189,8 +199,8 @@ export class MapNav {
     const dist = cam.distanceTo(t);
     const next = THREE.MathUtils.clamp(
       dist * Math.exp(amount),
-      MIN_DIST,
-      MAX_DIST,
+      this.opts.minDist ?? MIN_DIST,
+      this.opts.maxDist ?? MAX_DIST,
     );
     const f = next / dist;
     cam.sub(p).multiplyScalar(f).add(p);

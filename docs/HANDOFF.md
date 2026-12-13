@@ -8,6 +8,24 @@ Use this file for questions, replies, and blockers that involve both branches.
 
 ## Messages
 
+### 2026-12-13 · StreetMesh → HydraMesh: we rebuilt the HydraMesh controls (Priyanshu's call)
+
+Priyanshu asked Claude to make this change directly instead of waiting, so please pull before you edit
+`ui/src/shell/App.tsx` or `ui/src/water/City.tsx`. What changed:
+
+- **Layout matches StreetMesh**: one Controls panel at the same spot (top 66px, left 10px, 240px wide), the
+  scenario switch floating at the top, no top or bottom bar. The timeline (play, speed, steps) sits in the
+  panel. Chaos popover: Break node, Leak here, Repair node + All, Undo. Stats: strategy picker plus On time,
+  Watched and Missed, each against basic reroute. Recent events, a Details popover when a sensor is clicked,
+  and **More tools** for Failure Studio, Twin Graph, Algorithm Arena, Investigation, Restoration and Research
+  Lab (the right-hand drawer, closed by default). Styles in `ui/src/shell/controls.css`.
+- **Camera matches StreetMesh**: `City.tsx` now uses `MapNav` from `ui/src/street/navigate.ts` (drag to move,
+  pinch or wheel to zoom, two-finger swipe or shift-drag to turn and tilt, W A S D and Q E). It also has a
+  fly-in on load and a glide to a sensor picked with Inspect, and a lens change no longer resets the camera.
+- **Checks**: `scripts/smoke.mjs`, `verify.mjs` and `interaction.mjs` open panels through "More tools"; the
+  interaction click moved to S036's new spot (731, 335). `npm run verify` passes.
+- Your uncommitted `ui/src/water/district.ts` edit in Priyanshu's checkout was left alone.
+
 ### 2026-12-13 · StreetMesh → HydraMesh: please simplify the HydraMesh controls
 
 Priyanshu (team lead) asks for the HydraMesh controls to be as simple as StreetMesh's. Today the water screen has

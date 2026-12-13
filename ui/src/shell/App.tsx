@@ -8,8 +8,6 @@ import {
   FlaskConical,
   GitCompareArrows,
   Layers,
-  MapPin,
-  Maximize2,
   Pause,
   Play,
   Radio,
@@ -20,7 +18,11 @@ import {
   X,
   Download,
   Focus,
-  ArrowUpRight,
+  Undo2,
+  Unplug,
+  Droplet,
+  Zap,
+  MoreHorizontal,
 } from "lucide-react";
 import {
   city,
@@ -36,29 +38,15 @@ import {
 } from "../../sim/model";
 import { water } from "../../sim/water";
 const stats = water.stats;
-import {
-  strategyLabel,
-  archive,
-  fmt,
-  pct,
-  seconds,
-  save,
-  csv,
-  label,
-} from "./data";
+import { strategyLabel, archive, pct, seconds, save, csv, label } from "./data";
 import { ScenarioSwitch } from "./ScenarioSwitch";
 import CityView, { type Lens } from "../water/City";
 import Spawn from "./worker?worker&inline";
 import "./style.css";
 import Lab from "./Lab";
-import {
-  MapActions,
-  Response,
-  brushAction,
-  useResponse,
-  type Brush,
-} from "./Live";
+import { Response, brushAction, useResponse, type Brush } from "./Live";
 import "./live.css";
+import "./controls.css";
 const panels = [
   "Control Room",
   "Failure Studio",
@@ -78,20 +66,37 @@ const icons = [
   FlaskConical,
 ];
 const lenses: Lens[] = ["Radio", "Pipes", "Twin", "Risk", "Blind"];
-function Mark() {
-  return (
-    <svg
-      viewBox="0 0 42 42"
-      width="39"
-      height="39"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.6"
-      strokeLinecap="round"
-    >
-      <path d="M5 17 17 5q4-4 8 0l12 12M5 25l12 12q4 4 8 0l12-12M4 21h9l8-8 8 8h9M13 21l8 8 8-8" />
-    </svg>
-  );
+// Plain names for the routing strategies, matching StreetMesh's wording.
+const NAMES: Record<string, string> = {
+  Reactive: "Basic reroute",
+  Disjoint: "One spare route",
+  Diverse: "Spare on another street",
+  Full: "HydraMesh",
+};
+const CHAOS: { id: Brush; name: string; icon: typeof Zap }[] = [
+  { id: "Break", name: "Break node", icon: Unplug },
+  { id: "Leak", name: "Leak here", icon: Droplet },
+  { id: "Repair", name: "Repair node", icon: Wrench },
+];
+type Pop = {
+  kind: "chaos" | "events" | "more";
+  top: number;
+  bottom: number;
+  railTop: number;
+};
+/**
+ * Where a Controls button sits, in the coordinates the popovers are placed in
+ * (the panel's positioned parent), plus the panel's own top edge.
+ */
+function anchor(button: HTMLElement) {
+  const rail = button.closest(".hm-rail") as HTMLElement;
+  const origin = (rail.offsetParent ?? document.body).getBoundingClientRect();
+  const b = button.getBoundingClientRect();
+  return {
+    top: b.top - origin.top,
+    bottom: b.bottom - origin.top,
+    railTop: rail.getBoundingClientRect().top - origin.top,
+  };
 }
 export default function App() {
   const [runs, setRuns] = useState<Run[]>(archive.runs);
@@ -113,7 +118,9 @@ export default function App() {
     [error, setError] = useState("");
   const [playing, setPlaying] = useState(false),
     [speed, setSpeed] = useState(1),
-    [drawer, show] = useState(true);
+    [drawer, show] = useState(false);
+  const [pop, setPop] = useState<Pop | null>(null),
+    [details, setDetails] = useState(false);
   const [advice, setAdvice] = useState<{ id: number; gain: number }[]>([]);
   const [seedInput, setSeed] = useState(42),
     [reduce, reduced] = useState(
@@ -210,6 +217,7 @@ export default function App() {
     job({ actions: [...actions, { kind, ids, source, seconds }] });
   }
   function switchPanel(i: number) {
+    setPop(null);
     choose("Inspect");
     setPanel(i);
     show(true);
@@ -251,6 +259,8 @@ export default function App() {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        setPop(null);
+        setDetails(false);
         choose("Inspect");
         setRegion(false);
         setFocus(undefined);
@@ -279,7 +289,8 @@ export default function App() {
     }
     select(n[0]);
     setFocus(undefined);
-    if (panel === 0) show(true);
+    setPop(null);
+    setDetails(true);
   };
   function mapPick(ids: number[]) {
     if (region || tool === "Inspect" || __SHARE__) {
@@ -399,89 +410,372 @@ export default function App() {
         focus={focus}
         follow={follow}
         highlight={!!response.event}
+        glide={tool === "Inspect" && !region}
         onPick={mapPick}
       />
-      <header>
-        <span className="brand">
-          <Mark />
-          HydraMesh
-        </span>
-        <span className="place">
-          <MapPin size={15} />
-          Basavanagudi, Bengaluru
-        </span>
-        <ScenarioSwitch />
-        <div className="spacer" />
-        <span className="status">
-          <i />
-          {__SHARE__ ? "Recorded run" : busy ? "Computing" : "Local simulation"}
-        </span>
-        <button
-          title="Reduced motion"
-          className={reduce ? "on" : ""}
-          onClick={() => reduced(!reduce)}
-        >
-          <Scan size={18} />
-        </button>
-        {document.fullscreenEnabled && (
+      <ScenarioSwitch />
+      <section className="hm-rail" aria-label="Controls">
+        <h2>Controls</h2>
+        <div className="hm-row">
+          <div className="hm-seg" role="radiogroup" aria-label="What to show">
+            {(["Radio", "Pipes"] as const).map((l) => (
+              <button
+                key={l}
+                role="radio"
+                aria-checked={lens === l}
+                className={lens === l ? "on" : ""}
+                onClick={() => setLens(l)}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
           <button
-            title="Full screen"
-            onClick={() =>
-              document.fullscreenElement
-                ? document.exitFullscreen()
-                : document.documentElement.requestFullscreen()
-            }
+            className="hm-icon"
+            title="Reset camera"
+            aria-label="Reset camera"
+            onClick={() => {
+              setFocus(undefined);
+              setFollow(undefined);
+              setReset((v) => v + 1);
+            }}
           >
-            <Maximize2 size={17} />
+            <Compass size={16} />
+          </button>
+        </div>
+        <div className="hm-timeline">
+          <button
+            title={playing ? "Pause" : "Play"}
+            onClick={() => {
+              if (index === frames.length - 1 && !playing) jump(0);
+              setPlaying(!playing);
+            }}
+          >
+            {playing ? <Pause /> : <Play />}
+          </button>
+          <button
+            title="Playback speed"
+            onClick={() => setSpeed(speed === 1 ? 2 : speed === 2 ? 0.5 : 1)}
+          >
+            {speed}×
+          </button>
+          <button
+            title="Previous event"
+            disabled={!index}
+            onClick={() => jump(index - 1)}
+          >
+            <ChevronLeft />
+          </button>
+          <div className="stops">
+            {frames.map((f, i) => (
+              <button
+                key={i}
+                className={i === index ? "on" : ""}
+                onClick={() => jump(i)}
+              >
+                {label(f)}
+                <small>{f.t}s</small>
+              </button>
+            ))}
+          </div>
+          <button
+            title="Next event"
+            disabled={index === frames.length - 1}
+            onClick={() => jump(index + 1)}
+          >
+            <ChevronRight />
+          </button>
+          <button
+            disabled={busy}
+            title="Restore judge timeline"
+            onClick={replay}
+          >
+            <RotateCcw />
+          </button>
+        </div>
+        {!__SHARE__ && (
+          <button
+            className="hm-chaos"
+            aria-expanded={pop?.kind === "chaos"}
+            onClick={(e) => {
+              if (pop?.kind === "chaos") choose("Inspect");
+              setPop(
+                pop?.kind === "chaos"
+                  ? null
+                  : { kind: "chaos", ...anchor(e.currentTarget) },
+              );
+            }}
+          >
+            <Zap size={16} /> Chaos
           </button>
         )}
-      </header>
-      <nav>
-        {panels.map((name, i) => {
-          if (__SHARE__ && [1, 5].includes(i)) return null;
-          const Icon = icons[i];
-          return (
-            <button
-              key={name}
-              aria-label={name}
-              title={name}
-              className={panel === i && drawer ? "on" : ""}
-              onClick={() =>
-                panel === i && drawer ? show(false) : switchPanel(i)
-              }
-            >
-              <Icon size={20} />
-              <span>{name}</span>
-            </button>
+        <hr />
+        <p className="hm-state">
+          <b>Stats</b> · {busy && "Computing… "}
+          {frame.down.length
+            ? frame.down.length +
+              (frame.down.length === 1 ? " node offline" : " nodes offline")
+            : "Network online"}
+        </p>
+        {alarm && (
+          <button className="hm-alarm" onClick={() => switchPanel(4)}>
+            {alarm.type}
+            {alarm.location !== null ? " · " + nameOf(alarm.location) : ""}{" "}
+            {seconds(alarm.delay)}
+            <ChevronRight size={14} />
+          </button>
+        )}
+        <label className="hm-label" htmlFor="hm-strategy">
+          Routing strategy
+        </label>
+        <select
+          id="hm-strategy"
+          value={mode}
+          onChange={(e) => setMode(+e.target.value)}
+        >
+          {runs.map((r, i) => (
+            <option key={r.mode} value={i}>
+              {NAMES[r.mode] ?? strategyLabel(r.mode)}
+            </option>
+          ))}
+        </select>
+        {(() => {
+          // Each card compares with the other side: HydraMesh vs basic reroute.
+          const other = runs.findIndex((r) =>
+            run.mode === "Full" ? r.mode === "Reactive" : r.mode === "Full",
           );
-        })}
-      </nav>
-      <div className="mapTools">
+          const rival = other >= 0 ? stats(runs[other].frames[index]) : null;
+          const name = other >= 0 ? NAMES[runs[other].mode] : "";
+          return (
+            [
+              [
+                "On time",
+                pct(metrics.awareness),
+                rival && pct(rival.awareness),
+              ],
+              ["Watched", pct(metrics.coverage), rival && pct(rival.coverage)],
+              ["Missed", metrics.missed, rival?.missed],
+            ] as const
+          ).map(([k, v, r]) => (
+            <div className="hm-metric" key={k}>
+              <span>{k}</span>
+              <b>{v}</b>
+              {r !== null && r !== undefined && (
+                <small>
+                  {name}: <b>{r}</b>
+                </small>
+              )}
+            </div>
+          ));
+        })()}
         <button
-          title="Reset camera"
-          onClick={() => {
-            setFocus(undefined);
-            setFollow(undefined);
-            setReset((v) => v + 1);
+          className="hm-wide"
+          aria-expanded={pop?.kind === "events"}
+          onClick={(e) =>
+            setPop(
+              pop?.kind === "events"
+                ? null
+                : { kind: "events", ...anchor(e.currentTarget) },
+            )
+          }
+        >
+          Recent events
+        </button>
+        <button
+          className="hm-wide"
+          aria-expanded={pop?.kind === "more"}
+          onClick={(e) =>
+            setPop(
+              pop?.kind === "more"
+                ? null
+                : { kind: "more", ...anchor(e.currentTarget) },
+            )
+          }
+        >
+          <MoreHorizontal size={16} /> More tools
+        </button>
+      </section>
+
+      {pop?.kind === "chaos" && (
+        <section
+          className="hm-pop"
+          aria-label="Chaos tools"
+          style={{ top: `min(${pop.top}px, calc(100% - 300px))` }}
+        >
+          <h2>Chaos tools</h2>
+          {CHAOS.map((item) => {
+            const pick = (
+              <button
+                key={item.id}
+                aria-pressed={tool === item.id}
+                className={tool === item.id ? "on" : ""}
+                disabled={busy}
+                onClick={() => {
+                  choose(tool === item.id ? "Inspect" : item.id);
+                  setError("");
+                  stop();
+                }}
+              >
+                <item.icon size={16} /> {item.name}
+              </button>
+            );
+            if (item.id !== "Repair") return pick;
+            return (
+              <div className="hm-tool-row" key={item.id}>
+                {pick}
+                <button
+                  className="hm-all"
+                  title="Bring back every broken, fading or permit-held node"
+                  disabled={busy}
+                  onClick={() => {
+                    choose("Inspect");
+                    act("restore", [
+                      ...new Set([
+                        ...frame.down,
+                        ...frame.fading,
+                        ...frame.permits,
+                      ]),
+                    ]);
+                  }}
+                >
+                  All
+                </button>
+              </div>
+            );
+          })}
+          <button disabled={!index || busy} onClick={() => jump(index - 1)}>
+            <Undo2 size={16} /> Undo last event
+          </button>
+          <p className="hm-hint">
+            {tool === "Inspect"
+              ? "Pick a tool, then click a sensor on the map."
+              : tool === "Repair"
+                ? "Click a red sensor to bring it back."
+                : "Click any sensor to " +
+                  (tool === "Break" ? "knock it out" : "start a leak there") +
+                  ", and watch the mesh reroute."}
+          </p>
+          <button className="hm-link" onClick={() => switchPanel(1)}>
+            More failure types <ChevronRight size={14} />
+          </button>
+        </section>
+      )}
+
+      {pop?.kind === "events" && (
+        <section
+          className="hm-pop hm-feed"
+          aria-label="Recent events"
+          // Bottom-aligned with its button, so a long list grows upward and
+          // scrolls instead of running off the screen.
+          style={{
+            bottom: `calc(100% - ${pop.bottom}px)`,
+            maxHeight: `${pop.bottom - pop.railTop}px`,
           }}
         >
-          <Compass size={19} />
-        </button>
-        {lensControls}
-      </div>
-      {!__SHARE__ && panel !== 6 && !region && (
-        <MapActions
-          tool={tool}
-          busy={busy}
-          canUndo={index > 0}
-          undo={() => jump(index - 1)}
-          choose={(t) => {
-            choose(t);
-            setError("");
-            stop();
-            if (t !== "Inspect" && innerWidth < 740) show(false);
+          <h2>Recent events</h2>
+          {(() => {
+            const list = frames
+              .slice(0, index + 1)
+              .flatMap((f) => f.events)
+              .reverse()
+              .slice(0, 20);
+            return list.length ? (
+              <ol>
+                {list.map((e, i) => (
+                  <li key={i}>
+                    <b>{e.kind}</b>
+                    <time>{e.t.toFixed(1)} s</time>
+                    <span>{e.text}</span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="hm-hint">Nothing yet.</p>
+            );
+          })()}
+          <button className="hm-link" onClick={() => switchPanel(4)}>
+            Full event log <ChevronRight size={14} />
+          </button>
+        </section>
+      )}
+
+      {pop?.kind === "more" && (
+        <section
+          className="hm-pop"
+          aria-label="More tools"
+          style={{
+            bottom: `calc(100% - ${pop.bottom}px)`,
+            maxHeight: `${pop.bottom - pop.railTop}px`,
           }}
-        />
+        >
+          <h2>More tools</h2>
+          {panels.map((name, i) => {
+            if (i === 0 || (__SHARE__ && [1, 5].includes(i))) return null;
+            const Icon = icons[i];
+            return (
+              <button key={name} onClick={() => switchPanel(i)}>
+                <Icon size={16} /> {name}
+              </button>
+            );
+          })}
+        </section>
+      )}
+
+      {details && !pop && (
+        <section className="hm-pop hm-details" aria-label="Details">
+          <h2>Details</h2>
+          {selector}
+          <dl>
+            <dt>Status</dt>
+            <dd>
+              {offline
+                ? "Offline"
+                : isGateway
+                  ? "Gateway"
+                  : !path.length
+                    ? "Isolated"
+                    : frame.fading.includes(selected)
+                      ? "Degraded"
+                      : "Online"}
+            </dd>
+            {!isGateway && (
+              <>
+                <dt>Pressure</dt>
+                <dd>
+                  {offline
+                    ? "Offline"
+                    : frame.pressure[selected].toFixed(3) + " bar"}
+                </dd>
+                <dt>Neighbours</dt>
+                <dd>
+                  {
+                    c.radio[selected].filter((i) => !frame.down.includes(i))
+                      .length
+                  }
+                </dd>
+                <dt>Queued</dt>
+                <dd>{frame.buffer.filter((i) => i === selected).length}</dd>
+              </>
+            )}
+          </dl>
+          <h3>Packet route</h3>
+          <p className="hm-route">
+            {path.map(nameOf).join(" → ") || "No route"}
+          </p>
+          <details>
+            <summary>Node history</summary>
+            <p>
+              {frames
+                .slice(0, index + 1)
+                .filter((f) => f.action.ids.includes(selected))
+                .map((f) => f.t + " s · " + label(f))
+                .join(" / ") || "No changes to this relay."}
+            </p>
+          </details>
+          <button className="hm-close" onClick={() => setDetails(false)}>
+            Close details
+          </button>
+        </section>
       )}
       {response.event && (
         <Response
@@ -500,103 +794,6 @@ export default function App() {
             </button>
           </div>
           <div className="inside">
-            {panel === 0 && (
-              <>
-                <div className="headline">
-                  <span>
-                    {strategyLabel(run.mode)} · Seed {seed}
-                  </span>
-                  <h3>
-                    {frame.down.length
-                      ? frame.down.length +
-                        (frame.down.length === 1
-                          ? " node offline"
-                          : " nodes offline")
-                      : "Network online"}
-                  </h3>
-                </div>
-                {alarm && (
-                  <button className="report" onClick={() => switchPanel(4)}>
-                    {alarm.type}{" "}
-                    {alarm.location !== null
-                      ? "· " + nameOf(alarm.location)
-                      : ""}{" "}
-                    {seconds(alarm.delay)}
-                    <ChevronRight size={16} />
-                  </button>
-                )}
-                {selector}
-                <dl>
-                  <dt>Status</dt>
-                  <dd>
-                    {offline
-                      ? "Offline"
-                      : isGateway
-                        ? "Gateway"
-                        : !path.length
-                          ? "Isolated"
-                          : frame.fading.includes(selected)
-                            ? "Degraded"
-                            : "Online"}
-                  </dd>
-                  {!isGateway && (
-                    <>
-                      <dt>Model pressure</dt>
-                      <dd>
-                        {offline
-                          ? "Offline"
-                          : frame.pressure[selected].toFixed(3) + " bar"}
-                      </dd>
-                      <dt>Radio neighbours</dt>
-                      <dd>
-                        {
-                          c.radio[selected].filter(
-                            (i) => !frame.down.includes(i),
-                          ).length
-                        }
-                      </dd>
-                      <dt>Queued alerts</dt>
-                      <dd>
-                        {frame.buffer.filter((i) => i === selected).length}
-                      </dd>
-                    </>
-                  )}
-                </dl>
-                <h4>Packet route</h4>
-                <p className="mono">
-                  {path.map(nameOf).join(" → ") || "No route"}
-                </p>
-                <details>
-                  <summary>Node history</summary>
-                  <p>
-                    {frames
-                      .slice(0, index + 1)
-                      .filter((f) => f.action.ids.includes(selected))
-                      .map((f) => f.t + " s · " + label(f))
-                      .join(" / ") || "No changes to this relay."}
-                  </p>
-                </details>
-                {!__SHARE__ && (
-                  <button className="primary" onClick={() => switchPanel(1)}>
-                    Inject a failure <ArrowUpRight size={17} />
-                  </button>
-                )}
-                <button className="row" onClick={() => switchPanel(4)}>
-                  Inspect events <ChevronRight size={16} />
-                </button>
-                <button
-                  className="row"
-                  disabled={busy}
-                  onClick={() => {
-                    replay();
-                    setPlaying(true);
-                  }}
-                >
-                  <Play size={15} />
-                  Replay judge sequence
-                </button>
-              </>
-            )}
             {panel === 1 && (
               <fieldset disabled={busy}>
                 <p>
@@ -954,73 +1151,6 @@ export default function App() {
           </div>
         </aside>
       )}
-      <footer>
-        <div className="metrics">
-          {[
-            ["On time", pct(metrics.awareness)],
-            ["Watched", pct(metrics.coverage)],
-            ["Recovery", seconds(metrics.recovery)],
-            ["Control", fmt(metrics.bytes / 1024, 1, " KiB")],
-            ["Transmissions", metrics.tx],
-            ["Missed", metrics.missed],
-          ].map(([k, v]) => (
-            <div key={k}>
-              <span>{k}</span>
-              <b>{v}</b>
-            </div>
-          ))}
-        </div>
-        <div className="timeline">
-          <button
-            title={playing ? "Pause" : "Play"}
-            onClick={() => {
-              if (index === frames.length - 1 && !playing) jump(0);
-              setPlaying(!playing);
-            }}
-          >
-            {playing ? <Pause /> : <Play />}
-          </button>
-          <button
-            title="Playback speed"
-            onClick={() => setSpeed(speed === 1 ? 2 : speed === 2 ? 0.5 : 1)}
-          >
-            {speed}×
-          </button>
-          <button
-            title="Previous event"
-            disabled={!index}
-            onClick={() => jump(index - 1)}
-          >
-            <ChevronLeft />
-          </button>
-          <div className="stops">
-            {frames.map((f, i) => (
-              <button
-                key={i}
-                className={i === index ? "on" : ""}
-                onClick={() => jump(i)}
-              >
-                {label(f)}
-                <small>{f.t}s</small>
-              </button>
-            ))}
-          </div>
-          <button
-            title="Next event"
-            disabled={index === frames.length - 1}
-            onClick={() => jump(index + 1)}
-          >
-            <ChevronRight />
-          </button>
-          <button
-            disabled={busy}
-            title="Restore judge timeline"
-            onClick={replay}
-          >
-            <RotateCcw />
-          </button>
-        </div>
-      </footer>
       {region && (
         <button className="notice" onClick={() => setRegion(false)}>
           Drag over the city to cut relays · Cancel

@@ -1,0 +1,305 @@
+/* HydraMesh controls: one panel on the left with popovers beside it, laid out
+   the same way as StreetMesh's controls (ui/src/street/street.css). */
+.hm-rail,
+.hm-pop {
+  position: absolute;
+  z-index: 3;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: 0 13px 60px #0003;
+}
+/* Same spot and size as StreetMesh's Controls panel. */
+.hm-rail {
+  top: 66px;
+  left: 10px;
+  width: min(240px, 52vw);
+  max-height: calc(100% - 76px);
+  overflow: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hm-rail h2,
+.hm-pop h2 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.hm-rail > h2 {
+  text-align: center;
+}
+.hm-rail h3,
+.hm-pop h3 {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+.hm-rail hr {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 4px 0;
+}
+.hm-rail button,
+.hm-pop button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 13px;
+}
+.hm-row {
+  display: flex;
+  gap: 6px;
+}
+.hm-seg {
+  flex: 1;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+.hm-seg button {
+  flex: 1;
+  justify-content: center;
+  padding: 6px;
+  color: var(--fog);
+}
+.hm-seg button.on {
+  color: var(--ice);
+  background: #33779654;
+}
+.hm-icon {
+  border: 1px solid var(--rule);
+}
+.hm-chaos {
+  justify-content: center;
+  margin-top: 4px;
+  font-weight: 700;
+  border: 1px solid #ff8a73;
+  background: #9546335c;
+}
+.hm-chaos[aria-expanded="true"],
+.hm-wide[aria-expanded="true"] {
+  background: #9546338a;
+}
+.hm-state {
+  margin: 0;
+  font-size: 13px;
+  color: var(--fog);
+}
+.hm-alarm {
+  justify-content: space-between;
+  border: 1px solid #ffb35c66;
+  color: #ffcf8f;
+  text-align: left;
+}
+.hm-label {
+  font-size: 12px;
+  color: var(--fog);
+}
+.hm-rail select {
+  width: 100%;
+}
+.hm-metric {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+.hm-metric > span {
+  font-size: 13px;
+}
+.hm-metric > b {
+  font-family: var(--mono);
+  color: var(--green);
+}
+.hm-metric small {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: var(--fog);
+}
+.hm-wide {
+  justify-content: center;
+  border: 1px solid var(--rule);
+}
+
+/* Popovers sit just right of the panel. */
+.hm-pop {
+  left: min(260px, calc(52vw + 20px));
+  /* Narrow enough to leave the district centre (x ≈ 557 at 1440 wide) clickable. */
+  width: 260px;
+  max-height: calc(100% - 76px);
+  overflow: auto;
+  padding: 12px;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.hm-pop > button,
+.hm-tool-row > button {
+  border: 1px solid var(--rule);
+  text-align: left;
+}
+.hm-pop button.on {
+  border-color: #ff8a73;
+  background: #33779654;
+}
+.hm-tool-row {
+  display: flex;
+  gap: 6px;
+}
+.hm-tool-row > button:first-child {
+  flex: 1;
+}
+.hm-tool-row > .hm-all {
+  justify-content: center;
+  padding: 8px 12px;
+}
+.hm-hint {
+  margin: 2px 0;
+  font-size: 12px;
+  color: var(--fog);
+}
+.hm-pop > .hm-link {
+  border: 0;
+  justify-content: space-between;
+  color: var(--ice);
+  padding: 6px 2px;
+}
+
+/* Recent events */
+.hm-feed ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hm-feed li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 2px;
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+  font-size: 12px;
+}
+.hm-feed time {
+  font-family: var(--mono);
+  color: var(--fog);
+  font-size: 11px;
+}
+.hm-feed span {
+  grid-column: 1 / -1;
+  color: var(--fog);
+}
+
+/* Sensor details, level with the panel's top. */
+.hm-details {
+  top: 66px;
+}
+.hm-details dl {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 6px 8px;
+  margin: 4px 0;
+  font-size: 13px;
+}
+.hm-details dt {
+  color: var(--fog);
+}
+.hm-details dd {
+  margin: 0;
+  font-family: var(--mono);
+  text-align: right;
+}
+.hm-route {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.hm-details details p {
+  font-size: 12px;
+  color: var(--fog);
+}
+.hm-pop > .hm-close {
+  justify-content: center;
+}
+
+/* Narrow screens: the panel takes most of the width and popovers drop below it. */
+/* Narrow screens: start below the scenario switch, as StreetMesh does. */
+@media (max-width: 900px) {
+  .hm-rail,
+  .hm-details {
+    top: 112px;
+  }
+  .hm-rail,
+  .hm-pop {
+    max-height: calc(100% - 122px);
+  }
+  .hm-pop {
+    width: min(260px, calc(48vw - 30px));
+  }
+}
+
+/* The outage card: centre it in the map space right of the panel, above the
+   timeline (it used to make room for a right-hand drawer). */
+@media (min-width: 741px) {
+  .response {
+    left: calc(50% + 130px);
+    bottom: 24px;
+  }
+}
+.hm-pop > button,
+.hm-tool-row > button:first-child {
+  justify-content: flex-start;
+}
+
+/* Keep the whole panel visible at 1280×720 without scrolling. */
+.hm-state b {
+  color: #ecf7fc;
+}
+.hm-rail select {
+  padding: 6px 8px;
+  min-height: 0;
+  height: 34px;
+}
+.hm-metric {
+  padding: 6px 10px;
+}
+
+/* The incident timeline, inside the panel: transport buttons on one row and
+   the event steps wrapped underneath. */
+.hm-timeline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.hm-timeline > button {
+  padding: 6px;
+  border: 1px solid var(--rule);
+}
+.hm-timeline svg {
+  width: 15px;
+  height: 15px;
+}
+.hm-timeline .stops {
+  order: 9;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.hm-timeline .stops button {
+  flex: 1 0 auto;
+  padding: 5px 7px;
+  font-size: 12px;
+  border: 1px solid var(--rule);
+}
+.hm-timeline .stops button.on {
+  color: var(--ice);
+  background: #33779654;
+}

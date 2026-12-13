@@ -3,6 +3,7 @@ import * as T from "three";
 import { gsap } from "gsap";
 import { effects } from "./effects";
 import { district } from "./district";
+import { MapNav } from "../street/navigate";
 import { type Frame, type City, nameOf, noise } from "../../sim/model";
 export type Lens = "Radio" | "Pipes" | "Twin" | "Risk" | "Blind";
 type Props = {
@@ -19,9 +20,12 @@ type Props = {
   follow?: number;
   highlight: boolean;
   reduce: boolean;
+  /** Glide the camera to a sensor when it is picked (the Inspect tool). */
+  glide?: boolean;
   onPick: (n: number[]) => void;
 };
 type Point = { x: number; y: number };
+const WORLD = 60; // how far the camera's target may wander from the district centre
 const cyan = "#53eafd",
   mint = "#51ffbf",
   amber = "#ffc073",
@@ -75,6 +79,48 @@ export default function CityView(props: Props) {
       fade: 1,
       split: 2,
     };
+    // Map navigation shared with StreetMesh (ui/src/street/navigate.ts): drag to
+    // move, pinch or wheel to zoom, two-finger swipe or shift-drag to turn and
+    // tilt. It moves the camera; each frame reads the rig back from it.
+    const abort = new AbortController(),
+      target = new T.Vector3(rig.x, 0, rig.z),
+      placed = new T.Vector3(),
+      keys = new Set<string>();
+    const nav = new MapNav(
+      camera,
+      target,
+      canvas,
+      WORLD,
+      () => {
+        gsap.killTweensOf(rig);
+        moving = true;
+      },
+      abort.signal,
+      {
+        minDist: 10,
+        maxDist: 115,
+        fling: 40,
+        active: () => !latest.current.region,
+      },
+    );
+    const typing = (e: KeyboardEvent) =>
+      ["INPUT", "SELECT", "TEXTAREA"].includes(
+        (e.composedPath()[0] as HTMLElement)?.tagName,
+      );
+    addEventListener(
+      "keydown",
+      (e) => {
+        if (!typing(e) && !e.metaKey && !e.ctrlKey) keys.add(e.code);
+      },
+      { signal: abort.signal },
+    );
+    addEventListener("keyup", (e) => keys.delete(e.code), {
+      signal: abort.signal,
+    });
+    addEventListener("blur", () => keys.clear(), { signal: abort.signal });
+    let arrived = false,
+      lastStep = 0,
+      lastCamera = "";
     const resize = new ResizeObserver(() => {
       w = 0;
     });
@@ -105,10 +151,31 @@ export default function CityView(props: Props) {
         fade,
         split: p.split,
       };
-      gsap.killTweensOf(rig);
+      // Changing lens only fades layers; the camera stays where the user put it.
+      const cameraKey = [p.reset, p.focus, p.follow].join();
+      const keepView = arrived && cameraKey === lastCamera;
+      lastCamera = cameraKey;
+      const goal = keepView
+        ? { fade: target.fade, split: target.split }
+        : target;
+      // First load: settle from a high overview onto the district, like StreetMesh.
+      const first = !arrived && !p.reduce;
+      if (first) Object.assign(rig, { r: 112, pitch: 1.38, angle: 0.05 });
+      arrived = true;
+      // A lens change (or the first resize) must not cut short a camera move.
+      if (keepView) gsap.killTweensOf(rig, "fade,split");
+      else gsap.killTweensOf(rig);
       gsap.to(rig, {
-        ...target,
-        duration: !old || p.reduce ? 0 : responding ? 0.92 : 1.5,
+        ...goal,
+        duration: p.reduce
+          ? 0
+          : first
+            ? 1.6
+            : keepView
+              ? 0.5
+              : responding
+                ? 0.92
+                : 1.5,
         ease: "power3.inOut",
         onUpdate() {
           moving = true;
@@ -168,6 +235,20 @@ export default function CityView(props: Props) {
       raf = requestAnimationFrame(frame);
       if (now - lastDraw < (latest.current.reduce ? 105 : 24) && !moving)
         return;
+      const dt = Math.min(0.1, (now - lastStep) / 1000);
+      lastStep = now;
+      nav.step(dt);
+      if (keys.size) steer(dt);
+      // The user moved the camera through MapNav: take the rig from it.
+      if (camera.position.distanceToSquared(placed) > 1e-8) {
+        const off = camera.position.clone().sub(target);
+        rig.r = off.length();
+        rig.pitch = Math.asin(off.y / rig.r);
+        rig.angle = Math.atan2(off.x, off.z);
+        rig.x = target.x;
+        rig.z = target.z;
+        moving = true;
+      }
       animationTime += Math.min(100, now - lastDraw);
       lastDraw = now;
       const p = latest.current,
@@ -210,6 +291,8 @@ export default function CityView(props: Props) {
       );
       camera.lookAt(rig.x, 0, rig.z);
       camera.updateMatrixWorld();
+      target.set(rig.x, 0, rig.z);
+      placed.copy(camera.position);
       const animated = markers(c, f, time);
       if (gl && (moving || (animated && !p.reduce))) {
         gl.render(scene, camera);
@@ -382,25 +465,38 @@ export default function CityView(props: Props) {
         ctx.fillRect(drag.x, drag.y, corner.x - drag.x, corner.y - drag.y);
       }
     }
+    /** W A S D / arrows glide over the ground at a speed that suits the zoom; Q E turn. */
+    function steer(dt: number) {
+      const k = (c: string) => (keys.has(c) ? 1 : 0);
+      const fwd = k("KeyW") + k("ArrowUp") - k("KeyS") - k("ArrowDown"),
+        side = k("KeyD") + k("ArrowRight") - k("KeyA") - k("ArrowLeft"),
+        spin = k("KeyE") - k("KeyQ");
+      if (!fwd && !side && !spin) return;
+      gsap.killTweensOf(rig);
+      const v = rig.r * 0.9 * dt,
+        a = rig.angle;
+      rig.x = T.MathUtils.clamp(
+        rig.x - Math.sin(a) * fwd * v + Math.cos(a) * side * v,
+        -WORLD,
+        WORLD,
+      );
+      rig.z = T.MathUtils.clamp(
+        rig.z - Math.cos(a) * fwd * v - Math.sin(a) * side * v,
+        -WORLD,
+        WORLD,
+      );
+      rig.angle += spin * 1.4 * dt;
+      moving = true;
+    }
     const xy = (e: PointerEvent) => ({ x: e.offsetX, y: e.offsetY });
     canvas.onpointerdown = (e) => {
       canvas.setPointerCapture(e.pointerId);
       drag = corner = xy(e);
-      gsap.killTweensOf(rig);
     };
     canvas.onpointermove = (e) => {
       hover = xy(e);
       if (!drag || !corner) return;
       const q = xy(e);
-      if (!latest.current.region) {
-        rig.angle -= (q.x - corner.x) * 0.006;
-        rig.pitch = T.MathUtils.clamp(
-          rig.pitch + (q.y - corner.y) * 0.006,
-          0.24,
-          1.54,
-        );
-        moving = true;
-      }
       corner = q;
     };
     canvas.onpointerleave = () => {
@@ -424,17 +520,30 @@ export default function CityView(props: Props) {
             : [],
         );
         if (ids.length) latest.current.onPick(ids);
-      } else if (Math.hypot(a.x - b.x, a.y - b.y) < 6 && Math.min(...d) < 24)
-        latest.current.onPick([d.indexOf(Math.min(...d))]);
-    };
-    canvas.onwheel = (e) => {
-      e.preventDefault();
-      gsap.killTweensOf(rig);
-      rig.r = T.MathUtils.clamp(rig.r * Math.exp(e.deltaY * 0.001), 10, 115);
-      moving = true;
+      } else if (Math.hypot(a.x - b.x, a.y - b.y) < 6 && Math.min(...d) < 24) {
+        const id = d.indexOf(Math.min(...d)),
+          p = latest.current;
+        p.onPick([id]);
+        if (p.glide && !p.reduce) {
+          // Close-up: glide over the picked sensor, coming in if we are far out.
+          const site = p.city.sites[id];
+          gsap.killTweensOf(rig);
+          gsap.to(rig, {
+            x: site.x,
+            z: site.z,
+            r: Math.min(rig.r, 42),
+            duration: 0.8,
+            ease: "power3.inOut",
+            onUpdate() {
+              moving = true;
+            },
+          });
+        }
+      }
     };
     raf = requestAnimationFrame(frame);
     return () => {
+      abort.abort();
       resize.disconnect();
       cancelAnimationFrame(raf);
       gsap.killTweensOf(rig);
@@ -453,7 +562,7 @@ export default function CityView(props: Props) {
     <div
       className={"city " + (props.region ? "region" : "")}
       ref={host}
-      aria-label="District twin. Drag to orbit, scroll to zoom, select a sensor to inspect."
+      aria-label="District twin. Drag to move, pinch or scroll to zoom, shift-drag to turn, select a sensor to inspect."
     />
   );
 }

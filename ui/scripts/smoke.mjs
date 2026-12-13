@@ -32,19 +32,24 @@ try {
     page.goto(pathToFileURL(resolve(folder, "index.html")).href);
   const click = async (name) =>
     page.getByRole("button", { name, exact: true }).first().click();
+  // Extra panels now open from the "More tools" popover in the Controls panel.
+  const panel = async (name) => {
+    await click("More tools");
+    await click(name);
+  };
   await open("dist");
-  await page.getByRole("heading", { name: "Control Room" }).waitFor();
+  await page.getByRole("heading", { name: "Controls" }).waitFor();
   await screen("room");
-  await click("Failure Studio");
+  await panel("Failure Studio");
   await click("Isolate + leak");
   await page.getByText("Isolation", { exact: false }).last().waitFor();
-  await click("Investigation");
+  await panel("Investigation");
   await page.getByText("Received evidence").waitFor();
   await screen("evidence");
-  await click("Restoration");
+  await panel("Restoration");
   await page.getByText(/Rank .*repairs/).click();
   await page.getByText("Restore", { exact: true }).first().waitFor();
-  await click("Algorithm Arena");
+  await panel("Algorithm Arena");
   await screen("arena");
   await open("share");
   await page.setViewportSize({ width: 390, height: 844 });
