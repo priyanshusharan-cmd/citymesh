@@ -103,7 +103,7 @@ export function App() {
   const toolRef = useRef(tool);
   toolRef.current = tool;
 
-  if (!liveRef.current) liveRef.current = new Live(7, "Full", 19.5);
+  if (!liveRef.current) liveRef.current = new Live(7, "Full", 13);
   const live = liveRef.current;
   if (import.meta.env.DEV)
     (window as unknown as { street: unknown }).street = { live, view: viewRef };

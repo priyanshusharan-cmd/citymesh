@@ -11,11 +11,11 @@ const TITLES = {
 
 export default function Shell() {
   const [scenario, setScenario] = useState<"water" | "street">(
-    location.hash === "#street" ? "street" : "water",
+    location.hash === "#water" ? "water" : "street",
   );
   useEffect(() => {
     const change = () =>
-      setScenario(location.hash === "#street" ? "street" : "water");
+      setScenario(location.hash === "#water" ? "water" : "street");
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
   }, []);

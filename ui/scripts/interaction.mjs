@@ -17,7 +17,7 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.setDefaultTimeout(7000);
-  await page.goto(pathToFileURL(resolve("dist/index.html")).href);
+  await page.goto(pathToFileURL(resolve("dist/index.html")).href + "#water");
   const click = async (name) =>
     page.getByRole("button", { name, exact: true }).first().click();
   await page.getByRole("heading", { name: "Controls" }).waitFor();

@@ -29,7 +29,7 @@ try {
     await page.screenshot({ path: "checks/" + name + ".jpg", quality: 86 });
   };
   const open = async (folder) =>
-    page.goto(pathToFileURL(resolve(folder, "index.html")).href);
+    page.goto(pathToFileURL(resolve(folder, "index.html")).href + "#water");
   const click = async (name) =>
     page.getByRole("button", { name, exact: true }).first().click();
   await open("dist");
