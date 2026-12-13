@@ -2,6 +2,14 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-13 14:31 IST: CityMesh README
+Done:        added a light animated CityMesh banner and reorganized the simulation guides, demo and results.
+In progress: none.
+Next:        review the published README.
+Blockers:    none.
+Requests to the other side: none.
+Contract:    no change.
+
 ## 2026-12-13 14:24 IST: README layout cleanup
 Done:        moved the uploaded video into Demo, added a clear title, stacked scenario screenshots, fixed navigation anchors and setup paths.
 In progress: none.

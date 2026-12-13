@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1120 448" width="1120" height="448" role="img" aria-labelledby="title">
+<title id="title">CityMesh — Traffic above a water network that reroutes around a failed sensor</title>
+<defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#e3f4ff"/><stop offset="1" stop-color="#fff8e6"/></linearGradient>
+  <pattern id="glass" width="25" height="28" patternUnits="userSpaceOnUse">
+    <path fill="#243e53" d="M4 4h15v18H4z"/><path fill="#92c7d3" d="M5 5h13v5H5zM5 11h6v10H5z"/>
+    <path stroke="#fff8e5" stroke-width="3" d="M2 23h19"/>
+  </pattern>
+  <g id="house">
+    <path fill="currentColor" d="M0 0h100v116H0z"/><path fill="#153251" opacity=".15" d="M100 0h13v116h-13z"/>
+    <path fill="#475969" d="M12 0v-12h20V0zM66 0v-7h19v7z"/>
+    <path fill="url(#glass)" d="M0 0h100v84H0z"/>
+    <path fill="#23405a" d="M6 87h88v29H6z"/><path fill="#cbe4e7" d="M9 90h22v23H9zM35 90h31v23H35z"/>
+    <path stroke="#fff7e5" stroke-width="6" d="M-3 0h107M0 83h100"/>
+    <path stroke="currentColor" stroke-width="8" stroke-dasharray="10 5" d="M0 86h100"/>
+  </g>
+  <g id="tree">
+    <path stroke="#58483b" stroke-width="5" d="M0 0v-39"/>
+    <circle cy="-43" r="20" fill="#197c67"/><circle cx="-10" cy="-39" r="13" fill="#31966e"/>
+    <circle cx="-5" cy="-54" r="14" fill="#73b964"/>
+  </g>
+  <g id="car">
+    <path d="M0 0v-11l12-3 11-12h29l14 12 15 4v10z" fill="currentColor"/>
+    <path d="M19-14l7-9h12v9zm23 0v-9h9l10 9z" fill="#244354"/>
+    <path stroke="#fff9ce" stroke-width="4" d="M74-8h7"/>
+    <g fill="#d6e1e5" stroke="#172f43" stroke-width="5"><circle cx="15" r="5"/><circle cx="65" r="5"/></g>
+  </g>
+  <g id="node"><circle r="10" fill="white" stroke="#087fa7" stroke-width="4"/><circle r="4" fill="#087fa7"/></g>
+  <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.4" fill="#badde4"/></pattern>
+  <style>
+    text{font-family:Arial,Helvetica,sans-serif;fill:#12334a}
+    .east{animation:east 11s linear infinite}
+    @keyframes east{from{transform:translateX(-90px)}to{transform:translateX(1130px)}}
+    .flow{stroke-dasharray:10 20;animation:flow 1.5s linear infinite}
+    @keyframes flow{to{stroke-dashoffset:-60}}
+    .detour{animation:repair 9s infinite}
+    .direct{animation:repair 9s -4.5s infinite}
+    @keyframes repair{0%,46%{opacity:0}54%,96%{opacity:1}100%{opacity:0}}
+    @media(prefers-reduced-motion:reduce){.east,.flow,.detour,.direct{animation:none}.direct{opacity:0}}
+  </style>
+  <clipPath id="frame"><rect width="1120" height="448" rx="20"/></clipPath>
+</defs>
+<g clip-path="url(#frame)">
+  <path fill="url(#sky)" d="M0 0h1120v320H0z"/>
+  <circle cx="972" cy="153" r="46" fill="#ffd16c"/>
+  <text x="560" y="41" text-anchor="middle" font-size="17" font-weight="bold" letter-spacing="4">SELF-HEALING SENSOR NETWORKS</text>
+  <text x="560" y="120" text-anchor="middle" font-size="82" font-weight="bold" letter-spacing="-3">City<tspan fill="#007c9f">Mesh</tspan></text>
+  <path fill="#c7dee4" d="M0 140h62v32h42v-50h41v82h93v-42h65v25h92v-51h49v36h39v35h64v-55h50v30h65v-45h72v40h54v-24h67v58h138v-40h26v-47h55v30h46v109H0z"/>
+  <g transform="translate(0 254)">
+    <g transform="translate(-5 -116) scale(1 1.000)"><use xlink:href="#house" color="#e59370"/></g>
+    <g transform="translate(108 -88) scale(1 0.759)"><use xlink:href="#house" color="#f7c36a"/></g>
+    <g transform="translate(221 -60) scale(1 0.517)"><use xlink:href="#house" color="#87b7ae"/></g>
+    <g transform="translate(334 -88) scale(1 0.759)"><use xlink:href="#house" color="#f2ad91"/></g>
+    <g transform="translate(447 -60) scale(1 0.517)"><use xlink:href="#house" color="#e6c48a"/></g>
+    <g transform="translate(560 -88) scale(1 0.759)"><use xlink:href="#house" color="#88b5c8"/></g>
+    <g transform="translate(673 -60) scale(1 0.517)"><use xlink:href="#house" color="#ffa989"/></g>
+    <g transform="translate(786 -88) scale(1 0.759)"><use xlink:href="#house" color="#95b6aa"/></g>
+    <g transform="translate(899 -60) scale(1 0.517)"><use xlink:href="#house" color="#edba63"/></g>
+    <g transform="translate(1012 -116) scale(1 1.000)"><use xlink:href="#house" color="#83accb"/></g>
+    <path fill="#f5e9d3" d="M0 0h1120v12H0z"/>
+    <g transform="translate(0 7)"><use xlink:href="#tree" x="98"/><use xlink:href="#tree" x="218"/><use xlink:href="#tree" x="328"/><use xlink:href="#tree" x="549"/><use xlink:href="#tree" x="780"/><use xlink:href="#tree" x="1004"/></g>
+  </g>
+  <path fill="#405266" d="M0 266h1120v78H0z"/>
+  <path stroke="#fff" stroke-width="3" stroke-dasharray="30 24" d="M0 305h1120"/>
+  <g transform="translate(0 294) scale(-1 1) translate(-1120 0)">
+    <g class="east" style="animation-delay:-4s"><use xlink:href="#car" color="#ffe2ad"/></g>
+    <g class="east" style="animation-delay:-9s"><use xlink:href="#car" color="#7edbd3"/></g>
+  </g>
+  <g transform="translate(0 333)">
+    <g class="east" style="animation-delay:-2s"><use xlink:href="#car" color="#ffbc32"/></g>
+    <g class="east" style="animation-delay:-7s"><use xlink:href="#car" color="#fa7355"/></g>
+  </g>
+  <path fill="#e6f6f8" d="M0 344h1120v104H0z"/><path fill="url(#grid)" d="M0 344h1120v104H0z"/>
+  <g fill="none" stroke-linejoin="round">
+    <path stroke="#aacfd9" stroke-width="12" d="M0 381H1120M410 381v38h300v-38"/>
+    <g stroke="#087fa7" stroke-width="8">
+      <path d="M0 381H410M710 381H1120"/>
+      <path class="direct" d="M410 381H710"/>
+      <path class="detour" d="M410 381v38h300v-38"/>
+    </g>
+    <g class="flow" stroke="#9ff7ff" stroke-width="4">
+      <path d="M0 381H410M710 381H1120"/>
+      <path class="direct" d="M410 381H710"/>
+      <path class="detour" d="M410 381v38h300v-38"/>
+    </g>
+  </g>
+  <g transform="translate(0 381)"><use xlink:href="#node" x="110"/><use xlink:href="#node" x="260"/><use xlink:href="#node" x="410"/><use xlink:href="#node" x="560"/><use xlink:href="#node" x="710"/><use xlink:href="#node" x="860"/><use xlink:href="#node" x="1010"/>
+    <g class="detour" transform="translate(560)"><circle r="15" fill="#c64334"/><path stroke="white" stroke-width="4" d="M-6-6L6 6M6-6L-6 6"/></g>
+  </g>
+</g>
+</svg>
