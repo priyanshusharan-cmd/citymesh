@@ -1,50 +1,59 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="300" viewBox="0 0 1280 300" role="img" aria-label="Results from our simulation: leaks reported within 5 seconds, City Mesh 100 percent versus 0 percent for an ordinary network; full parking bays shown as free, 0 versus up to 13; sensors still heard with 20 percent of the city network failed, 79 percent versus 50 percent.">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="260" viewBox="0 0 1280 260" role="img" aria-label="Results, drawn as the app's stat cards. Leaks reported within 5 seconds: City Mesh 100 percent, basic reroute 0 percent. Full bays shown free: City Mesh 0, basic reroute up to 13. City sensors still heard with 20 percent failed: City Mesh 79 percent, fixed routes 50 percent. Measured in simulation.">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#050c15"/>
-      <stop offset="1" stop-color="#0a2233"/>
-    </linearGradient>
-    <linearGradient id="ours" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#3de6ad"/>
-      <stop offset="1" stop-color="#42e8ff"/>
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f3f6f7"/>
     </linearGradient>
   </defs>
-  <rect width="1280" height="300" rx="22" fill="url(#bg)"/>
+  <rect width="1280" height="260" rx="16" fill="url(#bg)"/>
   <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif">
-    <text x="48" y="50" fill="#ffffff" font-size="22" font-weight="700">Same events, two networks</text>
-    <circle cx="905" cy="43" r="7" fill="url(#ours)"/><text x="920" y="49" fill="#cfe7ef" font-size="15">City Mesh</text>
-    <circle cx="1025" cy="43" r="7" fill="#5b6b73"/><text x="1040" y="49" fill="#cfe7ef" font-size="15">ordinary network</text>
+    <text x="40" y="46" fill="#0d1b24" font-size="17" font-weight="700">Stats</text>
+    <text x="96" y="46" fill="#6b7d86" font-size="14">· same recorded events, City Mesh vs an ordinary network</text>
 
-    <!-- Row 1: leaks reported in time (higher is better) -->
-    <text x="48" y="104" fill="#ffffff" font-size="17" font-weight="600">Leaks reported within 5 s</text>
-    <rect x="420" y="86" width="0" height="16" rx="8" fill="url(#ours)">
-      <animate attributeName="width" from="0" to="600" dur="1.4s" begin="0.2s" fill="freeze" calcMode="spline" keySplines="0.2 0.8 0.2 1" keyTimes="0;1"/>
-    </rect>
-    <text x="1040" y="101" fill="#7ff0c8" font-size="17" font-weight="700">100%</text>
-    <rect x="420" y="108" width="6" height="10" rx="5" fill="#5b6b73"/>
-    <text x="1040" y="119" fill="#8aa1ab" font-size="14">0%</text>
+    <!-- Card 1 -->
+    <g>
+      <rect x="40" y="70" width="384" height="140" rx="10" fill="#ffffff" stroke="#d5dde1" stroke-opacity="1"/>
+      <text x="64" y="104" fill="#1c2a33" font-size="16">Leaks on time</text>
+      <circle cx="184" cy="99" r="7" fill="none" stroke="#6b7d86" stroke-width="1.3"/><text x="184" y="103" fill="#6b7d86" font-size="10" text-anchor="middle" font-weight="700">i</text>
+      <text x="400" y="110" fill="#0f9e72" font-size="38" font-weight="700" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" opacity="0">100%
+        <animate attributeName="opacity" values="0;1" dur="0.6s" begin="0.3s" fill="freeze"/></text>
+      <text x="64" y="138" fill="#55666f" font-size="13">Basic reroute: <tspan fill="#d63d48" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">0%</tspan></text>
+      <rect x="64" y="160" width="336" height="8" rx="4" fill="#e6ecef"/>
+      <rect x="64" y="160" width="0" height="8" rx="4" fill="#1fbf8a">
+        <animate attributeName="width" from="0" to="336" dur="1.2s" begin="0.4s" fill="freeze" calcMode="spline" keySplines="0.2 0.8 0.2 1" keyTimes="0;1"/></rect>
+      <rect x="64" y="176" width="3" height="6" rx="1.5" fill="#ff535f"/>
+      <text x="64" y="200" fill="#7a8b93" font-size="12">reported within 5 s · higher is better</text>
+    </g>
 
-    <!-- Row 2: full bays shown free (lower is better) -->
-    <text x="48" y="174" fill="#ffffff" font-size="17" font-weight="600">Full parking bays shown free</text>
-    <text x="48" y="194" fill="#7fa3b3" font-size="13">lower is better</text>
-    <rect x="420" y="156" width="6" height="16" rx="8" fill="url(#ours)"/>
-    <text x="1040" y="171" fill="#7ff0c8" font-size="17" font-weight="700">0</text>
-    <rect x="420" y="178" width="0" height="10" rx="5" fill="#5b6b73">
-      <animate attributeName="width" from="0" to="600" dur="1.4s" begin="0.5s" fill="freeze" calcMode="spline" keySplines="0.2 0.8 0.2 1" keyTimes="0;1"/>
-    </rect>
-    <text x="1040" y="189" fill="#8aa1ab" font-size="14">up to 13</text>
+    <!-- Card 2 -->
+    <g>
+      <rect x="448" y="70" width="384" height="140" rx="10" fill="#ffffff" stroke="#d5dde1" stroke-opacity="1"/>
+      <text x="472" y="104" fill="#1c2a33" font-size="16">False free</text>
+      <circle cx="560" cy="99" r="7" fill="none" stroke="#6b7d86" stroke-width="1.3"/><text x="560" y="103" fill="#6b7d86" font-size="10" text-anchor="middle" font-weight="700">i</text>
+      <text x="808" y="110" fill="#0f9e72" font-size="38" font-weight="700" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" opacity="0">0
+        <animate attributeName="opacity" values="0;1" dur="0.6s" begin="0.6s" fill="freeze"/></text>
+      <text x="472" y="138" fill="#55666f" font-size="13">Basic reroute: <tspan fill="#d63d48" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">13</tspan></text>
+      <rect x="472" y="160" width="336" height="8" rx="4" fill="#e6ecef"/>
+      <rect x="472" y="160" width="3" height="8" rx="1.5" fill="#3de6ad"/>
+      <rect x="472" y="176" width="0" height="6" rx="3" fill="#ff535f">
+        <animate attributeName="width" from="0" to="336" dur="1.2s" begin="0.7s" fill="freeze" calcMode="spline" keySplines="0.2 0.8 0.2 1" keyTimes="0;1"/></rect>
+      <text x="472" y="200" fill="#7a8b93" font-size="12">full bays shown as free · lower is better</text>
+    </g>
 
-    <!-- Row 3: sensors heard with 20% failed -->
-    <text x="48" y="244" fill="#ffffff" font-size="17" font-weight="600">City sensors heard, 20% failed</text>
-    <rect x="420" y="226" width="0" height="16" rx="8" fill="url(#ours)">
-      <animate attributeName="width" from="0" to="474" dur="1.4s" begin="0.8s" fill="freeze" calcMode="spline" keySplines="0.2 0.8 0.2 1" keyTimes="0;1"/>
-    </rect>
-    <text x="1040" y="241" fill="#7ff0c8" font-size="17" font-weight="700">79%</text>
-    <rect x="420" y="248" width="0" height="10" rx="5" fill="#5b6b73">
-      <animate attributeName="width" from="0" to="300" dur="1.4s" begin="0.8s" fill="freeze" calcMode="spline" keySplines="0.2 0.8 0.2 1" keyTimes="0;1"/>
-    </rect>
-    <text x="1040" y="259" fill="#8aa1ab" font-size="14">50%</text>
-
-    <text x="48" y="284" fill="#5f8090" font-size="12">Measured in our simulation (seeded runs), not on physical sensors.</text>
+    <!-- Card 3 -->
+    <g>
+      <rect x="856" y="70" width="384" height="140" rx="10" fill="#ffffff" stroke="#d5dde1" stroke-opacity="1"/>
+      <text x="880" y="104" fill="#1c2a33" font-size="16">Sensors heard</text>
+      <circle cx="992" cy="99" r="7" fill="none" stroke="#6b7d86" stroke-width="1.3"/><text x="992" y="103" fill="#6b7d86" font-size="10" text-anchor="middle" font-weight="700">i</text>
+      <text x="1216" y="110" fill="#0f9e72" font-size="38" font-weight="700" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" opacity="0">79%
+        <animate attributeName="opacity" values="0;1" dur="0.6s" begin="0.9s" fill="freeze"/></text>
+      <text x="880" y="138" fill="#55666f" font-size="13">Fixed routes: <tspan fill="#c77a12" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">50%</tspan></text>
+      <rect x="880" y="160" width="336" height="8" rx="4" fill="#e6ecef"/>
+      <rect x="880" y="160" width="0" height="8" rx="4" fill="#1fbf8a">
+        <animate attributeName="width" from="0" to="265" dur="1.2s" begin="1s" fill="freeze" calcMode="spline" keySplines="0.2 0.8 0.2 1" keyTimes="0;1"/></rect>
+      <rect x="880" y="176" width="0" height="6" rx="3" fill="#ffb454">
+        <animate attributeName="width" from="0" to="168" dur="1.2s" begin="1s" fill="freeze" calcMode="spline" keySplines="0.2 0.8 0.2 1" keyTimes="0;1"/></rect>
+      <text x="880" y="200" fill="#7a8b93" font-size="12">527-sensor city, 20% of nodes failed</text>
+    </g>
+    <text x="40" y="240" fill="#8a9aa2" font-size="12">Measured in our simulation with seeded, repeatable runs; not on physical sensors.</text>
   </g>
 </svg>

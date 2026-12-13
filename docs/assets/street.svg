@@ -1,0 +1,237 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="440" viewBox="0 0 1280 440" role="img" aria-label="City Mesh. A top-down street in StreetMesh: a taxi parks in a free bay, the sensor under it reports hop by hop to the lamp-post gateway, and the street sign updates from 3 to 2 available.">
+  <defs>
+    <!-- A parked car seen from above, front to the right. Body colour comes from `color`. -->
+    <symbol id="car" viewBox="0 0 52 24" overflow="visible">
+      <ellipse cx="26" cy="13.5" rx="27" ry="11" fill="#000" opacity="0.18"/>
+      <rect x="0" y="1" width="52" height="22" rx="6.5" fill="currentColor"/>
+      <rect x="31" y="3.5" width="11" height="17" rx="3" fill="#1b2730" opacity="0.82"/>
+      <rect x="9" y="4" width="7" height="16" rx="2.5" fill="#1b2730" opacity="0.7"/>
+      <rect x="17" y="4.5" width="13" height="15" rx="2" fill="#fff" opacity="0.14"/>
+      <rect x="49" y="3" width="2.5" height="4" rx="1" fill="#fff6c9"/>
+      <rect x="49" y="17" width="2.5" height="4" rx="1" fill="#fff6c9"/>
+      <rect x="0.5" y="3" width="2" height="4" rx="1" fill="#d23a2e"/>
+      <rect x="0.5" y="17" width="2" height="4" rx="1" fill="#d23a2e"/>
+    </symbol>
+    <symbol id="taxi" viewBox="0 0 52 24" overflow="visible">
+      <use href="#car" width="52" height="24" color="#f2c21b"/>
+      <rect x="22" y="8.5" width="7" height="7" rx="1.5" fill="#1b2730"/>
+      <rect x="23.2" y="9.7" width="4.6" height="4.6" rx="1" fill="#ffe27a"/>
+    </symbol>
+    <symbol id="tree" viewBox="-16 -16 32 32" overflow="visible">
+      <ellipse cx="3" cy="4" rx="15" ry="13" fill="#000" opacity="0.16"/>
+      <circle r="14" fill="#3f7f34"/>
+      <circle cx="-4" cy="-4" r="9" fill="#5a9c45"/>
+      <circle cx="-6" cy="-6" r="4" fill="#79b85c"/>
+    </symbol>
+    <symbol id="sensor" viewBox="-6 -6 12 12" overflow="visible">
+      <circle r="5.5" fill="#42e8ff" opacity="0.28"/>
+      <circle r="3.4" fill="#2fd4f0"/>
+      <circle r="1.4" fill="#ffffff"/>
+    </symbol>
+  </defs>
+
+  <!-- Ground -->
+  <rect width="1280" height="440" fill="#d8d3c5"/>
+
+  <!-- North buildings (roofs from above) -->
+  <g>
+    <rect x="0" y="0" width="150" height="108" fill="#c4573f"/><rect x="12" y="10" width="126" height="88" fill="#d36a4f"/>
+    <rect x="156" y="0" width="118" height="108" fill="#e5e0d4"/><rect x="166" y="10" width="98" height="88" fill="#efebe2"/>
+    <circle cx="196" cy="40" r="9" fill="#2b2f33"/><circle cx="230" cy="66" r="9" fill="#2b2f33"/>
+    <rect x="280" y="0" width="168" height="108" fill="#6b9f56"/><rect x="290" y="10" width="148" height="88" fill="#7fb466"/>
+    <rect x="454" y="0" width="128" height="108" fill="#3f6688"/><rect x="464" y="10" width="108" height="88" fill="#4c7799"/>
+    <rect x="588" y="0" width="150" height="108" fill="#e5e0d4"/><rect x="598" y="10" width="130" height="88" fill="#efebe2"/>
+    <g fill="#26406e"><rect x="612" y="24" width="24" height="12"/><rect x="640" y="24" width="24" height="12"/><rect x="668" y="24" width="24" height="12"/><rect x="696" y="24" width="24" height="12"/></g>
+    <rect x="744" y="0" width="122" height="108" fill="#d99a3c"/><rect x="754" y="10" width="102" height="88" fill="#e6ac52"/>
+    <rect x="872" y="0" width="160" height="108" fill="#8f979e"/><rect x="882" y="10" width="140" height="88" fill="#a2aab0"/>
+    <circle cx="924" cy="52" r="10" fill="#2b2f33"/><rect x="964" y="34" width="26" height="26" fill="#e9edf0"/>
+    <rect x="1038" y="0" width="102" height="108" fill="#b5413a"/><rect x="1048" y="10" width="82" height="88" fill="#c65148"/>
+  </g>
+
+  <!-- North pavement -->
+  <rect x="0" y="108" width="1140" height="40" fill="#cbc5b6"/>
+  <g>
+    <use href="#tree" x="360" y="128" width="32" height="32" transform="translate(-16 -16)"/>
+    <use href="#tree" x="540" y="128" width="32" height="32" transform="translate(-16 -16)"/>
+    <use href="#tree" x="1010" y="128" width="32" height="32" transform="translate(-16 -16)"/>
+  </g>
+
+  <!-- Cross street and junction -->
+  <rect x="1140" y="0" width="140" height="440" fill="#40464e"/>
+  <g fill="#f4f4f0" opacity="0.92">
+    <rect x="1152" y="152" width="8" height="30"/><rect x="1168" y="152" width="8" height="30"/><rect x="1184" y="152" width="8" height="30"/>
+    <rect x="1200" y="152" width="8" height="30"/><rect x="1216" y="152" width="8" height="30"/><rect x="1232" y="152" width="8" height="30"/>
+    <rect x="1248" y="152" width="8" height="30"/><rect x="1264" y="152" width="8" height="30"/>
+    <rect x="1152" y="282" width="8" height="30"/><rect x="1168" y="282" width="8" height="30"/><rect x="1184" y="282" width="8" height="30"/>
+    <rect x="1200" y="282" width="8" height="30"/><rect x="1216" y="282" width="8" height="30"/><rect x="1232" y="282" width="8" height="30"/>
+    <rect x="1248" y="282" width="8" height="30"/><rect x="1264" y="282" width="8" height="30"/>
+  </g>
+
+  <!-- Main road with parallel bays on both kerbs -->
+  <rect x="0" y="148" width="1140" height="168" fill="#40464e"/>
+  <g fill="#f4f4f0">
+    <rect x="0" y="230" width="34" height="4"/><rect x="62" y="230" width="34" height="4"/><rect x="124" y="230" width="34" height="4"/>
+    <rect x="186" y="230" width="34" height="4"/><rect x="248" y="230" width="34" height="4"/><rect x="310" y="230" width="34" height="4"/>
+    <rect x="372" y="230" width="34" height="4"/><rect x="434" y="230" width="34" height="4"/><rect x="496" y="230" width="34" height="4"/>
+    <rect x="558" y="230" width="34" height="4"/><rect x="620" y="230" width="34" height="4"/><rect x="682" y="230" width="34" height="4"/>
+    <rect x="744" y="230" width="34" height="4"/><rect x="806" y="230" width="34" height="4"/><rect x="868" y="230" width="34" height="4"/>
+    <rect x="930" y="230" width="34" height="4"/><rect x="992" y="230" width="34" height="4"/><rect x="1054" y="230" width="34" height="4"/>
+  </g>
+  <!-- Bay lines -->
+  <g stroke="#f4f4f0" stroke-width="2" opacity="0.85">
+    <path d="M304 150 V186 M368 150 V186 M432 150 V186 M496 150 V186 M560 150 V186 M624 150 V186 M688 150 V186 M752 150 V186 M816 150 V186 M880 150 V186 M944 150 V186 M1008 150 V186 M1072 150 V186"/>
+    <path d="M304 186 H1072"/>
+    <path d="M304 278 V314 M368 278 V314 M432 278 V314 M496 278 V314 M560 278 V314 M624 278 V314 M688 278 V314 M752 278 V314 M816 278 V314 M880 278 V314 M944 278 V314 M1008 278 V314 M1072 278 V314"/>
+    <path d="M304 278 H1072"/>
+  </g>
+
+  <!-- Radio links between bay sensors (faint, as in the Network view) -->
+  <g stroke="#42e8ff" stroke-width="1.2" opacity="0.32" fill="none">
+    <path d="M336 168 H1040"/><path d="M336 296 H1040"/>
+    <path d="M592 168 L656 296 M848 168 L784 296 M976 168 L1040 296 M400 168 L464 296"/>
+  </g>
+  <!-- Bay sensors: one in every bay, under the cars -->
+  <g>
+    <use href="#sensor" x="336" y="168" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="400" y="168" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="464" y="168" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="528" y="168" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="592" y="168" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="656" y="168" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="784" y="168" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="848" y="168" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="912" y="168" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="976" y="168" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="1040" y="168" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="336" y="296" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="400" y="296" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="464" y="296" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="528" y="296" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="592" y="296" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="656" y="296" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="720" y="296" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="784" y="296" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="848" y="296" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="912" y="296" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="976" y="296" width="12" height="12" transform="translate(-6 -6)"/>
+    <use href="#sensor" x="1040" y="296" width="12" height="12" transform="translate(-6 -6)"/>
+  </g>
+  <!-- The free bay the taxi takes: its sensor pulses -->
+  <use href="#sensor" x="720" y="168" width="12" height="12" transform="translate(-6 -6)"/>
+  <circle cx="720" cy="168" r="6" fill="none" stroke="#42e8ff" stroke-width="2">
+    <animate attributeName="r" values="6;20" dur="1.6s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.9;0" dur="1.6s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Parked cars (north kerb, facing left; south kerb, facing right) -->
+  <g>
+    <use href="#car" x="-362" y="156" width="52" height="24" color="#b8322b" transform="scale(-1 1)"/>
+    <use href="#car" x="-426" y="156" width="52" height="24" color="#e9ecee" transform="scale(-1 1)"/>
+    <use href="#car" x="-554" y="156" width="52" height="24" color="#2e5fa8" transform="scale(-1 1)"/>
+    <use href="#car" x="-618" y="156" width="52" height="24" color="#2a2d31" transform="scale(-1 1)"/>
+    <use href="#car" x="-682" y="156" width="52" height="24" color="#a9b0b6" transform="scale(-1 1)"/>
+    <use href="#car" x="-810" y="156" width="52" height="24" color="#2f7d4f" transform="scale(-1 1)"/>
+    <use href="#car" x="-874" y="156" width="52" height="24" color="#e9ecee" transform="scale(-1 1)"/>
+    <use href="#car" x="-1002" y="156" width="52" height="24" color="#b8322b" transform="scale(-1 1)"/>
+    <use href="#car" x="-1066" y="156" width="52" height="24" color="#2a2d31" transform="scale(-1 1)"/>
+  </g>
+  <g transform="translate(0 0)">
+    <use href="#car" x="310" y="284" width="52" height="24" color="#2a2d31"/>
+    <use href="#car" x="374" y="284" width="52" height="24" color="#f2c21b"/>
+    <use href="#car" x="438" y="284" width="52" height="24" color="#a9b0b6"/>
+    <use href="#car" x="566" y="284" width="52" height="24" color="#2e5fa8"/>
+    <use href="#car" x="630" y="284" width="52" height="24" color="#e9ecee"/>
+    <use href="#car" x="694" y="284" width="52" height="24" color="#7b2e3a"/>
+    <use href="#car" x="822" y="284" width="52" height="24" color="#2f7d4f"/>
+    <use href="#car" x="886" y="284" width="52" height="24" color="#2a2d31"/>
+    <use href="#car" x="1014" y="284" width="52" height="24" color="#b8322b"/>
+  </g>
+
+  <!-- Through traffic on the far lane -->
+  <use href="#car" width="52" height="24" color="#e9ecee">
+    <animateMotion dur="7s" repeatCount="indefinite" path="M-80 246 H1360"/>
+  </use>
+
+  <!-- The taxi: drives in from the junction and parallel-parks in bay 3N06 -->
+  <g>
+    <use href="#taxi" width="52" height="24" x="-26" y="-12"/>
+    <animateMotion dur="10s" repeatCount="indefinite" rotate="auto" calcMode="spline"
+      keyPoints="0;0;1;1" keyTimes="0;0.06;0.42;1" keySplines="0 0 1 1;0.35 0 0.25 1;0 0 1 1"
+      path="M1330 210 L820 210 C770 210 776 168 720 168"/>
+    <animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.93;0.97;1" dur="10s" repeatCount="indefinite"/>
+  </g>
+
+  <!-- Its sensor reports: hop, hop, lamp-post gateway -->
+  <path id="report" d="M720 168 L784 168 L848 168 L888 128" fill="none" stroke="#42e8ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0">
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.44;0.47;0.8;0.86" dur="10s" repeatCount="indefinite"/>
+  </path>
+  <circle r="7" fill="#ffffff" stroke="#42e8ff" stroke-width="3" opacity="0">
+    <animateMotion dur="10s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;0.46;0.58;1" calcMode="linear" path="M720 168 L784 168 L848 168 L888 128"/>
+    <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.45;0.46;0.58;0.6;1" dur="10s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Lamp-post gateway -->
+  <circle cx="888" cy="128" r="16" fill="#3de6ad" opacity="0.25">
+    <animate attributeName="r" values="12;22;12" dur="2.2s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="888" cy="128" r="7" fill="#1f2a30"/>
+  <circle cx="888" cy="128" r="4" fill="#3de6ad"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">
+    <rect x="852" y="84" width="72" height="22" rx="5" fill="#0b1a24" opacity="0.88"/>
+    <text x="888" y="99" fill="#7ff0c8" text-anchor="middle">GW1</text>
+  </g>
+
+  <!-- Street sign: 3 available, then 2 once the report lands -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif">
+    <rect x="1066" y="62" width="2" height="46" fill="#3b4246"/>
+    <rect x="1004" y="22" width="128" height="48" rx="7" fill="#0b1a24" stroke="#ffffff" stroke-opacity="0.18"/>
+    <text x="1016" y="40" fill="#9fb3bc" font-size="11" font-weight="700" letter-spacing="1.2">1ST ST · NORTH</text>
+    <text x="1016" y="60" fill="#3de6ad" font-size="16" font-weight="700">3 available
+      <animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.58;0.6;0.95;1" dur="10s" repeatCount="indefinite"/>
+    </text>
+    <text x="1016" y="60" fill="#3de6ad" font-size="16" font-weight="700" opacity="0">2 available
+      <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.58;0.6;0.95;1" dur="10s" repeatCount="indefinite"/>
+    </text>
+  </g>
+
+  <!-- South pavement and buildings -->
+  <rect x="0" y="316" width="1140" height="40" fill="#cbc5b6"/>
+  <use href="#tree" x="440" y="336" width="32" height="32" transform="translate(-16 -16)"/>
+  <use href="#tree" x="760" y="336" width="32" height="32" transform="translate(-16 -16)"/>
+  <use href="#tree" x="980" y="336" width="32" height="32" transform="translate(-16 -16)"/>
+  <g>
+    <rect x="0" y="356" width="180" height="84" fill="#6b9f56"/><rect x="10" y="366" width="160" height="74" fill="#7fb466"/>
+    <rect x="186" y="356" width="140" height="84" fill="#e5e0d4"/><rect x="196" y="366" width="120" height="74" fill="#efebe2"/>
+    <rect x="332" y="356" width="160" height="84" fill="#c4573f"/><rect x="342" y="366" width="140" height="74" fill="#d36a4f"/>
+    <rect x="498" y="356" width="150" height="84" fill="#e5e0d4"/><rect x="508" y="366" width="130" height="74" fill="#efebe2"/>
+    <circle cx="540" cy="396" r="9" fill="#2b2f33"/><circle cx="580" cy="404" r="9" fill="#2b2f33"/>
+    <rect x="654" y="356" width="140" height="84" fill="#3f6688"/><rect x="664" y="366" width="120" height="74" fill="#4c7799"/>
+    <rect x="800" y="356" width="170" height="84" fill="#d99a3c"/><rect x="810" y="366" width="150" height="74" fill="#e6ac52"/>
+    <rect x="976" y="356" width="164" height="84" fill="#8f979e"/><rect x="986" y="366" width="144" height="74" fill="#a2aab0"/>
+    <g fill="#26406e"><rect x="1000" y="380" width="24" height="12"/><rect x="1028" y="380" width="24" height="12"/><rect x="1056" y="380" width="24" height="12"/></g>
+  </g>
+
+  <!-- Controls-style title panel, as in the app -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif">
+    <rect x="24" y="24" width="272" height="392" rx="10" fill="#050c15" opacity="0.94"/>
+    <rect x="24.5" y="24.5" width="271" height="391" rx="10" fill="none" stroke="#ffffff" stroke-opacity="0.16"/>
+    <rect x="44" y="44" width="232" height="34" rx="17" fill="#0e1822" stroke="#ffffff" stroke-opacity="0.14"/>
+    <rect x="48" y="48" width="116" height="26" rx="13" fill="#26323c"/>
+    <text x="106" y="66" fill="#ffffff" font-size="13" font-weight="600" text-anchor="middle">StreetMesh</text>
+    <text x="220" y="66" fill="#aeb8bf" font-size="13" font-weight="500" text-anchor="middle">HydraMesh</text>
+    <text x="44" y="136" fill="#ffffff" font-size="40" font-weight="800" letter-spacing="-1">City Mesh</text>
+    <text x="44" y="162" fill="#aeb8bf" font-size="14">The city sensor network</text>
+    <text x="44" y="180" fill="#aeb8bf" font-size="14">that heals itself</text>
+    <path d="M44 200 H276" stroke="#ffffff" stroke-opacity="0.14"/>
+    <text x="44" y="226" fill="#ffffff" font-size="13" font-weight="700">Stats</text>
+    <rect x="44" y="238" width="232" height="56" rx="8" fill="none" stroke="#ffffff" stroke-opacity="0.18"/>
+    <text x="56" y="260" fill="#d7dee2" font-size="13">False free</text>
+    <text x="264" y="264" fill="#3de6ad" font-size="22" font-weight="700" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">0</text>
+    <text x="56" y="282" fill="#8e9aa1" font-size="11">Basic reroute: <tspan fill="#ff8a92" font-weight="700">13</tspan></text>
+    <rect x="44" y="304" width="232" height="56" rx="8" fill="none" stroke="#ffffff" stroke-opacity="0.18"/>
+    <text x="56" y="326" fill="#d7dee2" font-size="13">Leaks on time</text>
+    <text x="264" y="330" fill="#3de6ad" font-size="22" font-weight="700" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">100%</text>
+    <text x="56" y="348" fill="#8e9aa1" font-size="11">Basic reroute: <tspan fill="#ff8a92" font-weight="700">0%</tspan></text>
+    <text x="44" y="394" fill="#6f7f88" font-size="11">Team Semantic Error · Hacker Town 2026</text>
+  </g>
+</svg>

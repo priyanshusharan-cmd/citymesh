@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="210" viewBox="0 0 1280 210" role="img" aria-label="The honest sign rule: a bay sensor goes silent; StreetMesh keeps showing the bay as available for 30 seconds, then switches it to Unknown instead of promising a bay that may be taken. An ordinary network keeps saying available.">
+  <rect width="1280" height="210" rx="16" fill="#050c15"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif">
+    <text x="40" y="44" fill="#ffffff" font-size="17" font-weight="700">The 30-second rule</text>
+    <text x="214" y="44" fill="#7f939d" font-size="14">· a sensor goes silent; what does the sign say?</text>
+
+    <!-- Bay with its sensor going silent -->
+    <rect x="40" y="70" width="250" height="110" rx="10" fill="#40464e"/>
+    <path d="M70 76 V174 M260 76 V174" stroke="#f4f4f0" stroke-width="2.5" opacity="0.85"/>
+    <circle cx="165" cy="125" r="7" fill="#2fd4f0">
+      <animate attributeName="fill" values="#2fd4f0;#2fd4f0;#ff535f;#ff535f;#2fd4f0" keyTimes="0;0.12;0.14;0.94;1" dur="9s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="165" cy="125" r="7" fill="none" stroke="#2fd4f0" stroke-width="2">
+      <animate attributeName="r" values="7;24" dur="1.4s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.9;0" dur="1.4s" repeatCount="indefinite"/>
+      <animate attributeName="stroke-opacity" values="1;1;0;0;1" keyTimes="0;0.12;0.13;0.94;1" dur="9s" repeatCount="indefinite"/>
+    </circle>
+    <text x="165" y="162" fill="#d7dee2" font-size="13" text-anchor="middle">bay 3N06
+      <tspan fill="#ff8a92" opacity="0"> · silent<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.13;0.14;0.94;1" dur="9s" repeatCount="indefinite"/></tspan></text>
+
+    <!-- Countdown -->
+    <text x="330" y="102" fill="#8e9aa1" font-size="13">time since last report</text>
+    <rect x="330" y="114" width="300" height="10" rx="5" fill="#16232c"/>
+    <rect x="330" y="114" width="0" height="10" rx="5" fill="#ffb454">
+      <animate attributeName="width" values="0;0;300;300;0" keyTimes="0;0.14;0.62;0.94;1" dur="9s" repeatCount="indefinite"/>
+    </rect>
+    <text x="330" y="146" fill="#5f7580" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">0 s</text>
+    <text x="630" y="146" fill="#ffb454" font-size="12" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">30 s</text>
+
+    <!-- StreetMesh sign -->
+    <rect x="680" y="70" width="270" height="110" rx="10" fill="#0b1a24" stroke="#3de6ad" stroke-opacity="0.45"/>
+    <text x="702" y="98" fill="#7ff0c8" font-size="12" font-weight="700" letter-spacing="1.2">STREETMESH SIGN</text>
+    <text x="702" y="140" fill="#3de6ad" font-size="28" font-weight="800">Available
+      <animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.62;0.63;0.94;1" dur="9s" repeatCount="indefinite"/></text>
+    <text x="702" y="140" fill="#ffb454" font-size="28" font-weight="800" opacity="0">Unknown
+      <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.62;0.63;0.94;1" dur="9s" repeatCount="indefinite"/></text>
+    <text x="702" y="166" fill="#8e9aa1" font-size="12">never promises a bay it can't see</text>
+
+    <!-- Ordinary sign -->
+    <rect x="970" y="70" width="270" height="110" rx="10" fill="#0b1a24" stroke="#ff535f" stroke-opacity="0.35"/>
+    <text x="992" y="98" fill="#ff8a92" font-size="12" font-weight="700" letter-spacing="1.2">ORDINARY SIGN</text>
+    <text x="992" y="140" fill="#3de6ad" font-size="28" font-weight="800">Available</text>
+    <text x="992" y="166" fill="#ff8a92" font-size="12" opacity="0">even after a car parks: a false free
+      <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.66;0.68;0.94;1" dur="9s" repeatCount="indefinite"/></text>
+  </g>
+</svg>

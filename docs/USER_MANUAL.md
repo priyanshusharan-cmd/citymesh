@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/healing.svg" alt="How City Mesh heals, in five steps" width="100%">
+<img src="assets/street.svg" alt="StreetMesh: a taxi parks and its sensor reports to the gateway" width="100%">
 
 # City Mesh · User manual
 
@@ -61,6 +61,8 @@ The map flies in from above when it loads. In HydraMesh, clicking a sensor glide
 ## 3. StreetMesh · parking
 
 <img src="assets/street-day-normal.jpg" alt="StreetMesh at 1 PM" width="100%">
+
+<img src="assets/sign.svg" alt="The 30-second rule" width="100%">
 
 StreetMesh shows three shopping streets (**1st St, 2nd St, 3rd St**) between two avenues (**1st Ave, 2nd Ave**).
 Every parking bay has a sensor in the road, and each street has a sign showing how many bays are available.
@@ -150,6 +152,8 @@ roadwork.
 ---
 
 ## 4. HydraMesh · water
+
+<img src="assets/hydra.svg" alt="HydraMesh: trench, backup path, leak inferred, repair" width="100%">
 
 <img src="assets/water-isolation-events.jpg" alt="HydraMesh during the isolation step" width="100%">
 

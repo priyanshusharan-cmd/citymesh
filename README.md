@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/hero.svg" alt="City Mesh: a node fails and the message takes a backup route to the gateway" width="100%">
+<img src="docs/assets/street.svg" alt="City Mesh: a taxi parks, its bay sensor reports hop by hop to the lamp-post gateway, and the sign updates" width="100%">
 
 <br>
 
@@ -78,11 +78,15 @@ Keeps parking signs honest: a bay is shown free only when a fresh report says so
 <summary><b>More screenshots</b></summary>
 <br>
 
-| StreetMesh during a cable cut (Network view) | StreetMesh at the evening rush |
+| Daytime city, Network view | A bay's details: route and backup |
 |---|---|
-| <img src="docs/assets/street-day-incident.jpg" alt="StreetMesh during the district incident, network view"> | <img src="docs/assets/street-normal.jpg" alt="StreetMesh at 19:30"> |
-| **HydraMesh, network healthy** | |
-| <img src="docs/assets/water-normal.jpg" alt="HydraMesh control room, network healthy"> | |
+| <img src="docs/assets/street-day-network.jpg" alt="StreetMesh network view in daylight"> | <img src="docs/assets/street-day-details.jpg" alt="Bay details with route and backup path"> |
+| **Fault tools: 30% of the city knocked out** | **The whole city from above** |
+| <img src="docs/assets/street-day-chaos.jpg" alt="Chaos tools with the citywide failure chart"> | <img src="docs/assets/street-day-aerial.jpg" alt="Aerial view of the city"> |
+| **During a cable cut** | **HydraMesh pipes view: trench and leak** |
+| <img src="docs/assets/street-day-incident.jpg" alt="StreetMesh during the district incident"> | <img src="docs/assets/water-pipes.jpg" alt="HydraMesh pipes view during the trench"> |
+| **Evening rush** | **HydraMesh, network healthy** |
+| <img src="docs/assets/street-normal.jpg" alt="StreetMesh at 19:30"> | <img src="docs/assets/water-normal.jpg" alt="HydraMesh control room"> |
 
 </details>
 
@@ -90,7 +94,7 @@ Keeps parking signs honest: a bay is shown free only when a fresh report says so
 
 ## 🛠️ How it heals
 
-<img src="docs/assets/healing.svg" alt="Five steps: report, move routes early before roadwork, switch to a backup path, hold and retry, then estimate or mark Unknown" width="100%">
+<img src="docs/assets/hydra.svg" alt="HydraMesh: a trench cuts sensors, the leak is still reported on a backup path, the area is cut off and the leak is located from pressure drops, then crews repair" width="100%">
 
 | Step | What happens | Why it matters |
 |:---:|---|---|
@@ -99,6 +103,8 @@ Keeps parking signs honest: a bay is shown free only when a fresh report says so
 | **3 · Switch** | After three failed hops, the sensor switches to its stored backup path on **another street**. | A backup on the same street would fail with the main path. |
 | **4 · Hold** | With no path at all, the sensor keeps the reading and retries every 5 s. | Readings arrive late instead of being lost. |
 | **5 · Never fake it** | Water: locate the leak from pressure drops elsewhere. Parking: after 30 s of silence, show **Unknown**, never **Available**. | A silent sensor is never shown as safe. |
+
+<img src="docs/assets/sign.svg" alt="The 30-second rule: a silent sensor makes the StreetMesh sign say Unknown, while an ordinary sign keeps saying Available" width="100%">
 
 ---
 
