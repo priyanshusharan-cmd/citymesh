@@ -2,13 +2,21 @@ import * as T from "three";
 import { noise } from "../../sim/model";
 
 type Box = [number, number, number, number, number, number, number];
-const eastWest = [-35, -25, -17, -10, -5, 0, 5, 10, 17, 25, 35];
-const northSouth = [-47, -33, -19, -9, -1, 9, 19, 33, 47];
+// The sensor district's streets stay exactly where the water sensors expect
+// them; more city blocks carry on around it so the district sits inside a
+// whole city, as StreetMesh's does.
+const ring = (inner: number[], step: number, reach: number) => {
+  const out: number[] = [];
+  for (let v = inner.at(-1)! + step; v <= reach; v += step) out.push(v);
+  return [...out.map((v) => -v).reverse(), ...inner, ...out];
+};
+const eastWest = ring([-35, -25, -17, -10, -5, 0, 5, 10, 17, 25, 35], 10, 105);
+const northSouth = ring([-47, -33, -19, -9, -1, 9, 19, 33, 47], 14, 145);
 const roadWidth = 1.65;
 const crossWidth = 1.45;
 const pavement = 0.35;
-const width = 110;
-const depth = 84;
+const width = 2 * northSouth.at(-1)! + 12;
+const depth = 2 * eastWest.at(-1)! + 12;
 
 export function district(scene: T.Scene) {
   const solids: Box[] = [];
@@ -243,7 +251,7 @@ export function district(scene: T.Scene) {
   const rim = new T.DirectionalLight(0x72b6f8, 0.7);
   rim.position.set(10, 6, 7);
   scene.add(sun, rim, new T.HemisphereLight(0xb7ecff, 0x0a2136, 1.02));
-  scene.fog = new T.FogExp2(0x061624, 0.01);
+  scene.fog = new T.FogExp2(0x061624, 0.0032);
 
   const lightColor = new T.Color();
   let lastSecond = -1;
