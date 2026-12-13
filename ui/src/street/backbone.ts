@@ -370,7 +370,7 @@ export class Backbone {
           : OK;
       this.networkNodes.setColorAt(i, color);
       // Failed and cut-off nodes swell so a knockout reads from a city-wide view.
-      const k = color === DEAD ? 2.2 : color === CUT ? 1.6 : 1;
+      const k = color === DEAD ? 1.5 : color === CUT ? 1.25 : 1;
       const p = this.pos[i];
       this.networkNodes.setMatrixAt(
         i,
