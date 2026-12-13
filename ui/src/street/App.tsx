@@ -90,6 +90,8 @@ export function App() {
   const [popover, setPopover] = useState<{
     kind: "chaos" | "events";
     top: number;
+    bottom: number;
+    railTop: number;
   } | null>(null);
   const chaosOpen = popover?.kind === "chaos";
   const eventsOpen = popover?.kind === "events";
@@ -336,7 +338,7 @@ export function App() {
                 ? null
                 : {
                     kind: "chaos",
-                    top: event.currentTarget.getBoundingClientRect().top,
+                    ...anchor(event.currentTarget),
                   },
             );
           }}
@@ -408,7 +410,7 @@ export function App() {
                 ? null
                 : {
                     kind: "events",
-                    top: event.currentTarget.getBoundingClientRect().bottom,
+                    ...anchor(event.currentTarget),
                   },
             );
           }}
@@ -447,8 +449,8 @@ export function App() {
           // scrolls instead of running off the screen.
           style={{
             top: "auto",
-            bottom: `calc(100% - ${popover.top}px)`,
-            maxHeight: `${popover.top - 76}px`,
+            bottom: `calc(100% - ${popover.bottom}px)`,
+            maxHeight: `${popover.bottom - popover.railTop}px`,
           }}
         >
           <h2>Recent events</h2>
@@ -523,6 +525,21 @@ export function App() {
       )}
     </div>
   );
+}
+
+/**
+ * Where a rail button sits, in the coordinates the popovers are placed in
+ * (the rail's positioned parent), plus the rail's own top edge.
+ */
+function anchor(button: HTMLElement) {
+  const rail = button.closest(".rail") as HTMLElement;
+  const origin = (rail.offsetParent ?? document.body).getBoundingClientRect();
+  const b = button.getBoundingClientRect();
+  return {
+    top: b.top - origin.top,
+    bottom: b.bottom - origin.top,
+    railTop: rail.getBoundingClientRect().top - origin.top,
+  };
 }
 
 function Metric(p: {

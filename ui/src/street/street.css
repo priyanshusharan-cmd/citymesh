@@ -939,3 +939,8 @@ input {
   justify-content: center;
   margin-top: 8px;
 }
+@media (max-width: 900px) {
+  .controls-popover.details {
+    top: 112px;
+  }
+}
