@@ -91,6 +91,14 @@ export class Live {
   }
 
   setMode(m: Strategy) {
+    // Picking the rival's strategy: swap the two runs, so every number keeps
+    // belonging to the network that earned it. (Switching a run in place hands
+    // one network's up-to-date signs and history to the other for a while.)
+    if (m === this.other.mode) {
+      [this.main, this.other] = [this.other, this.main];
+      this.bytesLog = { main: this.bytesLog.other, other: this.bytesLog.main };
+      return;
+    }
     this.main.switchTo(m);
     this.other.switchTo(rival(m));
   }
