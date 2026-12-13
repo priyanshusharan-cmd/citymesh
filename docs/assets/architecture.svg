@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="246" viewBox="0 0 960 246" role="img" aria-labelledby="title">
+<title id="title">Parking and water simulations share routing logic and send events to the 3D interface</title>
+<style>
+text{font:600 23px Arial,sans-serif;fill:#15374e;text-anchor:middle}
+.small{font:18px Arial,sans-serif;fill:#416178}
+.flow{stroke:#007f94;stroke-width:6;stroke-dasharray:3 29;stroke-linecap:round;animation:move 2s linear infinite}
+@keyframes move{to{stroke-dashoffset:-96}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+</style>
+<rect width="960" height="246" rx="18" fill="#f1f8fc"/>
+<defs><path id="links" d="M240 68H278Q298 68 298 88V103Q298 123 318 123H354M240 178H278Q298 178 298 158V143Q298 123 318 123M606 123H720"/></defs>
+<g fill="none"><use href="#links" stroke="#aed6e0" stroke-width="4"/><use href="#links" class="flow"/></g>
+<g fill="white" stroke="#bed6df" stroke-width="2">
+<rect x="24" y="24" width="216" height="88" rx="13"/><rect x="24" y="134" width="216" height="88" rx="13"/>
+<rect x="720" y="45" width="216" height="156" rx="13"/>
+</g>
+<g transform="translate(132)">
+<text y="64">StreetMesh</text><text class="small" y="90">Bay occupancy</text>
+<text y="174">HydraMesh</text><text class="small" y="200">Pipe pressure</text>
+</g>
+<g transform="translate(480)">
+<rect x="-126" y="30" width="252" height="186" rx="16" fill="#113951"/>
+<path d="M-56 76L0 55L56 76L0 96ZM-56 76H56" fill="none" stroke="#6cdae2" stroke-width="3"/>
+<g fill="#9df5e1"><circle cx="-56" cy="76" r="6"/><circle cy="55" r="6"/><circle cx="56" cy="76" r="6"/><circle cy="96" r="6"/></g>
+<text y="134" style="fill:white">Shared mesh</text>
+<text y="163" class="small" style="fill:#c2eaf3">Routing · Recovery</text>
+<text y="188" class="small" style="fill:#c2eaf3">Delivery metrics</text>
+</g>
+<g transform="translate(828)">
+<path d="M-38 90L0 70L38 90L0 110Z" fill="#87dfcb" stroke="#087c80" stroke-width="3"/>
+<path d="M-38 100L0 120L38 100" stroke="#087c80" stroke-width="3" fill="none"/>
+<text y="151">3D interface</text><text class="small" y="178">React · Three.js</text>
+</g>
+</svg>

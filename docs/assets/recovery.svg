@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="236" viewBox="0 0 960 236" role="img" aria-labelledby="title">
+<title id="title">Before and after a failure. A sensor sends reports along a second street when its usual relay goes offline.</title>
+<style>
+text{font:600 21px Arial,sans-serif;fill:#15374e;text-anchor:middle}
+.route{stroke:#007e8a;stroke-width:6}
+.packet{stroke:#aefff1;stroke-width:4;stroke-dasharray:11 49;animation:hop 2s linear infinite}
+@keyframes hop{to{stroke-dashoffset:-120}}
+@media(prefers-reduced-motion:reduce){.packet{animation:none}}
+</style>
+<rect width="960" height="236" rx="18" fill="#f1f8fc"/>
+<path stroke="#c1dce5" d="M480 25V211"/>
+<defs>
+<g id="street">
+<path stroke="#d8e6ee" stroke-width="32" d="M-190 98H190M-190 177H190"/>
+<path stroke="#fff" stroke-width="2" stroke-dasharray="10 10" d="M-190 98H190M-190 177H190"/>
+<path stroke="#8faebe" stroke-dasharray="6 6" stroke-width="3" fill="none" d="M-164 98L-78 177H78L164 98H-164"/>
+</g>
+<g id="dots" stroke="#295771" stroke-width="4" fill="white">
+<circle cx="-164" cy="98" r="11"/><circle cy="98" r="11"/><circle cx="-78" cy="177" r="11"/><circle cx="78" cy="177" r="11"/>
+<rect x="152" y="86" width="24" height="24" rx="5" fill="#9aead7"/>
+</g>
+<path id="primary" d="M-164 98H164"/><path id="backup" d="M-164 98L-78 177H78L164 98"/>
+</defs>
+<g transform="translate(240)" fill="none">
+<text y="46">Primary route</text><use href="#street"/><use href="#primary" class="route"/><use href="#primary" class="packet"/><use href="#dots"/>
+</g>
+<g transform="translate(720)" fill="none">
+<text y="46">Backup via another street</text><use href="#street"/><use href="#backup" class="route"/><use href="#backup" class="packet"/><use href="#dots"/>
+<circle cy="98" r="15" fill="#c23d35"/><path stroke="white" stroke-width="4" d="M-6 92L6 104M6 92L-6 104"/>
+</g>
+</svg>

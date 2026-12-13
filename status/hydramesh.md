@@ -2,6 +2,14 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-13 14:36 IST: CityMesh deployment and animated README
+Done:        published ui/dist with the CityMesh workflow and linked both simulations, architecture and recovery diagrams.
+In progress: none.
+Next:        check the live site after future UI changes.
+Blockers:    none.
+Requests to the other side: none.
+Contract:    no change.
+
 ## 2026-12-13 14:31 IST: CityMesh README
 Done:        added a light animated CityMesh banner and reorganized the simulation guides, demo and results.
 In progress: none.

@@ -1,13 +1,15 @@
 <img src="docs/assets/mesh.svg" width="100%" alt="CityMesh. Cars pass above a sensor network that reroutes around a failure.">
 
 <p align="center">
+  <strong><a href="https://priyanshusharan-cmd.github.io/hackertown-2026/">Launch CityMesh ↗</a></strong> ·
   <a href="#demo">Watch the demo</a> ·
   <a href="#quick-start">Quick start</a> ·
+  <a href="#architecture">Architecture</a> ·
   <a href="#results">Results</a> ·
   <a href="docs/USER_MANUAL.md">User manual</a>
 </p>
 
-**CityMesh** is an offline 3D simulator for urban sensor networks. Break a connection, trace the backup route and see how the outage affects people using the service. The first two simulations cover parking and water supply.
+**CityMesh** is a browser-based 3D simulator for urban sensor networks. Break a connection, trace the backup route and see how the outage affects people using the service. The first two simulations cover parking and water supply.
 
 ## Demo
 
@@ -17,21 +19,23 @@ https://github.com/user-attachments/assets/c1d67173-23bd-4739-854c-f26699f61311
 
 ## Explore the simulations
 
-### StreetMesh · Parking
+### [StreetMesh](https://priyanshusharan-cmd.github.io/hackertown-2026/#street) · Parking
 
 A parked car can weaken the radio signal from the sensor beneath it. Select a bay in **Network** view to trace its route to a gateway. Use **Chaos** to break the sensor. If a free reading goes more than 30 seconds without an update, the sign marks the bay **Unknown**.
 
-<img src="docs/assets/street-day-network.jpg" alt="StreetMesh network view showing links between parking sensors along each street" width="100%">
+<a href="https://priyanshusharan-cmd.github.io/hackertown-2026/#street"><img src="docs/assets/street.svg" width="100%" alt="A taxi parks and the bay sensor reports the change to the parking sign"></a>
 
-### HydraMesh · Water
+### [HydraMesh](https://priyanshusharan-cmd.github.io/hackertown-2026/#water) · Water
 
 A trench can break a pipe and cut off the sensors closest to the leak. Choose **Isolation** to disconnect 12 sensors, then open **Recent events** to see how pressure readings from the rest of the network help locate the leak.
 
-<img src="docs/assets/water-isolation-events.jpg" alt="HydraMesh control room with the inferred leak location and event history" width="100%">
+<a href="https://priyanshusharan-cmd.github.io/hackertown-2026/#water"><img src="docs/assets/hydra.svg" width="100%" alt="A trench interrupts the network and pressure readings help locate the leak"></a>
 
 <details>
 <summary><b>More screenshots</b></summary>
 <br>
+
+<img src="docs/assets/street-day-network.jpg" alt="StreetMesh network view showing links between parking sensors along each street" width="100%">
 
 | Daytime city | A bay's details: route and backup |
 |---|---|
@@ -44,6 +48,12 @@ A trench can break a pipe and cut off the sensors closest to the leak. Choose **
 | <img src="docs/assets/street-normal.jpg" alt="StreetMesh at 19:30"> | <img src="docs/assets/water-normal.jpg" alt="HydraMesh control room"> |
 
 </details>
+
+## Architecture
+
+<img src="docs/assets/architecture.svg" width="100%" alt="Parking and water models use the same routing and recovery logic. React and Three.js display the results.">
+
+Each scenario supplies its own sensor readings and failures. The shared TypeScript engine tracks delivery across the mesh. The map shows the selected route, while the event log records what reached the gateway.
 
 ## Quick start
 
@@ -62,6 +72,10 @@ For an offline copy, run `npm run build` from `ui/` and open `ui/dist/index.html
 
 ## How the network recovers
 
+<img src="docs/assets/recovery.svg" width="100%" alt="A failed relay redirects reports along the next street to the same gateway.">
+
+The circles are sensors. The square is the gateway. Follow the teal line to see how reports bypass the failed relay.
+
 1. **Prepare a backup.** Sensors relay readings to a gateway and look for a second route along another street. Scheduled roadwork lets them switch before digging begins.
 2. **Reroute on failure.** After three failed attempts to reach the next sensor, a node switches to its backup if one is available.
 3. **Retry during isolation.** A disconnected sensor queues readings and retries every five seconds. Meanwhile, StreetMesh expires stale reports and HydraMesh checks pressure changes elsewhere.
@@ -78,7 +92,7 @@ These results come from simulated incidents. Each routing strategy faces the sam
 
 ## Developer guide
 
-The React and Three.js interface displays both simulations. A Web Worker runs the TypeScript simulation so the map stays interactive during experiments.
+The [CityMesh deployment](https://github.com/priyanshusharan-cmd/hackertown-2026/actions/workflows/citymesh.yml) tests and builds changes to `ui/` on `main`, then publishes `ui/dist`. The hosted version runs the simulation in your browser.
 
 | Directory | Contents |
 | --- | --- |

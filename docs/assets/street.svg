@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="440" viewBox="0 0 1280 440" role="img" aria-label="City Mesh. A top-down street in StreetMesh: a taxi parks in a free bay, the sensor under it reports hop by hop to the lamp-post gateway, and the street sign updates from 3 to 2 available.">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="440" viewBox="0 0 1280 440" role="img" aria-label="CityMesh. A top-down street in StreetMesh: a taxi parks in a free bay, the sensor under it reports hop by hop to the lamp-post gateway, and the street sign updates from 3 to 2 available.">
   <defs>
     <!-- A parked car seen from above, front to the right. Body colour comes from `color`. -->
     <symbol id="car" viewBox="0 0 52 24" overflow="visible">
@@ -219,7 +219,7 @@
     <rect x="48" y="48" width="116" height="26" rx="13" fill="#26323c"/>
     <text x="106" y="66" fill="#ffffff" font-size="13" font-weight="600" text-anchor="middle">StreetMesh</text>
     <text x="220" y="66" fill="#aeb8bf" font-size="13" font-weight="500" text-anchor="middle">HydraMesh</text>
-    <text x="44" y="136" fill="#ffffff" font-size="40" font-weight="800" letter-spacing="-1">City Mesh</text>
+    <text x="44" y="136" fill="#ffffff" font-size="40" font-weight="800" letter-spacing="-1">StreetMesh</text>
     <text x="44" y="162" fill="#aeb8bf" font-size="14">The city sensor network</text>
     <text x="44" y="180" fill="#aeb8bf" font-size="14">that heals itself</text>
     <path d="M44 200 H276" stroke="#ffffff" stroke-opacity="0.14"/>
