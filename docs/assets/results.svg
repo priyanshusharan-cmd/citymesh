@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="300" viewBox="0 0 1280 300" role="img" aria-label="Results from our simulation: leaks reported within 5 seconds, City Mesh 100 percent versus 0 percent for an ordinary network; full parking bays shown as free, 0 versus up to 13; sensors still heard with 20 percent of the city network failed, 79 percent versus 50 percent.">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#050c15"/>
+      <stop offset="1" stop-color="#0a2233"/>
+    </linearGradient>
+    <linearGradient id="ours" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3de6ad"/>
+      <stop offset="1" stop-color="#42e8ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="300" rx="22" fill="url(#bg)"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif">
+    <text x="48" y="50" fill="#ffffff" font-size="22" font-weight="700">Same events, two networks</text>
+    <circle cx="905" cy="43" r="7" fill="url(#ours)"/><text x="920" y="49" fill="#cfe7ef" font-size="15">City Mesh</text>
+    <circle cx="1025" cy="43" r="7" fill="#5b6b73"/><text x="1040" y="49" fill="#cfe7ef" font-size="15">ordinary network</text>
+
+    <!-- Row 1: leaks reported in time (higher is better) -->
+    <text x="48" y="104" fill="#ffffff" font-size="17" font-weight="600">Leaks reported within 5 s</text>
+    <rect x="420" y="86" width="0" height="16" rx="8" fill="url(#ours)">
+      <animate attributeName="width" from="0" to="600" dur="1.4s" begin="0.2s" fill="freeze" calcMode="spline" keySplines="0.2 0.8 0.2 1" keyTimes="0;1"/>
+    </rect>
+    <text x="1040" y="101" fill="#7ff0c8" font-size="17" font-weight="700">100%</text>
+    <rect x="420" y="108" width="6" height="10" rx="5" fill="#5b6b73"/>
+    <text x="1040" y="119" fill="#8aa1ab" font-size="14">0%</text>
+
+    <!-- Row 2: full bays shown free (lower is better) -->
+    <text x="48" y="174" fill="#ffffff" font-size="17" font-weight="600">Full parking bays shown free</text>
+    <text x="48" y="194" fill="#7fa3b3" font-size="13">lower is better</text>
+    <rect x="420" y="156" width="6" height="16" rx="8" fill="url(#ours)"/>
+    <text x="1040" y="171" fill="#7ff0c8" font-size="17" font-weight="700">0</text>
+    <rect x="420" y="178" width="0" height="10" rx="5" fill="#5b6b73">
+      <animate attributeName="width" from="0" to="600" dur="1.4s" begin="0.5s" fill="freeze" calcMode="spline" keySplines="0.2 0.8 0.2 1" keyTimes="0;1"/>
+    </rect>
+    <text x="1040" y="189" fill="#8aa1ab" font-size="14">up to 13</text>
+
+    <!-- Row 3: sensors heard with 20% failed -->
+    <text x="48" y="244" fill="#ffffff" font-size="17" font-weight="600">City sensors heard, 20% failed</text>
+    <rect x="420" y="226" width="0" height="16" rx="8" fill="url(#ours)">
+      <animate attributeName="width" from="0" to="474" dur="1.4s" begin="0.8s" fill="freeze" calcMode="spline" keySplines="0.2 0.8 0.2 1" keyTimes="0;1"/>
+    </rect>
+    <text x="1040" y="241" fill="#7ff0c8" font-size="17" font-weight="700">79%</text>
+    <rect x="420" y="248" width="0" height="10" rx="5" fill="#5b6b73">
+      <animate attributeName="width" from="0" to="300" dur="1.4s" begin="0.8s" fill="freeze" calcMode="spline" keySplines="0.2 0.8 0.2 1" keyTimes="0;1"/>
+    </rect>
+    <text x="1040" y="259" fill="#8aa1ab" font-size="14">50%</text>
+
+    <text x="48" y="284" fill="#5f8090" font-size="12">Measured in our simulation (seeded runs), not on physical sensors.</text>
+  </g>
+</svg>
