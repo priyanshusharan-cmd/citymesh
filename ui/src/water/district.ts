@@ -13,6 +13,8 @@ const depth = 84;
 export function district(scene: T.Scene) {
   const solids: Box[] = [];
   const paint: Box[] = [];
+  const windows: Box[] = [];
+  const crowns: Box[] = [];
   const box = (
     x: number,
     z: number,
@@ -24,6 +26,74 @@ export function district(scene: T.Scene) {
   ) => solids.push([x, bottom + h / 2, z, w, h, d, color]);
   const line = (x: number, z: number, w: number, d: number, color: number) =>
     paint.push([x, 0.018, z, w, 0.006, d, color]);
+
+  const tree = (x: number, z: number, size: number) => {
+    box(x, z, 0.065, size * 0.8, 0.065, 0x32443e, 0.065);
+    crowns.push([
+      x,
+      0.065 + size,
+      z,
+      size * 0.48,
+      size * 0.58,
+      size * 0.45,
+      0x246354,
+    ]);
+  };
+
+  function building(
+    x: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    color: number,
+    seed: number,
+  ) {
+    const floor = 0.34;
+    const base = 0.075;
+    box(x, z, w, h, d, color, base);
+    box(x, z, w + 0.065, 0.055, d + 0.065, 0x42677a, base + h);
+    box(
+      x - w * 0.18,
+      z + d * 0.13,
+      w * 0.32,
+      0.13,
+      d * 0.24,
+      0x264556,
+      base + h + 0.055,
+    );
+    for (
+      let y = base + 0.33, level = 0;
+      y < base + h - 0.11;
+      y += floor, level++
+    ) {
+      for (const side of [-1, 1])
+        for (let bay = -1; bay <= 1; bay++) {
+          const lit = noise(seed, level, side, bay) > 0.72;
+          const tint = lit ? 0x6aadb7 : 0x183740;
+          windows.push([
+            x + bay * w * 0.25,
+            y,
+            z + side * (d / 2 + 0.009),
+            w * 0.15,
+            0.13,
+            0.016,
+            tint,
+          ]);
+        }
+    }
+    const front = z - d / 2;
+    box(x, front, w * 0.76, 0.045, 0.18, 0x395d72, base + 0.27);
+    windows.push([
+      x,
+      base + 0.14,
+      front - 0.01,
+      w * 0.55,
+      0.16,
+      0.02,
+      0x3c6577,
+    ]);
+  }
 
   box(0, 0, width, 0.12, depth, 0x142c3e, -0.15);
   for (const z of eastWest)
@@ -69,7 +139,32 @@ export function district(scene: T.Scene) {
         south - north - 2 * pavement,
         park ? 0x18453f : 0x253e50,
       );
-      if (park) continue;
+      if (park) {
+        box(x, z, right - left - 0.85, 0.012, 0.29, 0x4b646b, 0.075);
+        box(x, z, 0.29, 0.012, south - north - 0.85, 0x4b646b, 0.076);
+        for (const side of [-1, 1])
+          for (const end of [-1, 1])
+            tree(
+              x + end * (right - left) * 0.28,
+              z + side * (south - north) * 0.27,
+              0.64,
+            );
+        continue;
+      }
+      for (const side of [-1, 1]) {
+        const kerbZ = side < 0 ? north : south;
+        for (let verge = left + 0.6; verge < right - 0.6; verge += 2.1) {
+          if (noise(row, col, verge, side) > 0.37)
+            tree(verge, kerbZ - side * 0.2, 0.35);
+          if (noise(col, row, side, verge, 21) > 0.67) {
+            const parkedZ = kerbZ + side * 0.23;
+            const tint =
+              facades[Math.floor(noise(col, verge, 43) * facades.length)];
+            box(verge + 0.45, parkedZ, 0.62, 0.11, 0.23, tint, 0.035);
+            box(verge + 0.45, parkedZ, 0.33, 0.09, 0.19, 0x3d6071, 0.145);
+          }
+        }
+      }
 
       const lots = Math.max(2, Math.floor((right - left) / 2.45));
       const lotWidth = (right - left - 2 * pavement) / lots;
@@ -79,7 +174,15 @@ export function district(scene: T.Scene) {
         const h = 0.72 + noise(row, col, lot, 15) * (deep > 4 ? 2.1 : 0.75);
         const facade =
           facades[Math.floor(noise(row, col, lot, 8) * facades.length)];
-        box(bx, z, lotWidth - 0.26, h, deep - 0.45, facade, 0.075);
+        building(
+          bx,
+          z,
+          lotWidth - 0.26,
+          h,
+          deep - 0.56,
+          facade,
+          row * 1000 + col * 20 + lot,
+        );
       }
     }
 
@@ -109,8 +212,16 @@ export function district(scene: T.Scene) {
     }),
   );
   batch(paint, new T.BoxGeometry(), new T.MeshBasicMaterial());
+  batch(windows, new T.BoxGeometry(), new T.MeshBasicMaterial());
+  batch(
+    crowns,
+    new T.IcosahedronGeometry(1, 1),
+    new T.MeshStandardMaterial({
+      roughness: 1,
+    }),
+  );
 
-  const sun = new T.DirectionalLight(0xa1ecff, 2.55);
+  const sun = new T.DirectionalLight(0xa1ecff, 2.2);
   sun.position.set(-14, 13, -14);
   const rim = new T.DirectionalLight(0x72b6f8, 0.7);
   rim.position.set(10, 6, 7);
