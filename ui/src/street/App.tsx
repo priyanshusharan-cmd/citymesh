@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Car as CarIcon, Pause, Play, Wrench, Zap } from "lucide-react";
+import {
+  Car as CarIcon,
+  Pause,
+  Play,
+  RotateCcw,
+  Wrench,
+  Zap,
+} from "lucide-react";
 import { Live, NAMES, type Metrics } from "./live";
 import { StreetView, type Lens, type Pick } from "./view";
 import { STREETS, bays, label, PER_SIDE } from "../../sim/street/mesh";
@@ -466,18 +473,39 @@ export function App() {
           style={{ top: `min(${popover.top}px, calc(100% - 260px))` }}
         >
           <h2>Chaos tools</h2>
-          {TOOLS.map((item) => (
-            <button
-              key={item.id}
-              aria-pressed={tool === item.id}
-              onClick={() => {
-                setTool(tool === item.id ? "inspect" : item.id);
-                if (selected?.kind === "car") select(null);
-              }}
-            >
-              <item.icon size={16} /> {item.name}
-            </button>
-          ))}
+          {TOOLS.map((item) => {
+            const pick = (
+              <button
+                key={item.id}
+                aria-pressed={tool === item.id}
+                onClick={() => {
+                  setTool(tool === item.id ? "inspect" : item.id);
+                  if (selected?.kind === "car") select(null);
+                }}
+              >
+                <item.icon size={16} /> {item.name}
+              </button>
+            );
+            if (item.id !== "repair") return pick;
+            return (
+              <div className="tool-row" key={item.id}>
+                {pick}
+                <button
+                  className="all"
+                  title="Bring back every broken sensor and pole"
+                  onClick={() => {
+                    // Both layers: the district sim's sites and the citywide mesh.
+                    live.repair();
+                    viewRef.current?.mesh.setFailure(0);
+                    setDistrictFailures(0);
+                    setTool("inspect");
+                  }}
+                >
+                  All
+                </button>
+              </div>
+            );
+          })}
           <details>
             <summary>District experiment</summary>
             <CityPanel

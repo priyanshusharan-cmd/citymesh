@@ -837,7 +837,8 @@ input {
   margin: 0 0 4px;
   font-size: 14px;
 }
-.controls-popover > button {
+.controls-popover > button,
+.controls-popover .tool-row > button {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -848,7 +849,8 @@ input {
   background: var(--night);
   cursor: pointer;
 }
-.controls-popover > button[aria-pressed="true"] {
+.controls-popover > button[aria-pressed="true"],
+.controls-popover .tool-row > button[aria-pressed="true"] {
   border-color: var(--red);
   background: var(--raise);
 }
@@ -905,4 +907,17 @@ input {
 .rail .events-trigger[aria-expanded="true"] {
   background: var(--raise);
   color: var(--text);
+}
+
+/* Repair node and its "All" sit on one row. */
+.controls-popover .tool-row {
+  display: flex;
+  gap: 6px;
+}
+.controls-popover .tool-row > button:first-child {
+  flex: 1;
+}
+.controls-popover .tool-row > .all {
+  justify-content: center;
+  padding: 7px 12px;
 }
