@@ -944,3 +944,16 @@ input {
     top: 112px;
   }
 }
+
+/* Info tip beside each stat name. */
+.metric-name .info {
+  display: inline-flex;
+  margin-left: 5px;
+  vertical-align: -1px;
+  color: var(--dim);
+  cursor: help;
+}
+.metric-name .info:hover,
+.metric-name .info:focus-visible {
+  color: var(--text);
+}

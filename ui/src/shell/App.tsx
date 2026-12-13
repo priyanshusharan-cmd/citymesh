@@ -597,11 +597,10 @@ export default function App() {
         <section
           className="hm-pop hm-feed"
           aria-label="Recent events"
-          // Bottom-aligned with its button, so a long list grows upward and
-          // scrolls instead of running off the screen.
+          // Level with the top of the Controls panel, like the other popovers.
           style={{
-            bottom: `calc(100% - ${pop.bottom}px)`,
-            maxHeight: `${pop.bottom - pop.railTop}px`,
+            top: `${pop.railTop}px`,
+            maxHeight: `calc(100% - ${pop.railTop + 10}px)`,
           }}
         >
           <h2>Recent events</h2>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Car as CarIcon,
+  Info,
   Pause,
   Play,
   RotateCcw,
@@ -172,7 +173,7 @@ export function App() {
                   zone,
                   live.main.t,
                 );
-                return `${KERB_NAME(zone)} · ${free} reported free${unknown ? ` · ${unknown} unknown` : ""}`;
+                return `${KERB_NAME(zone)} · ${free} free${unknown ? ` · ${unknown} unknown` : ""}`;
               })()
             : h?.kind === "car"
               ? `Car ${h.id}`
@@ -376,14 +377,16 @@ export function App() {
           </label>
           <div className="metrics">
             <Metric
-              name="Signs correct"
+              name="Accuracy"
+              info="Share of bays whose sign matches the street right now: free shown free, taken shown taken."
               v={pct(m.right)}
               vs={pct(r.right)}
               rival={NAMES[live.rivalMode]}
               good={m.right >= r.right}
             />
             <Metric
-              name="Full bays shown free"
+              name="False free"
+              info="Bays taken for over 30 s that the sign still calls free. The worst error: it sends a driver to a full bay. Should stay 0."
               v={String(m.falseFree)}
               vs={String(r.falseFree)}
               rival={NAMES[live.rivalMode]}
@@ -391,7 +394,8 @@ export function App() {
               good={m.falseFree === 0}
             />
             <Metric
-              name="Updates in 30 s"
+              name="On time"
+              info="Share of recent arrivals and departures that reached the sign within 30 s."
               v={pct(m.onTime)}
               vs={pct(r.onTime)}
               rival={NAMES[live.rivalMode]}
@@ -428,7 +432,7 @@ export function App() {
               const { free, unknown } = w.belief.kerb(zone, w.t);
               return (
                 <p className="kerb-summary">
-                  {KERB_NAME(zone)} · {free} reported free
+                  {KERB_NAME(zone)} · {free} free
                   {unknown ? ` · ${unknown} unknown` : ""}
                 </p>
               );
@@ -445,12 +449,10 @@ export function App() {
           className="controls-popover feed"
           id="street-events"
           aria-label="Recent events"
-          // Bottom-aligned with its button, so a long list grows upward and
-          // scrolls instead of running off the screen.
+          // Level with the top of the Controls panel, like the other popovers.
           style={{
-            top: "auto",
-            bottom: `calc(100% - ${popover.bottom}px)`,
-            maxHeight: `${popover.bottom - popover.railTop}px`,
+            top: `${popover.railTop}px`,
+            maxHeight: `calc(100% - ${popover.railTop + 10}px)`,
           }}
         >
           <h2>Recent events</h2>
@@ -544,6 +546,7 @@ function anchor(button: HTMLElement) {
 
 function Metric(p: {
   name: string;
+  info: string;
   v: string;
   vs: string;
   rival: string;
@@ -552,7 +555,12 @@ function Metric(p: {
 }) {
   return (
     <div className={`metric ${p.bad ? "bad" : p.good ? "good" : ""}`}>
-      <div className="metric-name">{p.name}</div>
+      <div className="metric-name">
+        {p.name}
+        <span className="info" tabIndex={0} title={p.info} aria-label={p.info}>
+          <Info size={12} />
+        </span>
+      </div>
       <div className="metric-v">
         <Roll value={p.v} />
       </div>
@@ -657,30 +665,32 @@ function Inspector({ live, selected }: { live: Live; selected: Pick }) {
   const spare = w.backup(id);
   const waiting = w.queued().includes(id);
   const sensor = dead
-    ? "Offline"
+    ? "Broken"
     : w.permits.has(id)
-      ? "Online, inside a roadwork permit"
+      ? "In roadwork"
       : waiting
-        ? "Online, holding a report until a route clears"
-        : route.length
-          ? "Online"
-          : "Online, no route";
+        ? "Waiting to send"
+        : !route.length
+          ? "No path"
+          : taken
+            ? "OK, weak signal"
+            : "OK";
   return (
     <section className="inspector">
       <h2>
-        <span className="mono">{label(id)}</span> {STREETS[b.street]},{" "}
-        {b.side ? "south" : "north"} kerb, bay {b.k + 1}
+        <span className="mono">{label(id)}</span> {STREETS[b.street]} ·{" "}
+        {b.side ? "south" : "north"} · bay {b.k + 1}
       </h2>
       <dl>
-        <dt>Street</dt>
+        <dt>Bay</dt>
         <dd>
           {w.traffic.closed.has(id)
-            ? "Coned off for roadwork"
+            ? "Coned off"
             : taken
               ? "Car parked"
               : "Empty"}
         </dd>
-        <dt>Sign shows</dt>
+        <dt>Sign</dt>
         <dd className={`shown-${shown}`}>
           {shown === "unknown"
             ? "Unknown"
@@ -690,37 +700,30 @@ function Inspector({ live, selected }: { live: Live; selected: Pick }) {
           {rep && (
             <span className="mono dim">
               {" "}
-              · report {Math.round(w.t - rep.stamp)} s old
+              · {Math.round(w.t - rep.stamp)} s ago
             </span>
           )}
         </dd>
         <dt>Sensor</dt>
         <dd>{sensor}</dd>
-        <dt>Radio</dt>
-        <dd>
-          {dead
-            ? "Silent"
-            : taken
-              ? "A parked car sits on this sensor and weakens every link it has"
-              : "Clear"}
-        </dd>
-        <dt>Route</dt>
+        <dt title="The hops this sensor's report takes to a gateway">Path</dt>
         <dd className="mono">
           {dead || route.length < 2 ? "–" : route.map(label).join(" → ")}
         </dd>
-        <dt>Stored spare</dt>
+        <dt title="A second path kept ready, so the sensor can switch at once if the first breaks">
+          Backup
+        </dt>
         <dd className="mono">
           {spare.length > 1
             ? spare.map(label).join(" → ")
             : live.mode === "Reactive"
-              ? "none (Reactive keeps no spare)"
+              ? "None"
               : "–"}
         </dd>
       </dl>
       {live.mode === "Full" && (
         <p className="note">
-          StreetMesh trusts a free bay for {FREE_FRESH} s after its last report,
-          then shows unknown rather than free.
+          No report for {FREE_FRESH} s? The sign says unknown, never free.
         </p>
       )}
       <div className="actions">
@@ -740,7 +743,6 @@ function Inspector({ live, selected }: { live: Live; selected: Pick }) {
           </button>
         )}
       </div>
-      <p className="dim small">Kerb {Math.floor(id / PER_SIDE) + 1} of 6</p>
     </section>
   );
 }

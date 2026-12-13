@@ -389,6 +389,14 @@ export class StreetView {
     );
     const p = this.ray.ray.intersectPlane(this.ground, this.v);
     if (!p) return null;
+    // A bay under the cursor wins, even with a car parked in it: the bay is
+    // what the sign and the network are about. Moving cars come second.
+    for (const b of bays)
+      if (
+        Math.abs(b.x - p.x) < BAY_LEN / 2 &&
+        Math.abs(b.z - p.z) < BAY_DEPTH / 2 + 0.6
+      )
+        return { kind: "bay", id: b.id };
     let best: Pick = null,
       d = 2.6;
     for (const c of baysOnly ? [] : this.cars.drawn) {
@@ -399,14 +407,7 @@ export class StreetView {
         best = { kind: "car", id: c.id };
       }
     }
-    if (best) return best;
-    for (const b of bays)
-      if (
-        Math.abs(b.x - p.x) < BAY_LEN / 2 &&
-        Math.abs(b.z - p.z) < BAY_DEPTH / 2 + 0.6
-      )
-        return { kind: "bay", id: b.id };
-    return null;
+    return best;
   }
 
   /** Screen position of a world point, for HTML labels; null when behind the camera. */

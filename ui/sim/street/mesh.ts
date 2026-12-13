@@ -3,7 +3,9 @@
 // The geometry is stylised (Commercial Street area, Bengaluru), not a survey.
 import type { Mesh, MeshSite } from "../core";
 
-export const STREETS = ["Commercial St", "Dispensary Rd", "Kamaraj Rd"];
+// Named on a New York-style grid: numbered streets one way, avenues across.
+export const STREETS = ["1st St", "2nd St", "3rd St"];
+export const AVENUES = ["1st Ave", "2nd Ave"]; // the cross roads, west and east
 export const STREET_Z = [-26, 0, 26]; // street centre lines
 export const PER_SIDE = 16; // bays per kerb
 export const BAY_LEN = 5.5; // parallel bay length
@@ -53,11 +55,12 @@ export const bayId = (street: number, side: number, k: number) =>
   street * 2 * PER_SIDE + side * PER_SIDE + k;
 
 export function label(id: number) {
-  if (id === GATEWAYS[0]) return "Lamp W";
-  if (id === GATEWAYS[1]) return "Lamp E";
+  // Gateways are the lamp posts on the two avenues.
+  if (id === GATEWAYS[0]) return AVENUES[0];
+  if (id === GATEWAYS[1]) return AVENUES[1];
   const b = bays[id];
-  const initials = ["CS", "DR", "KR"][b.street];
-  return `${initials}-${b.side ? "S" : "N"}${String(b.k + 1).padStart(2, "0")}`;
+  // e.g. "1st N8": 1st St, north kerb, bay 8.
+  return `${["1st", "2nd", "3rd"][b.street]} ${b.side ? "S" : "N"}${b.k + 1}`;
 }
 
 // Radio links. In-ground sensors reach about 12 m: two bays along the kerb and
