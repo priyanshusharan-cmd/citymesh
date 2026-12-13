@@ -534,7 +534,7 @@ export default function App() {
         <section
           className="hm-pop"
           aria-label="Chaos tools"
-          style={{ top: `min(${pop.top}px, calc(100% - 300px))` }}
+          style={{ top: `${pop.railTop}px` }}
         >
           <h2>Chaos tools</h2>
           {CHAOS.map((item) => {

@@ -185,36 +185,47 @@ export class Live {
         lens: "street",
       },
       {
-        at: 14,
+        at: 8,
         caption: `A resurfacing permit is posted for ${label(permit[0])} to ${label(permit[5])}. StreetMesh moves its routes off those sensors before anyone digs.`,
         run: () => this.apply({ kind: "permit", ids: permit }),
         lens: "radio",
       },
       {
-        at: 34,
+        at: 20,
         caption:
           "The crew digs. Six sensors go dark. StreetMesh lets their bays fall to unknown after 30 s; it never keeps calling them free.",
         run: () => this.apply({ kind: "trench", ids: permit }),
         lens: "street",
       },
       {
-        at: 64,
+        at: 40,
         caption: `A cable cut takes out ${label(cut[0])} to ${label(cut[4])} too. Compare the strip: the rival network keeps promising bays that are full.`,
         run: () => this.apply({ kind: "cut", ids: cut }),
         lens: "radio",
       },
       {
-        at: 104,
+        at: 75,
         caption:
           "Repairs done. The sensors report in and the signs fill back up.",
         run: () => this.apply({ kind: "restore", ids: [] }),
         lens: "street",
       },
-      { at: 134, caption: "", run: () => (this.caption = null) },
+      { at: 95, caption: "", run: () => (this.caption = null) },
     ];
     this.scriptStart = this.main.t;
     this.push("you", "You", "Started the judge incident on 1st St");
     this.runScript();
+  }
+  /** Incident progress for the panel: step number and seconds to the next one. */
+  get incidentStep() {
+    if (!this.caption || !this.script.length) return null;
+    const next = this.script[0];
+    if (!next.caption) return null; // the last step only clears the caption
+    return {
+      step: this.caption.index,
+      of: this.caption.index + this.script.filter((s) => s.caption).length,
+      next: Math.max(0, Math.ceil(next.at - (this.main.t - this.scriptStart))),
+    };
   }
   stopIncident() {
     this.script = [];

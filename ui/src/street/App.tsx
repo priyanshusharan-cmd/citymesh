@@ -353,6 +353,12 @@ export function App() {
         )}
         {live.caption && (
           <div className="incident-status" role="status">
+            {live.incidentStep && (
+              <p className="dim small">
+                Step {live.incidentStep.step} of {live.incidentStep.of} · next
+                in {live.incidentStep.next} s
+              </p>
+            )}
             <p>{live.caption.text}</p>
             <button onClick={() => live.stopIncident()}>Stop incident</button>
           </div>
@@ -478,7 +484,8 @@ export function App() {
           className="controls-popover"
           id="street-chaos"
           aria-label="Chaos tools"
-          style={{ top: `min(${popover.top}px, calc(100% - 260px))` }}
+          // Level with the top of the Controls panel, like the other popovers.
+          style={{ top: `${popover.railTop}px` }}
         >
           <h2>Chaos tools</h2>
           {TOOLS.map((item) => {
