@@ -247,14 +247,17 @@
 <text x="60" y="206" font-size="96" font-weight="800" letter-spacing="-3" fill="#1c2a33">City<tspan fill="url(#mesh)">Mesh</tspan></text>
 <text x="64" y="252" font-size="22" font-weight="600" fill="#1c2a33">When sensors fail, the city still knows.</text>
 <text x="64" y="282" font-size="16" fill="#55666f">Leaks and free parking keep getting reported,</text><text x="64" y="304" font-size="16" fill="#55666f">because every sensor already has a way around.</text>
-<rect x="64" y="332" width="196" height="44" rx="12" fill="#ffffff" stroke="#d5dde1"/><rect x="74" y="342" width="24" height="24" rx="6" fill="#0a8fb0"/>
-<path d="M77.5 356.5 l2.6-5.4 a1.6 1.6 0 0 1 1.5-.9 h8.8 a1.6 1.6 0 0 1 1.5 .9 l2.6 5.4 a1.8 1.8 0 0 1 1 1.6 v4.4 h-19 v-4.4 a1.8 1.8 0 0 1 1 -1.6z M81 356.2 h10 l-1.8-3.8 h-6.4z" fill="#ffffff" fill-rule="evenodd"/><circle cx="81" cy="363.5" r="2.1" fill="#ffffff"/><circle cx="91" cy="363.5" r="2.1" fill="#ffffff"/>
-<text x="108" y="352" font-size="14" font-weight="700" fill="#1c2a33">StreetMesh</text><text x="108" y="368" font-size="12" fill="#55666f">parking</text>
-<rect x="272" y="332" width="196" height="44" rx="12" fill="#ffffff" stroke="#d5dde1"/><rect x="282" y="342" width="24" height="24" rx="6" fill="#2f7fd6"/>
-<path d="M294 346 c5 7 7 10 7 13 a7 7 0 0 1 -14 0 c0 -3 2 -6 7 -13z" fill="#ffffff"/>
-<text x="316" y="352" font-size="14" font-weight="700" fill="#1c2a33">HydraMesh</text><text x="316" y="368" font-size="12" fill="#55666f">water pipes</text>
-<text x="64" y="438" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="34" font-weight="700" fill="#0f9e72">0</text><text x="64" y="460" font-size="12.5" fill="#1c2a33">full bays</text><text x="64" y="476" font-size="12.5" fill="#55666f">shown free</text>
-<text x="200" y="438" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="34" font-weight="700" fill="#0f9e72">100%</text><text x="200" y="460" font-size="12.5" fill="#1c2a33">leaks reported</text><text x="200" y="476" font-size="12.5" fill="#55666f">on time</text>
-<text x="336" y="438" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="34" font-weight="700" fill="#0a8fb0">80%</text><text x="336" y="460" font-size="12.5" fill="#1c2a33">sensors heard</text><text x="336" y="476" font-size="12.5" fill="#55666f">with 20% down</text>
-<text x="64" y="512" font-size="11.5" fill="#7a8b93">Simulated in the browser · Team Semantic Error · BMS College of Engineering · Hacker Town 2026</text>
+<rect x="64" y="326" width="208" height="164" rx="14" fill="#ffffff" stroke="#d5dde1"/><rect x="76" y="338" width="26" height="26" rx="7" fill="#0a8fb0"/>
+<path d="M79.5 353.5 l2.6-5.4 a1.6 1.6 0 0 1 1.5-.9 h8.8 a1.6 1.6 0 0 1 1.5 .9 l2.6 5.4 a1.8 1.8 0 0 1 1 1.6 v4.4 h-19 v-4.4 a1.8 1.8 0 0 1 1 -1.6z M83 353.2 h10 l-1.8-3.8 h-6.4z" fill="#ffffff" fill-rule="evenodd"/><circle cx="83" cy="360.5" r="2.1" fill="#ffffff"/><circle cx="93" cy="360.5" r="2.1" fill="#ffffff"/>
+<text x="112" y="349" font-size="15" font-weight="700" fill="#1c2a33">StreetMesh</text><text x="112" y="364" font-size="12" fill="#55666f">parking</text>
+<path d="M76 376 H260" stroke="#e6ecef"/>
+<text x="78" y="412" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="28" font-weight="700" fill="#0f9e72">0</text><text x="78" y="431" font-size="12.5" fill="#55666f">full bays shown free</text>
+<text x="78" y="466" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="28" font-weight="700" fill="#0a8fb0">80%</text><text x="78" y="485" font-size="12.5" fill="#55666f">sensors heard, 20% down</text>
+<rect x="284" y="326" width="208" height="164" rx="14" fill="#ffffff" stroke="#d5dde1"/><rect x="296" y="338" width="26" height="26" rx="7" fill="#2f7fd6"/>
+<path d="M309 342 c5 7 7 10 7 13 a7 7 0 0 1 -14 0 c0 -3 2 -6 7 -13z" fill="#ffffff"/>
+<text x="332" y="349" font-size="15" font-weight="700" fill="#1c2a33">HydraMesh</text><text x="332" y="364" font-size="12" fill="#55666f">water pipes</text>
+<path d="M296 376 H480" stroke="#e6ecef"/>
+<text x="298" y="412" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="28" font-weight="700" fill="#0f9e72">100%</text><text x="298" y="431" font-size="12.5" fill="#55666f">leaks reported on time</text>
+<text x="298" y="466" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="28" font-weight="700" fill="#2f7fd6">1.9 s</text><text x="298" y="485" font-size="12.5" fill="#55666f">to locate a hidden leak</text>
+<text x="64" y="518" font-size="11.5" fill="#7a8b93">Simulated in the browser · Team Semantic Error · BMS College of Engineering · Hacker Town 2026</text>
 </g></svg>
