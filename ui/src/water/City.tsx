@@ -25,7 +25,7 @@ type Props = {
   onPick: (n: number[]) => void;
 };
 type Point = { x: number; y: number };
-const WORLD = 140; // how far the camera's target may wander from the district centre
+const WORLD = 60; // how far the camera's target may wander from the district centre
 const cyan = "#53eafd",
   mint = "#51ffbf",
   amber = "#ffc073",
@@ -37,7 +37,7 @@ export default function CityView(props: Props) {
   useEffect(() => {
     const root = host.current!,
       scene = new T.Scene(),
-      camera = new T.PerspectiveCamera(38, 1, 0.2, 480);
+      camera = new T.PerspectiveCamera(38, 1, 0.2, 170);
     const canvas = document.createElement("canvas"),
       ctx = canvas.getContext("2d")!;
     let gl: T.WebGLRenderer | undefined;
@@ -99,7 +99,7 @@ export default function CityView(props: Props) {
       abort.signal,
       {
         minDist: 10,
-        maxDist: 230,
+        maxDist: 115,
         fling: 40,
         active: () => !latest.current.region,
       },
@@ -161,7 +161,7 @@ export default function CityView(props: Props) {
         : target;
       // First load: settle from a high overview onto the district, like StreetMesh.
       const first = !arrived && !p.reduce;
-      if (first) Object.assign(rig, { r: 210, pitch: 1.2, angle: 0.05 });
+      if (first) Object.assign(rig, { r: 112, pitch: 1.38, angle: 0.05 });
       arrived = true;
       // A lens change (or the first resize) must not cut short a camera move.
       if (keepView) gsap.killTweensOf(rig, "fade,split");
