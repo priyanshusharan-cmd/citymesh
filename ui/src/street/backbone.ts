@@ -369,10 +369,18 @@ export class Backbone {
           ? CUT
           : OK;
       this.networkNodes.setColorAt(i, color);
+      // Failed and cut-off nodes swell so a knockout reads from a city-wide view.
+      const k = color === DEAD ? 4.5 : color === CUT ? 3 : 1;
+      const p = this.pos[i];
+      this.networkNodes.setMatrixAt(
+        i,
+        this.m.makeScale(k, k, k).setPosition(p.x, p.y, p.z),
+      );
       if (i < this.firstSensor) this.units.setColorAt(i, color);
       else this.discs.setColorAt(i - this.firstSensor, color);
     }
     this.networkNodes.instanceColor!.needsUpdate = true;
+    this.networkNodes.instanceMatrix.needsUpdate = true;
     this.units.instanceColor!.needsUpdate = true;
     this.discs.instanceColor!.needsUpdate = true;
     this.dirty = false;
