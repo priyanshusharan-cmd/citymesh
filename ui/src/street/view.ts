@@ -471,7 +471,7 @@ export class StreetView {
       .lerp(DUSK_SKY, warm * 0.55)
       .multiplyScalar(0.45 + 0.55 * this.dim);
     (this.scene.fog as THREE.Fog).color.copy(sky);
-    this.city.setNight(night);
+    this.city.setNight(night, this.reduced ? 0 : now);
     this.props.update(w.t, night);
     for (const pool of this.lampPools)
       (pool.material as THREE.MeshBasicMaterial).opacity = 0.3 * night;

@@ -32,7 +32,7 @@ const CELL_H = 3.3; // one floor, metres
 const CELLS = 4; // the facade texture holds 4×4 window cells, so lit windows vary
 const LOT = 0.5; // gap left between a building and the pavement
 
-export type City = { setNight(night: number): void };
+export type City = { setNight(night: number, time: number): void };
 
 type Row = {
   z0: number;
@@ -551,6 +551,45 @@ export function buildCity(scene: THREE.Scene): City {
     mesh.receiveShadow = true;
     scene.add(mesh);
   };
+  const windowTime = { value: 0 };
+  const animateWindows = (material: THREE.MeshStandardMaterial) => {
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.windowTime = windowTime;
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          "#include <common>",
+          "#include <common>\nattribute float facadeSeed;\nvarying float vFacadeSeed;",
+        )
+        .replace(
+          "#include <uv_vertex>",
+          "#include <uv_vertex>\nvFacadeSeed = facadeSeed;",
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <common>",
+          `#include <common>
+        uniform float windowTime;
+        varying float vFacadeSeed;
+        float windowHash(vec2 key) {
+          return fract(sin(dot(key, vec2(12.9898, 78.233))) * 43758.5453);
+        }`,
+        )
+        .replace(
+          "#include <emissivemap_fragment>",
+          `#include <emissivemap_fragment>
+        #ifdef USE_EMISSIVEMAP
+          vec2 cell = floor(vEmissiveMapUv * ${CELLS}.0);
+          vec2 key = cell + vec2(vFacadeSeed * 3.0, vFacadeSeed * 7.0);
+          if (windowHash(key) < 0.18) {
+            float phase = windowHash(key.yx + 13.0);
+            float interval = 8.0 + 18.0 * phase;
+            float tick = floor(windowTime / interval + phase);
+            totalEmissiveRadiance *= step(0.35, windowHash(key + vec2(7.0, tick + 5.0)));
+          }
+        #endif`,
+        );
+    };
+  };
   const windows = new THREE.MeshStandardMaterial({
     map: tex.day,
     vertexColors: true,
@@ -563,6 +602,7 @@ export function buildCity(scene: THREE.Scene): City {
     emissiveMap: tex.lit,
     emissiveIntensity: 0,
   });
+  animateWindows(windows);
   add(facades, windows);
   const towerGlass = new THREE.MeshStandardMaterial({
     map: tex.glass,
@@ -573,6 +613,7 @@ export function buildCity(scene: THREE.Scene): City {
     emissiveMap: tex.lit,
     emissiveIntensity: 0,
   });
+  animateWindows(towerGlass);
   add(glassFacades, towerGlass);
   add(
     boards,
@@ -739,7 +780,8 @@ export function buildCity(scene: THREE.Scene): City {
   scene.add(trunk, crown, palmTrunk, palmTop, bushMesh, flowerMesh);
 
   return {
-    setNight(night) {
+    setNight(night, time) {
+      windowTime.value = time;
       windows.emissiveIntensity = 1.6 * night;
       towerGlass.emissiveIntensity = 1.3 * night;
       shopMat.emissiveIntensity = 0.08 + 0.4 * night;
@@ -781,6 +823,11 @@ function building(
   seed: number,
 ) {
   const g = new THREE.BoxGeometry(w, h, d).translate(x, h / 2, z);
+  // Give each wall its own window pattern even when facades share a texture.
+  const seeds = new Float32Array(24);
+  for (let face = 0; face < 6; face++)
+    seeds.fill(seed * 6 + face, face * 4, face * 4 + 4);
+  g.setAttribute("facadeSeed", new THREE.BufferAttribute(seeds, 1));
   const uv = g.getAttribute("uv") as THREE.BufferAttribute;
   // Start each building on a different column of the texture, so lit windows differ.
   const shift = Math.floor(noise(25, seed) * CELLS);
