@@ -736,7 +736,12 @@ function Inspector({ live, selected }: { live: Live; selected: Pick }) {
             disabled={!w.traffic.free(id)}
             onClick={() => live.sendCar(id)}
           >
-            Send a car
+            {/* Say why the button is off: a car already heading here, or roadwork. */}
+            {w.traffic.closed.has(id)
+              ? "Bay closed"
+              : w.traffic.reserved[id] !== null
+                ? "Car on its way"
+                : "Send a car"}
           </button>
         )}
       </div>
