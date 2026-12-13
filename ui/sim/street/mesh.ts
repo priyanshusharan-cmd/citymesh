@@ -55,12 +55,12 @@ export const bayId = (street: number, side: number, k: number) =>
   street * 2 * PER_SIDE + side * PER_SIDE + k;
 
 export function label(id: number) {
-  // Gateways are the lamp posts on the two avenues.
-  if (id === GATEWAYS[0]) return AVENUES[0];
-  if (id === GATEWAYS[1]) return AVENUES[1];
+  // Gateways: the lamp posts on 1st Ave (GW1) and 2nd Ave (GW2).
+  if (id === GATEWAYS[0]) return "GW1";
+  if (id === GATEWAYS[1]) return "GW2";
   const b = bays[id];
-  // e.g. "1st N8": 1st St, north kerb, bay 8.
-  return `${["1st", "2nd", "3rd"][b.street]} ${b.side ? "S" : "N"}${b.k + 1}`;
+  // Compact sensor ID, e.g. "3N04": 3rd St, north kerb, bay 4.
+  return `${b.street + 1}${b.side ? "S" : "N"}${String(b.k + 1).padStart(2, "0")}`;
 }
 
 // Radio links. In-ground sensors reach about 12 m: two bays along the kerb and

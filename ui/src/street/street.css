@@ -957,3 +957,8 @@ input {
 .metric-name .info:focus-visible {
   color: var(--text);
 }
+
+/* Popover titles centred, like the Controls heading. */
+.controls-popover > h2 {
+  text-align: center;
+}

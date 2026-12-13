@@ -132,10 +132,10 @@ test("cars park and leave on their own, and the network sees it", () => {
 test("scenario object matches the contract shape", () => {
   assert.equal(street.id, "street");
   assert.equal(street.deadline, 30);
-  assert.equal(street.label(GATEWAYS[0]), "1st Ave");
+  assert.equal(street.label(GATEWAYS[0]), "GW1");
   assert.equal(
     street.label(7),
-    "1st N8",
+    "1N08",
     "bays are numbered from 1 along the kerb",
   );
   const s = stats(run.frames.at(-1)!);

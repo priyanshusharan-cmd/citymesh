@@ -61,7 +61,7 @@ const KIND: Record<string, string> = {
   Note: "Note",
 };
 const KERB_NAME = (z: number) =>
-  `${STREETS[Math.floor(z / 2)]} · ${z % 2 ? "south" : "north"}`;
+  `${STREETS[Math.floor(z / 2)]}, ${z % 2 ? "south" : "north"} side`;
 const clock = (h: number) =>
   `${String(Math.floor(h) % 24).padStart(2, "0")}:${String(Math.floor((h % 1) * 60)).padStart(2, "0")}`;
 const mmss = (s: number) =>
@@ -173,7 +173,7 @@ export function App() {
                   zone,
                   live.main.t,
                 );
-                return `${KERB_NAME(zone)} · ${free} free${unknown ? ` · ${unknown} unknown` : ""}`;
+                return `${KERB_NAME(zone)} · ${free} available${unknown ? ` · ${unknown} unknown` : ""}`;
               })()
             : h?.kind === "car"
               ? `Car ${h.id}`
@@ -432,7 +432,7 @@ export function App() {
               const { free, unknown } = w.belief.kerb(zone, w.t);
               return (
                 <p className="kerb-summary">
-                  {KERB_NAME(zone)} · {free} free
+                  {KERB_NAME(zone)} · {free} available
                   {unknown ? ` · ${unknown} unknown` : ""}
                 </p>
               );
@@ -665,38 +665,34 @@ function Inspector({ live, selected }: { live: Live; selected: Pick }) {
   const spare = w.backup(id);
   const waiting = w.queued().includes(id);
   const sensor = dead
-    ? "Broken"
+    ? "Offline"
     : w.permits.has(id)
-      ? "In roadwork"
+      ? "Roadwork zone"
       : waiting
-        ? "Waiting to send"
+        ? "Queued"
         : !route.length
-          ? "No path"
+          ? "No route"
           : taken
-            ? "OK, weak signal"
-            : "OK";
+            ? "Online · weak signal"
+            : "Online";
   return (
     <section className="inspector">
       <h2>
-        <span className="mono">{label(id)}</span> {STREETS[b.street]} ·{" "}
-        {b.side ? "south" : "north"} · bay {b.k + 1}
+        <span className="mono">{label(id)}</span> {STREETS[b.street]},{" "}
+        {b.side ? "south" : "north"} side, bay {b.k + 1}
       </h2>
       <dl>
-        <dt>Bay</dt>
+        <dt>Occupancy</dt>
         <dd>
-          {w.traffic.closed.has(id)
-            ? "Coned off"
-            : taken
-              ? "Car parked"
-              : "Empty"}
+          {w.traffic.closed.has(id) ? "Closed" : taken ? "Occupied" : "Vacant"}
         </dd>
-        <dt>Sign</dt>
+        <dt>Display</dt>
         <dd className={`shown-${shown}`}>
           {shown === "unknown"
             ? "Unknown"
             : shown === "free"
-              ? "Free"
-              : "Taken"}
+              ? "Available"
+              : "Occupied"}
           {rep && (
             <span className="mono dim">
               {" "}
@@ -704,9 +700,9 @@ function Inspector({ live, selected }: { live: Live; selected: Pick }) {
             </span>
           )}
         </dd>
-        <dt>Sensor</dt>
+        <dt>Status</dt>
         <dd>{sensor}</dd>
-        <dt title="The hops this sensor's report takes to a gateway">Path</dt>
+        <dt title="The hops this sensor's report takes to a gateway">Route</dt>
         <dd className="mono">
           {dead || route.length < 2 ? "–" : route.map(label).join(" → ")}
         </dd>
@@ -723,7 +719,8 @@ function Inspector({ live, selected }: { live: Live; selected: Pick }) {
       </dl>
       {live.mode === "Full" && (
         <p className="note">
-          No report for {FREE_FRESH} s? The sign says unknown, never free.
+          Without a report for {FREE_FRESH} s, the display shows Unknown, never
+          Available.
         </p>
       )}
       <div className="actions">
