@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="56" viewBox="0 0 1280 56" role="img" aria-label="A street divider: traffic driving past parking bays with their sensors.">
+  <defs>
+    <symbol id="c" viewBox="0 0 40 18" overflow="visible">
+      <rect width="40" height="18" rx="5" fill="currentColor"/>
+      <rect x="24" y="2.5" width="8" height="13" rx="2" fill="#1b2730" opacity="0.8"/>
+      <rect x="6" y="3" width="5" height="12" rx="2" fill="#1b2730" opacity="0.7"/>
+    </symbol>
+  </defs>
+  <rect width="1280" height="56" rx="10" fill="#40464e"/>
+  <rect y="0" width="1280" height="5" fill="#cbc5b6"/><rect y="51" width="1280" height="5" fill="#cbc5b6"/>
+  <g fill="#f4f4f0" opacity="0.9">
+    <rect x="0" y="27" width="28" height="3"/><rect x="56" y="27" width="28" height="3"/><rect x="112" y="27" width="28" height="3"/><rect x="168" y="27" width="28" height="3"/>
+    <rect x="224" y="27" width="28" height="3"/><rect x="280" y="27" width="28" height="3"/><rect x="336" y="27" width="28" height="3"/><rect x="392" y="27" width="28" height="3"/>
+    <rect x="448" y="27" width="28" height="3"/><rect x="504" y="27" width="28" height="3"/><rect x="560" y="27" width="28" height="3"/><rect x="616" y="27" width="28" height="3"/>
+    <rect x="672" y="27" width="28" height="3"/><rect x="728" y="27" width="28" height="3"/><rect x="784" y="27" width="28" height="3"/><rect x="840" y="27" width="28" height="3"/>
+    <rect x="896" y="27" width="28" height="3"/><rect x="952" y="27" width="28" height="3"/><rect x="1008" y="27" width="28" height="3"/><rect x="1064" y="27" width="28" height="3"/>
+    <rect x="1120" y="27" width="28" height="3"/><rect x="1176" y="27" width="28" height="3"/><rect x="1232" y="27" width="28" height="3"/>
+  </g>
+  <g fill="#2fd4f0">
+    <circle cx="140" cy="15" r="3"/><circle cx="420" cy="15" r="3"/><circle cx="700" cy="15" r="3"/><circle cx="980" cy="15" r="3"/>
+    <circle cx="280" cy="42" r="3"/><circle cx="560" cy="42" r="3"/><circle cx="840" cy="42" r="3"/><circle cx="1120" cy="42" r="3"/>
+    <animate attributeName="opacity" values="1;0.45;1" dur="2.4s" repeatCount="indefinite"/>
+  </g>
+  <use href="#c" width="40" height="18" color="#f2c21b"><animateMotion dur="9s" repeatCount="indefinite" path="M-60 33 H1340"/></use>
+  <use href="#c" width="40" height="18" color="#e9ecee"><animateMotion dur="7s" begin="-3s" repeatCount="indefinite" path="M-60 33 H1340"/></use>
+  <g transform="translate(1280 0) scale(-1 1)">
+    <use href="#c" width="40" height="18" color="#b8322b"><animateMotion dur="8s" begin="-2s" repeatCount="indefinite" path="M-60 6 H1340"/></use>
+    <use href="#c" width="40" height="18" color="#2e5fa8"><animateMotion dur="10s" begin="-6s" repeatCount="indefinite" path="M-60 6 H1340"/></use>
+  </g>
+</svg>

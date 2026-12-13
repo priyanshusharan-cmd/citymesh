@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="380" viewBox="0 0 1280 380" role="img" aria-label="StreetMesh Network view: a bay sensor's report hops along the kerb to the lamp-post gateway. A sensor on the route breaks; the report switches to its stored backup path across the road and still arrives.">
+  <defs>
+    <symbol id="car" viewBox="0 0 52 24" overflow="visible">
+      <rect x="0" y="1" width="52" height="22" rx="6.5" fill="currentColor" opacity="0.55"/>
+      <rect x="31" y="3.5" width="11" height="17" rx="3" fill="#1b2730" opacity="0.5"/>
+    </symbol>
+    <path id="main" d="M240 112 L400 112 L560 112 L720 112 L880 112 L1040 112 L1150 70"/>
+    <path id="spare" d="M240 112 L320 268 L480 268 L640 268 L800 268 L960 268 L1040 112 L1150 70"/>
+  </defs>
+  <rect width="1280" height="380" rx="16" fill="#d8d3c5"/>
+  <rect x="0" y="40" width="1280" height="30" fill="#cbc5b6"/>
+  <rect x="0" y="310" width="1280" height="30" fill="#cbc5b6"/>
+  <rect x="0" y="70" width="1280" height="240" fill="#40464e"/>
+  <g fill="#f4f4f0" opacity="0.85">
+    <rect x="20" y="188" width="40" height="4"/><rect x="100" y="188" width="40" height="4"/><rect x="180" y="188" width="40" height="4"/><rect x="260" y="188" width="40" height="4"/>
+    <rect x="340" y="188" width="40" height="4"/><rect x="420" y="188" width="40" height="4"/><rect x="500" y="188" width="40" height="4"/><rect x="580" y="188" width="40" height="4"/>
+    <rect x="660" y="188" width="40" height="4"/><rect x="740" y="188" width="40" height="4"/><rect x="820" y="188" width="40" height="4"/><rect x="900" y="188" width="40" height="4"/>
+    <rect x="980" y="188" width="40" height="4"/><rect x="1060" y="188" width="40" height="4"/><rect x="1140" y="188" width="40" height="4"/><rect x="1220" y="188" width="40" height="4"/>
+  </g>
+  <g stroke="#f4f4f0" stroke-width="2" opacity="0.7">
+    <path d="M160 72 V152 M320 72 V152 M480 72 V152 M640 72 V152 M800 72 V152 M960 72 V152 M1120 72 V152 M160 152 H1120"/>
+    <path d="M160 228 V308 M320 228 V308 M480 228 V308 M640 228 V308 M800 228 V308 M960 228 V308 M1120 228 V308 M160 228 H1120"/>
+  </g>
+  <!-- parked cars, dimmed as in the Network view -->
+  <g>
+    <use href="#car" x="374" y="100" width="52" height="24" color="#b8322b"/><use href="#car" x="694" y="100" width="52" height="24" color="#2e5fa8"/>
+    <use href="#car" x="854" y="100" width="52" height="24" color="#e9ecee"/><use href="#car" x="454" y="256" width="52" height="24" color="#2a2d31"/>
+    <use href="#car" x="774" y="256" width="52" height="24" color="#f2c21b"/><use href="#car" x="934" y="256" width="52" height="24" color="#a9b0b6"/>
+  </g>
+  <!-- radio links (faint) -->
+  <g stroke="#55666f" stroke-opacity="0.45" stroke-width="1.2" fill="none">
+    <path d="M240 112 H1040 M320 268 H960 M240 112 L320 268 M560 112 L480 268 M720 112 L800 268 M1040 112 L960 268 M1040 112 L1150 70"/>
+  </g>
+  <!-- main route, dims when 3N10 fails -->
+  <use href="#main" fill="none" stroke="#0a8fb0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <animate attributeName="stroke-opacity" values="1;1;0.15;0.15;1" keyTimes="0;0.36;0.4;0.94;1" dur="10s" repeatCount="indefinite"/>
+  </use>
+  <!-- backup route, lights up after the failure -->
+  <use href="#spare" fill="none" stroke="#d98a00" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="12 8" opacity="0">
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.4;0.45;0.94;1" dur="10s" repeatCount="indefinite"/>
+    <animate attributeName="stroke-dashoffset" from="0" to="-80" dur="1.3s" repeatCount="indefinite"/>
+  </use>
+  <!-- sensors -->
+  <g fill="#0a8fb0" stroke="#ffffff" stroke-width="2">
+    <circle cx="240" cy="112" r="7"/><circle cx="400" cy="112" r="6"/><circle cx="720" cy="112" r="6"/><circle cx="880" cy="112" r="6"/><circle cx="1040" cy="112" r="6"/>
+    <circle cx="320" cy="268" r="6"/><circle cx="480" cy="268" r="6"/><circle cx="640" cy="268" r="6"/><circle cx="800" cy="268" r="6"/><circle cx="960" cy="268" r="6"/>
+  </g>
+  <circle cx="560" cy="112" r="7" fill="#0a8fb0" stroke="#ffffff" stroke-width="2">
+    <animate attributeName="fill" values="#0a8fb0;#0a8fb0;#d63d48;#d63d48;#0a8fb0" keyTimes="0;0.36;0.37;0.94;1" dur="10s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="560" cy="112" r="8" fill="none" stroke="#d63d48" stroke-width="3" opacity="0">
+    <animate attributeName="r" values="8;30" dur="1.2s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0;0;0.9;0.9;0" keyTimes="0;0.36;0.37;0.92;1" dur="10s" repeatCount="indefinite"/>
+  </circle>
+  <!-- gateway -->
+  <circle cx="1150" cy="70" r="20" fill="#0f9e72" opacity="0.3"><animate attributeName="r" values="14;26;14" dur="2.2s" repeatCount="indefinite"/></circle>
+  <circle cx="1150" cy="70" r="9" fill="#1f2a30"/><circle cx="1150" cy="70" r="5" fill="#0f9e72"/>
+  <!-- packets -->
+  <circle r="9" fill="#ffffff" stroke="#0a8fb0" stroke-width="4">
+    <animateMotion dur="10s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.3;1" calcMode="linear"><mpath href="#main"/></animateMotion>
+    <animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.3;0.31;1" dur="10s" repeatCount="indefinite"/>
+  </circle>
+  <circle r="9" fill="#ffffff" stroke="#d98a00" stroke-width="4" opacity="0">
+    <animateMotion dur="10s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;0.47;0.85;1" calcMode="linear"><mpath href="#spare"/></animateMotion>
+    <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.46;0.47;0.85;0.86;1" dur="10s" repeatCount="indefinite"/>
+  </circle>
+  <!-- labels in the app's map-label style -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">
+    <rect x="200" y="132" width="80" height="22" rx="4" fill="#ffffff" opacity="0.9" stroke="#d5dde1"/><text x="240" y="148" fill="#0a7f9c" text-anchor="middle">3N06</text>
+    <rect x="1105" y="22" width="90" height="22" rx="4" fill="#ffffff" opacity="0.9" stroke="#d5dde1"/><text x="1150" y="38" fill="#0f9e72" text-anchor="middle">GW2</text>
+    <g opacity="0"><rect x="505" y="76" width="110" height="22" rx="4" fill="#2a0d12"/><text x="560" y="92" fill="#c2323d" text-anchor="middle">3N10 down</text>
+      <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.37;0.4;0.9;0.94" dur="10s" repeatCount="indefinite"/></g>
+    <g opacity="0"><rect x="560" y="284" width="200" height="22" rx="4" fill="#2b1d07"/><text x="660" y="300" fill="#b86e00" text-anchor="middle">stored backup, no search</text>
+      <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.45;0.48;0.9;0.94" dur="10s" repeatCount="indefinite"/></g>
+  </g>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif">
+    <rect x="20" y="350" width="560" height="22" rx="6" fill="#ffffff" opacity="0.9" stroke="#d5dde1"/>
+    <circle cx="36" cy="361" r="5" fill="#0a8fb0"/><text x="48" y="366" fill="#1c2a33" font-size="13">route</text>
+    <circle cx="108" cy="361" r="5" fill="#d98a00"/><text x="120" y="366" fill="#1c2a33" font-size="13">backup on the other kerb</text>
+    <circle cx="296" cy="361" r="5" fill="#d63d48"/><text x="308" y="366" fill="#1c2a33" font-size="13">broken</text>
+    <circle cx="372" cy="361" r="5" fill="#0f9e72"/><text x="384" y="366" fill="#1c2a33" font-size="13">lamp-post gateway</text>
+  </g>
+</svg>

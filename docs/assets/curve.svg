@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="340" viewBox="0 0 1280 340" role="img" aria-label="The District experiment chart: as the knockout slider moves from 0 to 50 percent of the 527-sensor city network, the share of sensors still heard stays higher with healing (green) than with fixed routes (red dashed). At 20 percent failed: 80 percent versus 49 percent; at 50 percent: 41 versus 11.">
+  <rect width="1280" height="340" rx="16" fill="#f7f9fa"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif">
+    <!-- left: the panel controls -->
+    <text x="40" y="52" fill="#1c2a33" font-size="18" font-weight="700">District experiment</text>
+    <text x="40" y="80" fill="#55666f" font-size="13">Citywide reachability across 527 parking sensors</text>
+    <text x="40" y="122" fill="#1c2a33" font-size="15">Knock out a share of the city mesh</text>
+    <rect x="40" y="140" width="380" height="8" rx="4" fill="#e3e8eb"/>
+    <rect x="40" y="140" width="0" height="8" rx="4" fill="#8a9aa2">
+      <animate attributeName="width" values="0;0;152;152;380;380;0" keyTimes="0;0.08;0.35;0.5;0.8;0.95;1" dur="12s" repeatCount="indefinite"/>
+    </rect>
+    <circle cx="40" cy="144" r="11" fill="#ffffff" stroke="#8a9aa2" stroke-width="2">
+      <animate attributeName="cx" values="40;40;192;192;420;420;40" keyTimes="0;0.08;0.35;0.5;0.8;0.95;1" dur="12s" repeatCount="indefinite"/>
+    </circle>
+    <!-- read-out swaps at the three checkpoints -->
+    <g font-size="40" font-weight="700" fill="#0f9e72">
+      <text x="40" y="214">100%<animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.2;0.21;0.97;1" dur="12s" repeatCount="indefinite"/></text>
+      <text x="40" y="214" opacity="0">80%<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.34;0.35;0.6;0.61;1" dur="12s" repeatCount="indefinite"/></text>
+      <text x="40" y="214" opacity="0">41%<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.79;0.8;0.96;0.97;1" dur="12s" repeatCount="indefinite"/></text>
+    </g>
+    <text x="40" y="244" fill="#55666f" font-size="14">of sensors still heard with healing</text>
+    <g font-size="14" fill="#c2323d">
+      <text x="40" y="282" opacity="0">fixed routes at 20% failed: 49%<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.34;0.35;0.6;0.61;1" dur="12s" repeatCount="indefinite"/></text>
+      <text x="40" y="282" opacity="0">fixed routes at 50% failed: 11%<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.79;0.8;0.96;0.97;1" dur="12s" repeatCount="indefinite"/></text>
+    </g>
+    <text x="40" y="316" fill="#7a8b93" font-size="12">Healing recomputes routes around failures; fixed routes keep day-one paths. Measured by the app, not drawn.</text>
+
+    <!-- right: the chart -->
+    <g transform="translate(520 40)">
+      <rect width="720" height="260" rx="10" fill="#ffffff" stroke="#d5dde1"/>
+      <g stroke="#e6ecef"><path d="M60 40 H690 M60 115 H690 M60 190 H690"/></g>
+      <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" fill="#7a8b93">
+        <text x="50" y="44" text-anchor="end">100</text><text x="50" y="119" text-anchor="end">50</text><text x="50" y="194" text-anchor="end">0</text>
+        <text x="60" y="218">0%</text><text x="375" y="218" text-anchor="middle">25%</text><text x="690" y="218" text-anchor="end">50% of nodes failed</text>
+      </g>
+      <!-- healing: 0→100, 20→79, 50→46 (the app's measured curve) -->
+      <path d="M60 40.0 L123 47.4 L186 54.9 L249 62.2 L312 69.7 L375 77.3 L438 84.6 L501 93.7 L564 100.9 L627 116.3 L690 128.9" fill="none" stroke="#0f9e72" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="680" stroke-dashoffset="680">
+        <animate attributeName="stroke-dashoffset" values="680;680;0;0;680" keyTimes="0;0.06;0.8;0.96;1" dur="12s" repeatCount="indefinite"/>
+      </path>
+      <path d="M60 40.0 L123 62.4 L186 81.4 L249 103.5 L312 117.0 L375 127.3 L438 138.8 L501 150.4 L564 159.7 L627 168.5 L690 173.6" fill="none" stroke="#d63d48" stroke-width="3" stroke-dasharray="8 7" opacity="0.9"/>
+      <rect x="60" y="0" width="630" height="200" fill="#ffffff">
+        <animate attributeName="x" values="60;60;690;690;60" keyTimes="0;0.06;0.8;0.96;1" dur="12s" repeatCount="indefinite"/>
+      </rect>
+      <!-- moving marker on the healing curve -->
+      <line x1="60" y1="30" x2="60" y2="200" stroke="#55666f" stroke-opacity="0.45" stroke-dasharray="3 4">
+        <animate attributeName="x1" values="60;60;312;312;690;690;60" keyTimes="0;0.08;0.35;0.5;0.8;0.95;1" dur="12s" repeatCount="indefinite"/>
+        <animate attributeName="x2" values="60;60;312;312;690;690;60" keyTimes="0;0.08;0.35;0.5;0.8;0.95;1" dur="12s" repeatCount="indefinite"/>
+      </line>
+      <circle r="6" fill="#0f9e72" cx="60" cy="40">
+        <animate attributeName="cx" values="60;60;312;312;690;690;60" keyTimes="0;0.08;0.35;0.5;0.8;0.95;1" dur="12s" repeatCount="indefinite"/>
+        <animate attributeName="cy" values="40;40;69.7;69.7;128.9;128.9;40" keyTimes="0;0.08;0.35;0.5;0.8;0.95;1" dur="12s" repeatCount="indefinite"/>
+      </circle>
+      <g font-size="13"><path d="M70 244 H94" stroke="#0f9e72" stroke-width="3"/><text x="102" y="249" fill="#1c2a33">With healing</text>
+        <path d="M210 244 H234" stroke="#d63d48" stroke-width="3" stroke-dasharray="6 5"/><text x="242" y="249" fill="#1c2a33">Fixed routes</text></g>
+    </g>
+  </g>
+</svg>
