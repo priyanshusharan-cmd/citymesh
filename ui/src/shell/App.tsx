@@ -564,13 +564,15 @@ export default function App() {
                   disabled={busy}
                   onClick={() => {
                     choose("Inspect");
-                    act("restore", [
+                    const broken = [
                       ...new Set([
                         ...frame.down,
                         ...frame.fading,
                         ...frame.permits,
                       ]),
-                    ]);
+                    ];
+                    // Nothing to repair: don't add an empty step to the timeline.
+                    if (broken.length) act("restore", broken);
                   }}
                 >
                   All

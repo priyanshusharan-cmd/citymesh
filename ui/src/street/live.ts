@@ -1,7 +1,7 @@
 // The live street: two copies of the same street (same seed, same events), one
 // run by the strategy on screen and one by its rival, stepped together so the
 // metric strip can compare them second by second.
-import { StreetWorld, STEP, DEADLINE } from "../../sim/street/world";
+import { StreetWorld, STEP, DEADLINE, demand } from "../../sim/street/world";
 import { bays, label, PER_SIDE, SENSORS } from "../../sim/street/mesh";
 import type { Action, Strategy } from "../../sim/core";
 import type { Lens } from "./view";
@@ -13,6 +13,9 @@ export const NAMES: Record<Strategy, string> = {
   Full: "StreetMesh",
 };
 const rival = (m: Strategy): Strategy => (m === "Full" ? "Reactive" : "Full");
+
+const hhmm = (h: number) =>
+  `${String(Math.floor(h) % 24).padStart(2, "0")}:${String(Math.floor((h % 1) * 60)).padStart(2, "0")}`;
 
 export type Metrics = {
   right: number; // % of bays whose sign state equals the street
@@ -99,6 +102,12 @@ export class Live {
       this.bytesLog = { main: this.bytesLog.other, other: this.bytesLog.main };
       return;
     }
+    // Leaving StreetMesh for a middle strategy: StreetMesh becomes the rival,
+    // so move its run across rather than rebuilding it from the other's state.
+    if (rival(m) === this.main.mode) {
+      [this.main, this.other] = [this.other, this.main];
+      this.bytesLog = { main: this.bytesLog.other, other: this.bytesLog.main };
+    }
     this.main.switchTo(m);
     this.other.switchTo(rival(m));
   }
@@ -159,18 +168,18 @@ export class Live {
 
   // ---------- the judge incident ----------
   playIncident() {
-    const n = (k: number) => k; // Commercial St north kerb bays 0..15
-    const s = (k: number) => PER_SIDE + k; // Commercial St south kerb
+    const n = (k: number) => k; // 1st St north kerb bays 0..15
+    const s = (k: number) => PER_SIDE + k; // 1st St south kerb
     const permit = [4, 5, 6, 7, 8, 9].map(n);
     const cut = [8, 9, 10, 11, 12].map(s);
     this.repair();
     this.script = [
       {
         at: 0,
-        caption:
-          "19:30, evening peak. Nine in ten bays are taken, and every parked car sits on top of its own sensor's radio.",
+        // Runs at whatever time the user is on: the clock holds still so the
+        // incident plays against today's traffic, not a jump to the evening.
+        caption: `${hhmm(this.main.hour)}: ${Math.round(100 * demand(this.main.hour))}% of bays are wanted right now, and every parked car sits on top of its own sensor's radio.`,
         run: () => {
-          this.setHour(19.5);
           this.dayRun = false;
         },
         lens: "street",
