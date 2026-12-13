@@ -85,7 +85,6 @@ export function App() {
   const liveRef = useRef<Live>(null);
   const viewRef = useRef<StreetView>(null);
   const tipRef = useRef<HTMLDivElement>(null);
-  const selectionRef = useRef<HTMLDivElement>(null);
   const [, setTick] = useState(0);
   const [tool, setTool] = useState<Tool>("inspect");
   const [popover, setPopover] = useState<{
@@ -230,11 +229,6 @@ export function App() {
   useEffect(() => {
     if (viewRef.current) viewRef.current.lens = lens;
   }, [lens]);
-
-  useEffect(() => {
-    if (selected && toolRef.current === "inspect")
-      selectionRef.current?.scrollIntoView({ block: "nearest" });
-  }, [selected]);
 
   function select(p: Pick) {
     setSelected(p);
@@ -414,45 +408,55 @@ export function App() {
                 ? null
                 : {
                     kind: "events",
-                    top: event.currentTarget.getBoundingClientRect().top,
+                    top: event.currentTarget.getBoundingClientRect().bottom,
                   },
             );
           }}
         >
           Recent events
         </button>
-        {selected && (
-          <div className="selection" ref={selectionRef}>
-            <button onClick={() => select(null)}>Close details</button>
-            {selected.kind === "bay" &&
-              (() => {
-                const zone = Math.floor(selected.id / PER_SIDE);
-                const { free, unknown } = w.belief.kerb(zone, w.t);
-                return (
-                  <p className="kerb-summary">
-                    {KERB_NAME(zone)} · {free} reported free
-                    {unknown ? ` · ${unknown} unknown` : ""}
-                  </p>
-                );
-              })()}
-            <Inspector live={live} selected={selected} />
-          </div>
-        )}
       </section>
+
+      {selected && !popover && (
+        <section className="controls-popover details" aria-label="Details">
+          <h2>Details</h2>
+          {selected.kind === "bay" &&
+            (() => {
+              const zone = Math.floor(selected.id / PER_SIDE);
+              const { free, unknown } = w.belief.kerb(zone, w.t);
+              return (
+                <p className="kerb-summary">
+                  {KERB_NAME(zone)} · {free} reported free
+                  {unknown ? ` · ${unknown} unknown` : ""}
+                </p>
+              );
+            })()}
+          <Inspector live={live} selected={selected} />
+          <button className="close" onClick={() => select(null)}>
+            Close details
+          </button>
+        </section>
+      )}
 
       {eventsOpen && (
         <section
           className="controls-popover feed"
           id="street-events"
           aria-label="Recent events"
-          style={{ top: `min(${popover.top}px, calc(100% - 260px))` }}
+          // Bottom-aligned with its button, so a long list grows upward and
+          // scrolls instead of running off the screen.
+          style={{
+            top: "auto",
+            bottom: `calc(100% - ${popover.top}px)`,
+            maxHeight: `${popover.top - 76}px`,
+          }}
         >
           <h2>Recent events</h2>
           {live.feed.length === 0 ? (
             <p className="empty">Nothing yet.</p>
           ) : (
             <ol>
-              {live.feed.slice(0, 6).map((e) => (
+              {live.feed.slice(0, 20).map((e) => (
                 <li key={e.id} className={`tone-${e.tone}`}>
                   <i aria-hidden="true" />
                   <b>{KIND[e.kind] ?? e.kind}</b>

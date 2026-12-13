@@ -921,3 +921,21 @@ input {
   justify-content: center;
   padding: 7px 12px;
 }
+
+/* Selection details sit beside the panel, level with its top. */
+.controls-popover.details {
+  top: 66px;
+  display: block;
+}
+.controls-popover.details .inspector,
+.controls-popover.details .kerb-summary {
+  padding-inline: 0;
+}
+.controls-popover.details .inspector dl {
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+.controls-popover.details .close {
+  width: 100%;
+  justify-content: center;
+  margin-top: 8px;
+}
