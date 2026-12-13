@@ -2,6 +2,13 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-13 11:30: Repair node gets an All button; asked HydraMesh for simpler controls
+Done:        Chaos → Repair node row has an "All" button that repairs every broken sensor and pole and resets
+             the district knockout slider (commit 6bc6e8e).
+Requests to the other side: simplify the HydraMesh controls to match StreetMesh's single Controls panel and
+             Chaos popover; full proposal in docs/HANDOFF.md (2026-12-13).
+Contract:    no change
+
 ## 2026-12-13 04:00: city-wide self-healing mesh with a live resilience curve; simpler UI
 Done:        backbone.ts is now a real graph: 527 bay sensors, pole units, 3 uplinks. Fewest-hop routes
              are recomputed when nodes fail (healing); re-routed links flash green, cut-off sensors go
