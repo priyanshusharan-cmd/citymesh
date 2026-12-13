@@ -1,8 +1,7 @@
-
-
-https://github.com/user-attachments/assets/c1d67173-23bd-4739-854c-f26699f61311
-
 <div align="center">
+
+<h1>City Mesh</h1>
+<p>Self-healing sensor networks for water and parking.</p>
 
 <img src="docs/assets/street.svg" alt="City Mesh: a taxi parks, its bay sensor reports hop by hop to the lamp-post gateway, and the sign updates" width="100%">
 
@@ -13,25 +12,21 @@ https://github.com/user-attachments/assets/c1d67173-23bd-4739-854c-f26699f61311
 ![Offline](https://img.shields.io/badge/Runs-fully%20offline-ffb454?style=for-the-badge&labelColor=050c15)
 ![Tests](https://img.shields.io/badge/tests-23%20passing-3de6ad?style=for-the-badge&labelColor=050c15)
 
-**[Watch the demo](#-demo)** · **[User manual](docs/USER_MANUAL.md)** · **[Run it](#-run-it-in-2-minutes)** · **[How it works](#-how-it-heals)** · **[Results](#-results)**
+**[Watch the demo](#demo)** · **[User manual](docs/USER_MANUAL.md)** · **[Run it](#run-it-in-2-minutes)** · **[How it works](#how-it-heals)** · **[Results](#results)**
 
 </div>
 
 ---
 
-## 🎬 Demo
+## Demo
 
-<!--
-  Drag and drop the demo video file onto this line in GitHub's web editor.
-  GitHub uploads it and pastes a link here; it plays inline on the README.
--->
+Watch the two-minute demo of HydraMesh and StreetMesh handling network failures.
 
-> **🎥 Demo video goes here.** Two minutes: a road dig cuts the water network, the leak is still found; a cable cut
-> hits the parking network at rush hour, and the signs never send a driver to a full bay.
+https://github.com/user-attachments/assets/c1d67173-23bd-4739-854c-f26699f61311
 
 ---
 
-## 🌆 The idea in 30 seconds
+## The idea in 30 seconds
 
 Under a city, the water pipes and the radio sensors that watch them share the same streets. Dig one trench and you
 break both: the pipe cracks, and the sensors that would report the crack go silent. The same happens to parking
@@ -48,35 +43,27 @@ parking signs say **Unknown** instead of promising a bay that is not there.
 
 ---
 
-## 🏙️ Two city services, one network
+## Two city services, one network
 
-<table>
-<tr>
-<td width="50%" valign="top">
+### HydraMesh · water pipes
 
-### 💧 HydraMesh · water pipes
 **Basavanagudi, Bengaluru** · 120 pressure sensors · 2 gateways
 
-Finds leaks even when the sensors next to them are cut off, by reading the pressure drop through the rest of the
-pipe network.
+Finds leaks when nearby sensors are cut off by reading pressure changes through the rest of the pipe network.
 
-<img src="docs/assets/water-isolation-events.jpg" alt="HydraMesh: 12 sensors cut off, the leak is still located at S036 in 1.9 seconds" width="100%">
-<sub>12 sensors cut off: the leak is still located at S036 in 1.9 s.</sub>
+<img src="docs/assets/water-isolation-events.jpg" alt="HydraMesh locating a leak while 12 sensors are cut off" width="100%">
 
-</td>
-<td width="50%" valign="top">
+*12 sensors cut off. The simulation locates the leak at S036 in 1.9 s.*
 
-### 🅿️ StreetMesh · parking
+### StreetMesh · parking
+
 **3 streets, 96 bay sensors** inside a 527-sensor city network
 
-Keeps parking signs honest: a bay is shown free only when a fresh report says so.
+Keeps parking signs accurate. A bay is shown free only when a fresh report says so.
 
-<img src="docs/assets/street-day-normal.jpg" alt="StreetMesh at 1 PM: every parking sign matches the street" width="100%">
-<sub>1 PM: every sign matches the street.</sub>
+<img src="docs/assets/street-day-normal.jpg" alt="StreetMesh daytime city with parking controls" width="100%">
 
-</td>
-</tr>
-</table>
+*1 PM in the simulation. Every parking sign matches the street.*
 
 <details>
 <summary><b>More screenshots</b></summary>
@@ -96,7 +83,7 @@ Keeps parking signs honest: a bay is shown free only when a fresh report says so
 
 ---
 
-## 🛠️ How it heals
+## How it heals
 
 <img src="docs/assets/hydra.svg" alt="HydraMesh: a trench cuts sensors, the leak is still reported on a backup path, the area is cut off and the leak is located from pressure drops, then crews repair" width="100%">
 
@@ -112,7 +99,7 @@ Keeps parking signs honest: a bay is shown free only when a fresh report says so
 
 ---
 
-## 📊 Results
+## Results
 
 <img src="docs/assets/results.svg" alt="Leaks reported within 5 s: 100% vs 0%. Full bays shown free: 0 vs up to 13. Sensors heard with 20% failed: 79% vs 50%." width="100%">
 
@@ -128,7 +115,7 @@ Keeps parking signs honest: a bay is shown free only when a fresh report says so
 
 ---
 
-## 🧭 Architecture
+## Architecture
 
 ```mermaid
 flowchart LR
@@ -149,12 +136,13 @@ flowchart LR
 
 ---
 
-## 🚀 Run it in 2 minutes
+## Run it in 2 minutes
 
 You need **Node 24** and a desktop browser (Chrome recommended).
 
 ```bash
-cd ui
+git clone https://github.com/priyanshusharan-cmd/hackertown-2026.git
+cd hackertown-2026/ui
 npm ci
 npm run dev
 ```
@@ -163,7 +151,7 @@ Open the address it prints (for example `http://localhost:5173`). Use **StreetMe
 city. For an offline build that opens straight from the file system:
 
 ```bash
-npm run build      # then open ui/dist/index.html
+npm run build      # then open dist/index.html from this directory
 ```
 
 📖 **New to the app? Read the [User manual](docs/USER_MANUAL.md)**: every control, every number, and a two-minute
@@ -183,7 +171,7 @@ npm run verify  # headless browser checks of both screens
 
 ---
 
-## 🗂️ Repository map
+## Repository map
 
 ```text
 ui/
@@ -202,7 +190,7 @@ contract/          the agreement between the two halves of the app
 
 ---
 
-## 👥 Team Semantic Error
+## Team Semantic Error
 
 <table>
 <tr>
