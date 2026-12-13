@@ -3,12 +3,9 @@ import { useEffect, useState, useRef, useMemo } from "react";
 import {
   Activity,
   ChevronRight,
-  ChevronLeft,
-  Compass,
   FlaskConical,
   GitCompareArrows,
   Layers,
-  Pause,
   Play,
   Radio,
   RotateCcw,
@@ -22,7 +19,6 @@ import {
   Unplug,
   Droplet,
   Zap,
-  MoreHorizontal,
 } from "lucide-react";
 import {
   city,
@@ -430,42 +426,8 @@ export default function App() {
               </button>
             ))}
           </div>
-          <button
-            className="hm-icon"
-            title="Reset camera"
-            aria-label="Reset camera"
-            onClick={() => {
-              setFocus(undefined);
-              setFollow(undefined);
-              setReset((v) => v + 1);
-            }}
-          >
-            <Compass size={16} />
-          </button>
         </div>
         <div className="hm-timeline">
-          <button
-            title={playing ? "Pause" : "Play"}
-            onClick={() => {
-              if (index === frames.length - 1 && !playing) jump(0);
-              setPlaying(!playing);
-            }}
-          >
-            {playing ? <Pause /> : <Play />}
-          </button>
-          <button
-            title="Playback speed"
-            onClick={() => setSpeed(speed === 1 ? 2 : speed === 2 ? 0.5 : 1)}
-          >
-            {speed}×
-          </button>
-          <button
-            title="Previous event"
-            disabled={!index}
-            onClick={() => jump(index - 1)}
-          >
-            <ChevronLeft />
-          </button>
           <div className="stops">
             {frames.map((f, i) => (
               <button
@@ -478,20 +440,6 @@ export default function App() {
               </button>
             ))}
           </div>
-          <button
-            title="Next event"
-            disabled={index === frames.length - 1}
-            onClick={() => jump(index + 1)}
-          >
-            <ChevronRight />
-          </button>
-          <button
-            disabled={busy}
-            title="Restore judge timeline"
-            onClick={replay}
-          >
-            <RotateCcw />
-          </button>
         </div>
         {!__SHARE__ && (
           <button
@@ -509,7 +457,6 @@ export default function App() {
             <Zap size={16} /> Chaos
           </button>
         )}
-        <hr />
         <p className="hm-state">
           <b>Stats</b> · {busy && "Computing… "}
           {frame.down.length
@@ -581,19 +528,6 @@ export default function App() {
         >
           Recent events
         </button>
-        <button
-          className="hm-wide"
-          aria-expanded={pop?.kind === "more"}
-          onClick={(e) =>
-            setPop(
-              pop?.kind === "more"
-                ? null
-                : { kind: "more", ...anchor(e.currentTarget) },
-            )
-          }
-        >
-          <MoreHorizontal size={16} /> More tools
-        </button>
       </section>
 
       {pop?.kind === "chaos" && (
@@ -625,6 +559,7 @@ export default function App() {
                 {pick}
                 <button
                   className="hm-all"
+                  aria-label="Repair all"
                   title="Bring back every broken, fading or permit-held node"
                   disabled={busy}
                   onClick={() => {
@@ -655,9 +590,6 @@ export default function App() {
                   (tool === "Break" ? "knock it out" : "start a leak there") +
                   ", and watch the mesh reroute."}
           </p>
-          <button className="hm-link" onClick={() => switchPanel(1)}>
-            More failure types <ChevronRight size={14} />
-          </button>
         </section>
       )}
 
@@ -693,31 +625,6 @@ export default function App() {
               <p className="hm-hint">Nothing yet.</p>
             );
           })()}
-          <button className="hm-link" onClick={() => switchPanel(4)}>
-            Full event log <ChevronRight size={14} />
-          </button>
-        </section>
-      )}
-
-      {pop?.kind === "more" && (
-        <section
-          className="hm-pop"
-          aria-label="More tools"
-          style={{
-            bottom: `calc(100% - ${pop.bottom}px)`,
-            maxHeight: `${pop.bottom - pop.railTop}px`,
-          }}
-        >
-          <h2>More tools</h2>
-          {panels.map((name, i) => {
-            if (i === 0 || (__SHARE__ && [1, 5].includes(i))) return null;
-            const Icon = icons[i];
-            return (
-              <button key={name} onClick={() => switchPanel(i)}>
-                <Icon size={16} /> {name}
-              </button>
-            );
-          })}
         </section>
       )}
 

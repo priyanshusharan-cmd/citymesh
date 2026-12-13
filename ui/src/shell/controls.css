@@ -1,139 +1,208 @@
-/* HydraMesh controls: one panel on the left with popovers beside it, laid out
-   the same way as StreetMesh's controls (ui/src/street/street.css). */
+/* HydraMesh controls: same place, size and colours as StreetMesh's
+   (ui/src/street/street.css), so switching scenario keeps the panel still. */
 .hm-rail,
 .hm-pop {
+  --night: #050c15;
+  --cyan: #42e8ff;
+  --green: #3de6ad;
+  --red: #ff535f;
+  --text: #fff;
+  --dim: color-mix(in srgb, white 72%, var(--night));
+  --panel: color-mix(in srgb, var(--night) 94%, transparent);
+  --rule: color-mix(in srgb, white 20%, transparent);
+  --raise: color-mix(in srgb, white 13%, var(--night));
+  --radius: 8px;
   position: absolute;
   z-index: 3;
   background: var(--panel);
   border: 1px solid var(--rule);
-  border-radius: 12px;
-  box-shadow: 0 13px 60px #0003;
+  border-radius: var(--radius);
+  color: var(--text);
+  font:
+    12px/1.35 Manrope,
+    system-ui,
+    sans-serif;
 }
-/* Same spot and size as StreetMesh's Controls panel. */
 .hm-rail {
   top: 66px;
   left: 10px;
   width: min(240px, 52vw);
   max-height: calc(100% - 76px);
   overflow: auto;
-  padding: 12px;
+  padding: 10px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-}
-.hm-rail h2,
-.hm-pop h2 {
-  margin: 0 0 4px;
-  font-size: 15px;
+  gap: 4px;
 }
 .hm-rail > h2 {
+  margin: 2px 0 4px;
+  font-size: 15px;
   text-align: center;
 }
-.hm-rail h3,
-.hm-pop h3 {
-  margin: 2px 0 0;
-  font-size: 13px;
+.hm-pop h2 {
+  margin: 0 0 4px;
+  font-size: 14px;
 }
-.hm-rail hr {
-  width: 100%;
-  border: 0;
-  border-top: 1px solid var(--rule);
-  margin: 4px 0;
+.hm-pop h3 {
+  margin: 4px 0 0;
+  font-size: 12px;
 }
 .hm-rail button,
 .hm-pop button {
   display: flex;
   align-items: center;
   gap: 8px;
-  border-radius: 8px;
-  padding: 8px;
-  font-size: 13px;
+  border: 0;
+  background: none;
+  border-radius: 6px;
+  padding: 7px;
+  color: var(--dim);
+  font-size: 11px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.hm-rail button:hover,
+.hm-pop button:hover {
+  background: var(--raise);
+  color: var(--text);
+}
+.hm-rail button:disabled,
+.hm-pop button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 .hm-row {
   display: flex;
-  gap: 6px;
 }
 .hm-seg {
   flex: 1;
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 2px;
   padding: 3px;
-  background: var(--ink);
+  background: var(--night);
   border: 1px solid var(--rule);
-  border-radius: 8px;
+  border-radius: var(--radius);
 }
 .hm-seg button {
-  flex: 1;
   justify-content: center;
-  padding: 6px;
-  color: var(--fog);
+  padding: 6px 3px;
 }
 .hm-seg button.on {
-  color: var(--ice);
-  background: #33779654;
+  background: var(--raise);
+  color: var(--text);
 }
-.hm-icon {
+
+/* Play, speed and the incident steps. */
+.hm-timeline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+.hm-timeline > button {
+  background: var(--raise);
+  justify-content: center;
+  min-width: 32px;
+  height: 30px;
+}
+.hm-timeline svg {
+  width: 15px;
+  height: 15px;
+}
+.hm-timeline .stops {
+  order: 9;
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.hm-timeline .stops button {
+  flex: 1 0 auto;
+  justify-content: center;
+  padding: 5px 6px;
   border: 1px solid var(--rule);
 }
-.hm-chaos {
-  justify-content: center;
-  margin-top: 4px;
-  font-weight: 700;
-  border: 1px solid #ff8a73;
-  background: #9546335c;
+.hm-timeline .stops button.on {
+  background: var(--raise);
+  color: var(--text);
 }
-.hm-chaos[aria-expanded="true"],
-.hm-wide[aria-expanded="true"] {
-  background: #9546338a;
+.hm-timeline .stops small {
+  font-size: 10px;
+}
+
+.hm-rail .hm-chaos {
+  justify-content: center;
+  margin: 6px 0;
+  padding: 8px;
+  background: color-mix(in srgb, var(--red) 28%, var(--night));
+  border: 1px solid var(--red);
+  color: var(--text);
+  font-weight: 700;
 }
 .hm-state {
   margin: 0;
-  font-size: 13px;
-  color: var(--fog);
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+  color: var(--dim);
 }
-.hm-alarm {
+.hm-state b {
+  color: var(--text);
+  font-size: 13px;
+}
+.hm-rail .hm-alarm {
   justify-content: space-between;
-  border: 1px solid #ffb35c66;
-  color: #ffcf8f;
+  border: 1px solid color-mix(in srgb, #ffb454 50%, transparent);
+  color: #ffb454;
   text-align: left;
 }
 .hm-label {
-  font-size: 12px;
-  color: var(--fog);
+  color: var(--dim);
 }
-.hm-rail select {
+.hm-rail select,
+.hm-details select {
   width: 100%;
+  padding: 6px 8px;
+  background: var(--night);
+  color: var(--text);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  font: inherit;
 }
 .hm-metric {
   display: grid;
-  grid-template-columns: 1fr auto;
-  padding: 8px 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 6px;
+  align-items: center;
+  padding: 5px 8px;
   border: 1px solid var(--rule);
-  border-radius: 8px;
-}
-.hm-metric > span {
-  font-size: 13px;
+  border-radius: var(--radius);
 }
 .hm-metric > b {
-  font-family: var(--mono);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 15px;
   color: var(--green);
 }
 .hm-metric small {
   grid-column: 1 / -1;
+  color: var(--dim);
   font-size: 11px;
-  color: var(--fog);
 }
-.hm-wide {
+.hm-rail .hm-wide {
   justify-content: center;
   border: 1px solid var(--rule);
 }
+.hm-rail .hm-wide[aria-expanded="true"] {
+  background: var(--raise);
+  color: var(--text);
+}
 
-/* Popovers sit just right of the panel. */
+/* Popovers sit just right of the panel, StreetMesh's size. */
 .hm-pop {
   left: min(260px, calc(52vw + 20px));
-  /* Narrow enough to leave the district centre (x ≈ 557 at 1440 wide) clickable. */
-  width: 260px;
-  max-height: calc(100% - 76px);
+  width: min(290px, calc(48vw - 30px));
+  max-height: min(520px, calc(100% - 122px));
   overflow: auto;
   padding: 12px;
   display: grid;
@@ -142,12 +211,14 @@
 }
 .hm-pop > button,
 .hm-tool-row > button {
+  justify-content: flex-start;
   border: 1px solid var(--rule);
   text-align: left;
 }
 .hm-pop button.on {
-  border-color: #ff8a73;
-  background: #33779654;
+  border-color: var(--red);
+  background: var(--raise);
+  color: var(--text);
 }
 .hm-tool-row {
   display: flex;
@@ -158,18 +229,12 @@
 }
 .hm-tool-row > .hm-all {
   justify-content: center;
-  padding: 8px 12px;
+  padding: 7px 12px;
 }
 .hm-hint {
-  margin: 2px 0;
-  font-size: 12px;
-  color: var(--fog);
-}
-.hm-pop > .hm-link {
-  border: 0;
-  justify-content: space-between;
-  color: var(--ice);
-  padding: 6px 2px;
+  margin: 4px 0;
+  font-size: 11px;
+  color: var(--dim);
 }
 
 /* Recent events */
@@ -183,17 +248,19 @@
   grid-template-columns: 1fr auto;
   row-gap: 2px;
   padding: 6px 0;
-  border-top: 1px solid var(--rule);
-  font-size: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--cyan) 7%, transparent);
+}
+.hm-feed b {
+  font-weight: 600;
 }
 .hm-feed time {
-  font-family: var(--mono);
-  color: var(--fog);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  color: var(--dim);
   font-size: 11px;
 }
 .hm-feed span {
   grid-column: 1 / -1;
-  color: var(--fog);
+  color: var(--dim);
 }
 
 /* Sensor details, level with the panel's top. */
@@ -202,104 +269,46 @@
 }
 .hm-details dl {
   display: grid;
-  grid-template-columns: 90px 1fr;
+  grid-template-columns: 76px minmax(0, 1fr);
   gap: 6px 8px;
   margin: 4px 0;
-  font-size: 13px;
 }
 .hm-details dt {
-  color: var(--fog);
+  color: var(--dim);
 }
 .hm-details dd {
   margin: 0;
-  font-family: var(--mono);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
   text-align: right;
 }
 .hm-route {
   margin: 0;
-  font-family: var(--mono);
-  font-size: 12px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 11px;
   line-height: 1.5;
 }
 .hm-details details p {
-  font-size: 12px;
-  color: var(--fog);
+  color: var(--dim);
 }
 .hm-pop > .hm-close {
   justify-content: center;
 }
 
-/* Narrow screens: the panel takes most of the width and popovers drop below it. */
 /* Narrow screens: start below the scenario switch, as StreetMesh does. */
 @media (max-width: 900px) {
   .hm-rail,
   .hm-details {
     top: 112px;
   }
-  .hm-rail,
-  .hm-pop {
+  .hm-rail {
     max-height: calc(100% - 122px);
-  }
-  .hm-pop {
-    width: min(260px, calc(48vw - 30px));
   }
 }
 
-/* The outage card: centre it in the map space right of the panel, above the
-   timeline (it used to make room for a right-hand drawer). */
+/* The outage card: centre it in the map space right of the panel. */
 @media (min-width: 741px) {
   .response {
     left: calc(50% + 130px);
     bottom: 24px;
   }
-}
-.hm-pop > button,
-.hm-tool-row > button:first-child {
-  justify-content: flex-start;
-}
-
-/* Keep the whole panel visible at 1280×720 without scrolling. */
-.hm-state b {
-  color: #ecf7fc;
-}
-.hm-rail select {
-  padding: 6px 8px;
-  min-height: 0;
-  height: 34px;
-}
-.hm-metric {
-  padding: 6px 10px;
-}
-
-/* The incident timeline, inside the panel: transport buttons on one row and
-   the event steps wrapped underneath. */
-.hm-timeline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
-.hm-timeline > button {
-  padding: 6px;
-  border: 1px solid var(--rule);
-}
-.hm-timeline svg {
-  width: 15px;
-  height: 15px;
-}
-.hm-timeline .stops {
-  order: 9;
-  flex: 1 1 100%;
-  flex-wrap: wrap;
-  overflow: visible;
-}
-.hm-timeline .stops button {
-  flex: 1 0 auto;
-  padding: 5px 7px;
-  font-size: 12px;
-  border: 1px solid var(--rule);
-}
-.hm-timeline .stops button.on {
-  color: var(--ice);
-  background: #33779654;
 }

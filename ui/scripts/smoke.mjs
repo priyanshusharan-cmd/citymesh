@@ -32,25 +32,21 @@ try {
     page.goto(pathToFileURL(resolve(folder, "index.html")).href);
   const click = async (name) =>
     page.getByRole("button", { name, exact: true }).first().click();
-  // Extra panels now open from the "More tools" popover in the Controls panel.
-  const panel = async (name) => {
-    await click("More tools");
-    await click(name);
-  };
   await open("dist");
   await page.getByRole("heading", { name: "Controls" }).waitFor();
   await screen("room");
-  await panel("Failure Studio");
-  await click("Isolate + leak");
-  await page.getByText("Isolation", { exact: false }).last().waitFor();
-  await panel("Investigation");
-  await page.getByText("Received evidence").waitFor();
-  await screen("evidence");
-  await panel("Restoration");
-  await page.getByText(/Rank .*repairs/).click();
+  // Step through the judge incident from the panel's timeline.
+  await page.getByRole("button", { name: /^Isolation/ }).click();
+  await page
+    .getByText(/nodes? offline/)
+    .first()
+    .waitFor();
+  await screen("isolation");
+  await page.getByRole("button", { name: /^Repair\s*30/ }).click();
+  await page.getByText("Network online").waitFor();
+  await click("Recent events");
   await page.getByText("Restore", { exact: true }).first().waitFor();
-  await panel("Algorithm Arena");
-  await screen("arena");
+  await screen("events");
   await open("share");
   await page.setViewportSize({ width: 390, height: 844 });
   await screen("mobile");

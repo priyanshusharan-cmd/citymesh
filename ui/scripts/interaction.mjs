@@ -20,11 +20,6 @@ try {
   await page.goto(pathToFileURL(resolve("dist/index.html")).href);
   const click = async (name) =>
     page.getByRole("button", { name, exact: true }).first().click();
-  // Extra panels now open from the "More tools" popover in the Controls panel.
-  const panel = async (name) => {
-    await click("More tools");
-    await click(name);
-  };
   await page.getByRole("heading", { name: "Controls" }).waitFor();
   await page.waitForTimeout(1850);
   const target = async () => {
@@ -52,19 +47,12 @@ try {
     .filter({ hasText: /Direct.*S036/ })
     .waitFor();
   await click("Undo last event");
-  await panel("Failure Studio");
-  await page.getByText("Draw outage region").click();
-  await page.waitForTimeout(1800);
-  await page.mouse.move(460, 236);
-  await page.mouse.down();
-  await page.mouse.move(820, 520, { steps: 8 });
-  await page.mouse.up();
-  await page.getByText(/Restore all/).click();
+  await click("Break node");
+  await target();
+  await click("Repair all");
   await page.getByText("Network online").waitFor();
   assert.deepEqual(errors, []);
-  console.log(
-    "Live node cut, undo, leak, drag selection and restoration passed.",
-  );
+  console.log("Live node cut, undo, leak and repair-all passed.");
 } finally {
   await browser.close();
 }
