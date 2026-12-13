@@ -41,6 +41,7 @@ export default function CityView(props: Props) {
     const canvas = document.createElement("canvas"),
       ctx = canvas.getContext("2d")!;
     let gl: T.WebGLRenderer | undefined;
+    let updateWindows: ReturnType<typeof district> | undefined;
     try {
       const surface = document.createElement("canvas");
       if (surface.getContext("webgl2", { antialias: true, alpha: true })) {
@@ -50,7 +51,7 @@ export default function CityView(props: Props) {
           antialias: true,
           powerPreference: "high-performance",
         });
-        district(scene);
+        updateWindows = district(scene);
         root.appendChild(gl.domElement);
       }
     } catch {
@@ -294,7 +295,8 @@ export default function CityView(props: Props) {
       target.set(rig.x, 0, rig.z);
       placed.copy(camera.position);
       const animated = markers(c, f, time);
-      if (gl && (moving || (animated && !p.reduce))) {
+      const windowsChanged = updateWindows?.(time);
+      if (gl && (moving || windowsChanged || (animated && !p.reduce))) {
         gl.render(scene, camera);
         gl.domElement.style.opacity = String(rig.fade);
       }

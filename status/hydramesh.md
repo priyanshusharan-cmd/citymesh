@@ -2,6 +2,14 @@
 
 Newest entry first. Format: see AGENTS.md section 5.
 
+## 2026-12-13 11:44 IST: city map window lights
+Done:        a small subset of windows switches on and off in both city maps. HydraMesh keeps cool window colors and its sensor-aligned streets.
+In progress: none.
+Next:        rehearse both views.
+Blockers:    none.
+Requests to the other side: none.
+Contract:    no change.
+
 ## 2026-12-13 01:07 IST: HydraMesh opens directly in Control Room
 Done:        removed the opening story, narration, and story-only tools. The live build and offline replay start in Control Room with the simulation timeline available.
 In progress: none.

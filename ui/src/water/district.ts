@@ -97,27 +97,27 @@ export function district(scene: T.Scene) {
 
   box(0, 0, width, 0.12, depth, 0x142c3e, -0.15);
   for (const z of eastWest)
-    box(0, z, width, 0.035, roadWidth, 0x203648, -0.035);
+    box(0, z, width, 0.035, roadWidth, 0x263e51, -0.035);
   for (const x of northSouth)
-    box(x, 0, crossWidth, 0.035, depth, 0x203648, -0.035);
+    box(x, 0, crossWidth, 0.035, depth, 0x263e51, -0.035);
 
   // The five center streets follow the water sensors. Leave the junctions
   // clear, so the road markings and the shared radio map stay easy to read.
   for (const z of eastWest)
     for (let x = -width / 2 + 0.9; x < width / 2; x += 1.35)
       if (northSouth.every((cross) => Math.abs(x - cross) > 1.4))
-        line(x, z, 0.55, 0.032, 0x648093);
+        line(x, z, 0.55, 0.032, 0x789baa);
   for (const x of northSouth)
     for (let z = -depth / 2 + 0.9; z < depth / 2; z += 1.35)
       if (eastWest.every((cross) => Math.abs(z - cross) > 1.5))
-        line(x, z, 0.032, 0.55, 0x648093);
+        line(x, z, 0.032, 0.55, 0x789baa);
 
   for (const x of northSouth)
     for (const z of eastWest)
       for (const side of [-1, 1])
         for (let stripe = -2; stripe <= 2; stripe++) {
-          line(x + side * 1.02, z + stripe * 0.24, 0.26, 0.095, 0x8ba4b4);
-          line(x + stripe * 0.22, z + side * 1.13, 0.09, 0.26, 0x8ba4b4);
+          line(x + side * 1.02, z + stripe * 0.24, 0.26, 0.095, 0x9bbac6);
+          line(x + stripe * 0.22, z + side * 1.13, 0.09, 0.26, 0x9bbac6);
         }
 
   const facades = [0x285064, 0x315268, 0x274558, 0x36566a, 0x25485d];
@@ -130,7 +130,7 @@ export function district(scene: T.Scene) {
       const x = (left + right) / 2;
       const z = (north + south) / 2;
       const park = noise(row, col, 821) > 0.87;
-      box(x, z, right - left, 0.06, south - north, 0x3b5362);
+      box(x, z, right - left, 0.06, south - north, 0x4a6371);
       box(
         x,
         z,
@@ -202,6 +202,7 @@ export function district(scene: T.Scene) {
       mesh.setColorAt(index, color.setHex(tint));
     });
     scene.add(mesh);
+    return mesh;
   }
   batch(
     solids,
@@ -212,7 +213,23 @@ export function district(scene: T.Scene) {
     }),
   );
   batch(paint, new T.BoxGeometry(), new T.MeshBasicMaterial());
-  batch(windows, new T.BoxGeometry(), new T.MeshBasicMaterial());
+  const windowMesh = batch(
+    windows,
+    new T.BoxGeometry(),
+    new T.MeshBasicMaterial(),
+  );
+  const changingWindows = windows.flatMap((window, index) =>
+    window[6] === 0x6aadb7 && noise(641, index) < 0.18
+      ? [
+          {
+            index,
+            interval: 8 + 18 * noise(642, index),
+            phase: noise(643, index),
+            lit: true,
+          },
+        ]
+      : [],
+  );
   batch(
     crowns,
     new T.IcosahedronGeometry(1, 1),
@@ -226,5 +243,27 @@ export function district(scene: T.Scene) {
   const rim = new T.DirectionalLight(0x72b6f8, 0.7);
   rim.position.set(10, 6, 7);
   scene.add(sun, rim, new T.HemisphereLight(0xb7ecff, 0x0a2136, 1.02));
-  scene.fog = new T.FogExp2(0x061624, 0.013);
+  scene.fog = new T.FogExp2(0x061624, 0.010);
+
+  const lightColor = new T.Color();
+  let lastSecond = -1;
+  return (time: number) => {
+    const second = Math.floor(time);
+    if (second === lastSecond) return false;
+    lastSecond = second;
+    let changed = false;
+    for (const window of changingWindows) {
+      const tick = Math.floor(second / window.interval + window.phase);
+      const lit = second === 0 || noise(644, window.index, tick) >= 0.35;
+      if (window.lit === lit) continue;
+      window.lit = lit;
+      windowMesh.setColorAt(
+        window.index,
+        lightColor.setHex(lit ? 0x6aadb7 : 0x183740),
+      );
+      changed = true;
+    }
+    if (changed) windowMesh.instanceColor!.needsUpdate = true;
+    return changed;
+  };
 }
