@@ -1,9 +1,9 @@
 <img src="docs/assets/citymesh-hero.svg" width="100%" alt="CityMesh: self-healing sensor networks. A 3D city block in daylight where a parking sensor fails and its report switches to a backup route to the lamp-post gateway.">
 
 <p align="center">
-  <a href="https://priyanshusharan-cmd.github.io/hackertown-2026/"><img alt="Live demo" src="https://img.shields.io/badge/live%20demo-open%20CityMesh-0a8fb0?style=for-the-badge"></a>
+  <a href="https://priyanshusharan-cmd.github.io/citymesh/"><img alt="Live demo" src="https://img.shields.io/badge/live%20demo-open%20CityMesh-0a8fb0?style=for-the-badge"></a>
   <a href="docs/USER_MANUAL.md"><img alt="User manual" src="https://img.shields.io/badge/user%20manual-read-0f9e72?style=for-the-badge"></a>
-  <a href="https://github.com/priyanshusharan-cmd/hackertown-2026/actions/workflows/citymesh.yml"><img alt="Deploy" src="https://github.com/priyanshusharan-cmd/hackertown-2026/actions/workflows/citymesh.yml/badge.svg"></a>
+  <a href="https://github.com/priyanshusharan-cmd/citymesh/actions/workflows/citymesh.yml"><img alt="Deploy" src="https://github.com/priyanshusharan-cmd/citymesh/actions/workflows/citymesh.yml/badge.svg"></a>
 </p>
 
 <p align="center">
@@ -41,7 +41,7 @@ The two-minute walkthrough follows a parking outage at rush hour and a water lea
 
 https://github.com/user-attachments/assets/c1d67173-23bd-4739-854c-f26699f61311
 
-> **Try it yourself:** the [live demo](https://priyanshusharan-cmd.github.io/hackertown-2026/) opens on StreetMesh at 1 PM. Switch to HydraMesh with the toggle at the top, or open [`#water`](https://priyanshusharan-cmd.github.io/hackertown-2026/#water).
+> **Try it yourself:** the [live demo](https://priyanshusharan-cmd.github.io/citymesh/) opens on StreetMesh at 1 PM. Switch to HydraMesh with the toggle at the top, or open [`#water`](https://priyanshusharan-cmd.github.io/citymesh/#water).
 
 <img src="docs/assets/road.svg" width="100%" alt="">
 
@@ -61,11 +61,11 @@ CityMesh's answer is to plan for failure before it happens, recover in seconds w
 
 ## 🅿️ StreetMesh · Parking
 
-> Owned by **Priyanshu Sharan** · [open StreetMesh ↗](https://priyanshusharan-cmd.github.io/hackertown-2026/#street)
+> Owned by **Priyanshu Sharan** · [open StreetMesh ↗](https://priyanshusharan-cmd.github.io/citymesh/#street)
 
 Three New York-style streets (1st, 2nd and 3rd St, crossed by 1st and 2nd Ave) with an in-road sensor under every bay. Each sensor reports hop by hop to a lamp-post gateway, and the gateway updates the street's sign.
 
-<a href="https://priyanshusharan-cmd.github.io/hackertown-2026/#street"><img src="docs/assets/street.svg" width="100%" alt="A taxi parks and the bay sensor reports the change, hop by hop, to the parking sign"></a>
+<a href="https://priyanshusharan-cmd.github.io/citymesh/#street"><img src="docs/assets/street.svg" width="100%" alt="A taxi parks and the bay sensor reports the change, hop by hop, to the parking sign"></a>
 
 ### The route and its backup
 
@@ -105,11 +105,11 @@ Every card also shows **Basic reroute**: the same street, cars and failures, run
 
 ## 💧 HydraMesh · Water
 
-> Owned by **Abdul Khadar D Jamadar** · [open HydraMesh ↗](https://priyanshusharan-cmd.github.io/hackertown-2026/#water)
+> Owned by **Abdul Khadar D Jamadar** · [open HydraMesh ↗](https://priyanshusharan-cmd.github.io/citymesh/#water)
 
 120 pressure sensors along the water mains of one district report to two gateways. When roadwork cuts the network, HydraMesh reroutes around the trench, and when sensors are cut off completely it still locates the leak from pressure drops measured elsewhere.
 
-<a href="https://priyanshusharan-cmd.github.io/hackertown-2026/#water"><img src="docs/assets/hydra.svg" width="100%" alt="Pipes view: a trench cuts five sensors, the backup route takes over, and pressure readings locate the leak at S036"></a>
+<a href="https://priyanshusharan-cmd.github.io/citymesh/#water"><img src="docs/assets/hydra.svg" width="100%" alt="Pipes view: a trench cuts five sensors, the backup route takes over, and pressure readings locate the leak at S036"></a>
 
 ### One incident, four steps
 
@@ -227,8 +227,8 @@ The simulation runs entirely in the browser, with no server, cloud service or ex
 Install **Node.js 24** and use a desktop browser with WebGL.
 
 ```bash
-git clone https://github.com/priyanshusharan-cmd/hackertown-2026.git
-cd hackertown-2026/ui
+git clone https://github.com/priyanshusharan-cmd/citymesh.git
+cd citymesh/ui
 npm ci
 npm run dev
 ```
@@ -261,7 +261,7 @@ npm run lint    # formatting and lint
 npm run verify  # headless browser checks of both screens
 ```
 
-Every push to `main` that touches `ui/` is tested, built and published by the [CityMesh workflow](https://github.com/priyanshusharan-cmd/hackertown-2026/actions/workflows/citymesh.yml).
+Every push to `main` that touches `ui/` is tested, built and published by the [CityMesh workflow](https://github.com/priyanshusharan-cmd/citymesh/actions/workflows/citymesh.yml).
 
 </details>
 
@@ -272,6 +272,14 @@ Every push to `main` that touches `ui/` is tested, built and published by the [C
 - **Real radios.** Test the routing on real low-power radios in a parking lot.
 - **Learning from history.** HydraMesh already exports run data (JSON) and event logs (CSV). Logged over months, these could train a model that predicts outage-prone areas and picks better routes. *Not trained yet.*
 - **More services.** Streetlights and air-quality sensors could run on the same core.
+
+## 📚 Documentation
+
+| | |
+|---|---|
+| [**User manual**](docs/USER_MANUAL.md) | Every control in StreetMesh and HydraMesh |
+| [**Privacy policy**](docs/PRIVACY_POLICY.md) | What is stored, where it goes and how to delete it |
+| [**Terms and conditions**](docs/TERMS_AND_CONDITIONS.md) | The rules, in plain words |
 
 ## 👥 Team Semantic Error
 

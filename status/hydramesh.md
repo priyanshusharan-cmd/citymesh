@@ -147,7 +147,7 @@ Requests to the other side: use the shared handoff in the HydraMesh worktree for
 Contract:    no change.
 
 ## 2026-12-12 20:10 IST: checkpoint PR and StreetMesh coordination posted
-Done:        B-C checkpoint is https://github.com/priyanshusharan-cmd/hackertown-2026/pull/6. Latest main scenery merged unchanged. Tests (23), build, lint, full offline verify and scenario navigation passed. Posted core signatures and 2.1 questions at https://github.com/priyanshusharan-cmd/hackertown-2026/pull/6#issuecomment-7653155929 under Arsh1255.
+Done:        B-C checkpoint is https://github.com/priyanshusharan-cmd/citymesh/pull/6. Latest main scenery merged unchanged. Tests (23), build, lint, full offline verify and scenario navigation passed. Posted core signatures and 2.1 questions at https://github.com/priyanshusharan-cmd/citymesh/pull/6#issuecomment-7653155929 under Arsh1255.
 In progress: awaiting checkpoint review and reply about the street view lifecycle.
 Next:        contract-only 2.1 PR, remaining UI audit, then two-scenario Lab.
 Blockers:    D requires the feature checkpoint to land before a contract-only PR can be made from the sole permitted branch, hydramesh.
@@ -183,7 +183,7 @@ Done:        fetched origin and merged origin/main (already up to date at f7a6c5
 In progress: setup only; blocks B-F have not started because the merged contract is still v1.0.
 Next:        after the prerequisite PRs reach main, fetch and merge origin/main, read the v2 rules/contract/plan/status in order, then begin the behaviour-preserving core refactor.
 Blockers:    origin/main still has contract v1.0 and the old branch rules; plans/hydramesh.md and status/streetmesh.md are absent there. Contract v2 exists only on origin/contract-v2; the new rules/plans/status exist only on origin/rules-v2. Stop condition: the current contract does not authorize the v2 interfaces or renames.
-Requests to the other side: please complete human review and merge contract PR https://github.com/priyanshusharan-cmd/hackertown-2026/pull/1 into main, then land rules/plans PR https://github.com/priyanshusharan-cmd/hackertown-2026/pull/2 (currently based on contract-v2) into main. Are contract v2 and the new rules approved and ready to land? The StreetMesh implementation can follow once the shared-core checkpoint is available.
+Requests to the other side: please complete human review and merge contract PR https://github.com/priyanshusharan-cmd/citymesh/pull/1 into main, then land rules/plans PR https://github.com/priyanshusharan-cmd/citymesh/pull/2 (currently based on contract-v2) into main. Are contract v2 and the new rules approved and ready to land? The StreetMesh implementation can follow once the shared-core checkpoint is available.
 Contract:    v1.0 unchanged; prerequisite v2.0 PR #1 is still open. No feature or contract 2.1 PR opened.
 
 ## 2026-12-12 18:48 IST · Standalone demo checkpoint on hydramesh

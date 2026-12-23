@@ -6,8 +6,8 @@
 
 **Every control, every number, and a two-minute demo script.**
 
-[Getting started](#1-getting-started) · [Moving around](#2-moving-around-the-map) · [StreetMesh](#3-streetmesh-parking) ·
-[HydraMesh](#4-hydramesh-water) · [Demo script](#5-two-minute-demo-script) · [Glossary](#6-glossary) ·
+[Getting started](#1-getting-started) · [Moving around](#2-moving-around-the-map) · [StreetMesh](#3-streetmesh--parking) ·
+[HydraMesh](#4-hydramesh--water) · [Demo script](#5-two-minute-demo-script) · [Glossary](#6-glossary) ·
 [Troubleshooting](#7-troubleshooting)
 
 </div>
